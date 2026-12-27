@@ -1,89 +1,60 @@
-# Moonlight Apollo Preview — Build 2
+# MoonlightHK — Build 3 / 0.5.0
 
-2026-12-27 / Windows x64 전용 실험판 / 수정 소스 및 빌드 키트
+2026-12-28 / Windows x64 실험판
 
-## Build 2 변경 사항 (실험적 기능)
+## Build 3 변경 사항
 
-- Apollo 설정에 **텍스트 클립보드 동기화**, **창 포커스 변경 시 자동 동기화**를 추가했습니다. 두 항목 모두 초기값 OFF이며 새 스트리밍 세션부터 적용됩니다.
-- 스트리밍 중 Ctrl+Alt+Shift+U로 로컬 텍스트를 호스트에 보내고, Ctrl+Alt+Shift+I로 호스트 텍스트를 가져옵니다. 기존 Ctrl+Alt+Shift+V(텍스트 입력) 단축키는 유지합니다.
-- 자동 모드는 창에 진입하면 변경된 로컬 텍스트를 전송하고, 창에서 벗어나면 호스트 텍스트를 가져옵니다. 시작 시 기존 로컬 텍스트를 자동 업로드하지 않으며, 전송 중에는 새 요청을 건너뜁니다.
-- 호스트의 클라이언트별 클립보드 읽기/쓰기 권한 및 활성 스트리밍 세션이 필요합니다. 페어링된 인증서를 HTTPS 연결에서 검증하고, 텍스트의 내용을 로그로 남기거나 저장하지 않습니다.
-- UTF-8 일반 텍스트만 지원하며 최대 1 MiB입니다. 이미지, 파일, 서식 보존은 지원하지 않습니다. 클립보드를 덮어쓸 수 있으므로 민감한 정보를 복사할 때는 기능을 비활성화하세요. 새 로컬 복사가 감지되면 수신 결과를 적용하지 않습니다.
-- Build 2의 Windows 자동 빌드는 성공했으며 실기 검증 대기 중입니다.
+- 앱 표시 버전과 빌드·설치·릴리스 파일명은 패치된 `app/version.txt`의 0.5.0으로 통일했습니다.
+- 독립적인 사용자 전용 EXE 설치형과 기존 포터블을 함께 생성합니다. 설치 기본 경로는 `%LOCALAPPDATA%\Programs\MoonlightHK`이며 순정 Moonlight 및 포터블 폴더를 덮어쓰지 않습니다.
+- 설치형에서는 독립 MoonlightHK 설정 및 페어링 저장소를 유지하는 업데이트를 목표로 합니다. 포터블 설정은 별도이며 자동으로 가져오지 않습니다.
+- 앱 상단 업데이트 버튼에서 공개 GitHub Releases의 신버전을 확인하고, 설치형 x64의 경우 정확한 설치 파일을 다운로드합니다. GitHub 제공 SHA-256과 파일 크기를 검증하고 사용자가 **업데이트 설치**를 눌러야 설치를 시작합니다. 토큰, 자동 무인 설치, 인증서/서명 키를 사용하지 않습니다. 포터블은 릴리스에서 ZIP을 직접 내려받습니다.
+- 기존 Build 2 클립보드 및 Build 1.1 앱 종료 기능을 유지합니다.
+- 현재 Windows 컴파일 및 실기 검증 대기 중이며 설치형은 코드 서명되지 않았습니다.
 
-### Build 2 검증 순서
+## 설치 및 배포
 
-1. 호스트 웹 UI에서 현재 페어링된 클라이언트에 대해 클립보드 읽기/쓰기를 허용합니다.
-2. 클라이언트의 **텍스트 클립보드 동기화**만 활성화하고 새 스트림에 연결합니다.
-3. 로컬 메모장에서 테스트용 한글/영문 여러 줄을 복사하고, 스트리밍 창에서 Ctrl+Alt+Shift+U를 누릅니다. 호스트 메모장에 Ctrl+V로 붙여넣습니다.
-4. 호스트 메모장에서 다른 테스트 텍스트를 복사하고, 스트리밍 창에서 Ctrl+Alt+Shift+I를 누릅니다. 로컬 창으로 전환하여 Ctrl+V로 붙여넣습니다.
-5. 수동 양방향 검증 후에만 자동 동기화를 켭니다. 창에 진입할 때 변경된 로컬 복사가 전달되는지, 창을 벗어날 때 원격 복사를 가져오는지 확인합니다.
-6. 기능을 다시 끈 뒤 일반 연결, 기존 단축키, 앱 종료를 검증합니다.
+[GitHub Actions](https://github.com/Huyuka-Online/MoonlightHK/actions)에서 성공한 빌드의 distribution 아티팩트를 내려받습니다. 자동화가 생성한 [GitHub Release 초안](https://github.com/Huyuka-Online/MoonlightHK/releases)은 실기 및 라이선스 검증 후에만 게시하세요.
 
-## Build 1.1 변경 사항
+- `MoonlightHK-0.5.0-Windows-x64-Setup.exe`: 설치형. 시작 메뉴에서 실행합니다.
+- `MoonlightHK-0.5.0-Windows-x64-Portable.zip`: 압축을 별도 폴더에 해제한 뒤 Run-Preview.cmd로 실행합니다.
+- `MoonlightHK-0.5.0-Source.tar.gz`: 이번 버전의 수정 소스, 하위 모듈, 라이선스 및 빌드 스크립트.
+- `SHA256SUMS.txt`: 배포 파일 해시.
 
-- 호스트 앱 목록의 상단 툴바에 항상 표시되는 **앱 종료(Quit App)** 버튼을 추가했습니다.
-- 표시되는 실행 중 앱 ID와 무관하게 사용자가 확인한 경우에만 선택한 온라인·페어링 호스트에 기존 인증된 종료 요청을 보냅니다. 성공 응답은 요청의 수락만 의미하며 실제 종료 및 가상 화면 복원은 호스트에서 확인해야 합니다.
-- Build 1은 컴파일과 호스트 연결 및 자동 종료 실기 테스트에 성공했습니다. Build 1.1의 새 버튼도 사용자 실기 검증에서 정상 작동했습니다.
-
-## Build 1 변경 사항
-
-- Moonlight Qt 6.2.0 원본 기반. 스트리밍 엔진·렌더러·코덱·공식 moonlight-common-c, 인증 및 HTTPS 검증은 변경하지 않았습니다.
-- Artemis Qt 0.6.7-dev의 요청 형식을 참고해 Apollo 가상 디스플레이 요청 및 앱 UUID 전달을 독립된 설정으로 추가했습니다.
-- Apollo 실험적 기능 두 가지는 초기값 OFF입니다. 새 실행(launch)이며 NVIDIA GameStream 호스트가 아닌 경우에만 적용됩니다. UUID는 호스트 목록에 정상적인 UUID가 있을 때만 숫자 앱 ID와 함께 전달합니다. 실행 재개(resume)에는 추가하지 않습니다. 요청 거부 시 자동 재시도하지 않습니다.
-- 순정 Moonlight와 QSettings 조직/앱 이름, 페어링 인증서, 로그 이름 및 캐시를 분리했습니다.
-- 설정 UI에 한국어 번역을 추가했습니다. 순정 릴리스와 혼동을 막기 위해 업데이트 알림을 비활성화했습니다.
-- Windows MSI 생성은 건너뜁니다. 기존 Moonlight 설치와 충돌할 수 있는 MSI를 설치하지 마세요.
-
-## 패키지 구성
-
-- `Modified_Source_Snapshot.zip`: 최초 Build 1의 수정된 전체 소스 스냅샷(하위 모듈 및 의존성 제외). 코드 검토용이며, 이후 변경 사항은 누적 `Build1.patch`를 기준으로 합니다.
-- `Build1.patch`: 원본 커밋에 적용하는 수정 사항.
-- 나머지 스크립트와 숨김 `.github` 폴더: 자동 빌드용입니다.
-
-## GitHub Actions로 실행 파일 만들기 (권장)
-
-1. GitHub에 빈 저장소를 만듭니다. 개인 저장소도 가능합니다.
-2. 이 ZIP을 압축 해제한 전체 내용(숨김 폴더 **.github** 포함)을 저장소 **최상위**에 커밋합니다.
-3. Actions 탭에서 **MoonlightHK - Windows x64 portable**를 선택합니다.
-4. **Run workflow**를 누릅니다. 첫 커밋에 빌드가 이미 시작되었다면 기다리면 됩니다.
-5. 성공하면 Artifacts의 **MoonlightHK-Build2-Windows-x64** (이후 빌드 번호에 따라 변경)를 다운로드해 압축을 별도 폴더에 해제합니다.
-6. **Run-Preview.cmd**로 실행합니다. 최초 사용에는 Apollo 호스트를 다시 페어링해야 합니다.
-7. 설정의 **Apollo (실험적 기능)**에서 한 항목씩 켜서 테스트합니다. 해당 설정은 전역이며, 호환 Apollo 호스트에서만 켜세요.
-
-빌드 작업은 공식 Qt 버전과 Windows 빌드 스크립트를 기준으로 구성했습니다. Build 1의 Windows 자동 빌드는 성공했습니다. Build 1.1도 빌드 및 앱 종료 실기 테스트에 성공했습니다. Build 2도 컴파일에 성공했으며 실기 검증이 필요합니다. 이후 아티팩트와 내부 빌드 버전은 패치된 앱의 창 제목에 있는 Build 번호(예: 2, 2.1)를 자동으로 참조합니다. 이전에 생성된 아티팩트의 이름은 소급 변경되지 않습니다.
-
-## 로컬 Windows 빌드 (선택)
-
-Visual Studio C++ 빌드 도구 + Windows SDK, Git, 7-Zip, Qt 6.12.0 MSVC x64, PowerShell이 필요합니다. Qt x64 bin 폴더를 PATH에 추가하고 공백 없는 경로에 키트를 풀어 PowerShell에서 실행합니다.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Prepare-Source.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-Windows-x64.ps1
-```
-
-결과: `upstream\build\deploy-x64-release\`
-
-원본 ZIP에는 Git 하위 모듈과 일부 Windows 의존성이 없으므로 그대로 컴파일하지 않습니다. 준비 스크립트가 정확한 원본 커밋과 하위 모듈을 받아 패치를 적용합니다. 기존 upstream 폴더가 있으면 덮어쓰지 않고 중단합니다. 다운로드는 GitHub 및 공식 의존성 서버 접속이 필요합니다.
+설치 프로그램의 서명이 준비되지 않았으므로 Windows에서 게시자 확인 경고가 나타날 수 있습니다. 신뢰할 수 있는 프로젝트의 릴리스와 SHA-256을 확인한 후 판단하세요. 안전 경고를 자동으로 우회하지 않습니다.
 
 ## 실기 검증 순서
 
-1. 둘 다 OFF: 호스트 추가/페어링, 일반 데스크톱 스트림, 종료 및 재개.
-2. 가상 디스플레이만 ON: Apollo에서 앱을 새로 실행했을 때 가상 화면 생성 및 해제 확인.
-3. UUID만 ON: 앱 목록 갱신 뒤 일반 실행 확인. UUID가 없는 서버는 숫자 ID로 실행.
-4. 둘 다 ON: Apollo에서 새 실행.
-5. 두 항목 OFF로 복구하고 일반 호스트 호환성 및 순정 Moonlight 설정 유지 확인.
-6. 기존 Moonlight 6.2.0 대비 H.264/HEVC/D3D11, 컨트롤러, 창/전체화면 및 입력 지연을 동일 설정으로 비교.
+1. 새 설치형을 설치하고 설정 및 페어링을 완료합니다. 순정 Moonlight 및 포터블 설정과 충돌하지 않는지 확인합니다.
+2. 일반 스트리밍, 가상 디스플레이, UUID, 앱 종료, 클립보드를 테스트합니다.
+3. 0.5.0 릴리스를 게시하고 설치형에서 업데이트 확인 시 최신 버전 안내를 확인합니다.
+4. 0.5.1(Build 4)의 Windows 버전만 올려 새 릴리스를 빌드/게시한 다음 0.5.0에서 확인, 다운로드, 무결성 검증, 설치를 시험합니다.
+5. 설치형 0.5.1 실행 시 설정, 호스트, 페어링이 유지되는지와 순정 Moonlight에 영향이 없는지 확인합니다.
 
-## Build 3 계획
+## 클립보드 (Build 2)
 
-- Windows x86-64 포터블과 별도 EXE 설치형을 함께 제공하는 것을 목표로 합니다. 순정 Moonlight와 설치 경로 및 앱 식별자를 분리하고, 설치형 MoonlightHK 업데이트 시 기존 설정과 페어링을 유지하도록 검증할 예정입니다.
-- 자동 업데이트 기능은 별도로 검토합니다. 설치형과 업데이트 동작은 아직 구현/검증 전입니다.
+- **텍스트 클립보드 동기화** 및 **창 포커스 변경 시 자동 동기화**는 기본값 OFF입니다.
+- Ctrl+Alt+Shift+U: 로컬 텍스트 전송 / Ctrl+Alt+Shift+I: 원격 텍스트 수신 / 기존 Ctrl+Alt+Shift+V: 텍스트 입력.
+- 호환 호스트의 페어링 인증서, 클립보드 읽기/쓰기 권한 및 활성 세션이 필요합니다. 텍스트 최대 1 MiB, 이미지/파일/서식은 미지원입니다. 민감한 정보를 복사할 때는 동기화를 비활성화하세요.
+- 수동 전송으로 양방향을 검증한 다음 자동 모드를 시험하세요. 로컬 복사가 변경되면 수신 결과를 덮어쓰지 않습니다.
 
-## 아직 미이식
+## 개발 및 로컬 빌드
 
-퀵 메뉴, 서버 명령, OTP 페어링, 해상도 스케일링, 소수점 주사율, 입력 전용 모드. Android 작업은 이 Windows 키트에 포함하지 않습니다.
+Qt 6.12.0 MSVC x64, Visual Studio C++ 빌드 도구, Windows SDK, Git, Python, 7-Zip 및 Inno Setup 6이 필요합니다. Qt bin 폴더를 PATH에 추가합니다.
 
-## 출처 및 라이선스
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Prepare-Source.ps1
+python .\Build-Source-Archive.py
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-Windows-x64.ps1
+```
 
-Moonlight Qt(https://github.com/moonlight-stream/moonlight-qt)와 Artemis Qt(https://github.com/wjbeckett/artemis)에 기반한 비공식 개인 테스트용 개선판입니다. 원본 GPL 라이선스와 저작권 표시를 보존합니다. 정확한 커밋은 SOURCE_INFO.txt 및 Prepare-Source.ps1에 있습니다.
+결과물은 `dist` 폴더에 생성됩니다. 릴리스의 Source.tar.gz에는 이미 패치된 upstream 전체 소스가 들어 있으므로 해당 압축에서 빌드할 때는 Prepare-Source를 다시 실행하지 않아도 됩니다. Git 메타데이터가 없는 소스 아카이브에서는 Build-Source-Archive 단계도 생략 가능합니다.
+
+`Build1.patch`는 최초 빌드부터 유지한 누적 패치의 파일명이며 버전 번호가 아닙니다. 초기 역사 스냅샷 `Modified_Source_Snapshot.zip`은 최신 대응 소스가 아닙니다.
+
+## Build 4 / 0.5.1 계획
+
+Windows x64 업데이트 검증 및 macOS Intel/Apple Silicon, Windows x86, SteamOS/Linux, Android 준비를 진행합니다. Windows x86은 현대 Qt 및 의존성의 32비트 지원이 없어 별도 타당성 검토가 필요합니다. 자세한 계획은 [PLATFORM_PLAN.md](docs/PLATFORM_PLAN.md)를 참고하세요.
+
+## 원본 소스와 라이선스
+
+Moonlight Qt 6.2.0, Moonlight Common C 및 Artemis Qt에 대한 정확한 출처를 [README](README.md), [SOURCE_INFO.txt](SOURCE_INFO.txt), [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)에 보존합니다. 원본 [GPL-3.0](LICENSE)과 각 의존성의 [라이선스](licenses/README.md)를 준수해야 합니다. 배포 전에 구성 파일과 의존성의 실제 라이선스 및 출처를 검토하세요. 비공식 별도 프로젝트입니다.

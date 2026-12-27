@@ -1,0 +1,42 @@
+# MoonlightHK roadmap
+
+## Upstream maintenance
+
+- Track Moonlight Qt releases and pinned Moonlight Common C changes, plus
+  Artemis Qt's compatibility enhancements. Evaluate Apollo/Vibepollo protocol
+  changes as they appear.
+- Review relevant changes; do not replace a working core with an untested fork
+  or import every upstream commit blindly. Maintain separate opt-in features
+  and verify regular Sunshine hosts too.
+- Pin reviewed revisions, update source attribution, test Windows and supported
+  platforms, then publish a new semantic version with matching source and hashes.
+
+## Build 3 / 0.5.0 — Windows baseline
+
+- Windows x64 portable and independent per-user EXE installer.
+- Interactive in-app release check, installer download and SHA-256 verification;
+  no token, auto-elevation, silent update or upstream Moonlight release feed.
+- GitHub Release starts as a draft; publish only after installer, settings,
+  pairing, clipboard, normal stream, and uninstall verification.
+- Portable is updated manually; migrate existing portable settings only by
+  explicit user choice. Installed update keeps the same settings namespace.
+- Signing is not configured. Windows may present an unsigned-publisher warning.
+
+## Build 4 / 0.5.1 — upgrade test and platform preparation
+
+Windows x64: version-only bump after 0.5.0 passes smoke tests. Install 0.5.0,
+pair a test host, publish 0.5.1, check from the installed application, verify the
+downloaded hash, start the interactive installer, and reopen 0.5.1. Confirm host
+list, pairing, settings, shortcuts and the original Moonlight installation
+remain intact. Verify portable remains separate.
+
+| Target | Planned approach | Required verification |
+|---|---|---|
+| macOS (Intel/Apple Silicon) | Adapt upstream macOS build and DMG scripts; independent bundle identity and product path; retain upstream Qt/deps compatibility. | Native x86_64/arm64 or universal binary, hardware decode, input, independent settings, signing/notarization plan. |
+| Windows x86 (32-bit) | Investigate historic Qt/32-bit toolchain and a dedicated dependency build. Qt 6.12 official Windows targets are x64 and ARM64, and current pinned Windows prebuilt dependencies are x64/ARM64 only. | Separate compiler/Qt build, recompiled SDL/FFmpeg etc., renderer capabilities, legacy OS support. This is feasibility work, not guaranteed. |
+| SteamOS/Linux | Adapt upstream Linux AppImage workflow first; subsequently consider Flatpak with independent app ID and permissions. | Desktop and Gaming Mode on Steam Deck, Wayland/X11, VAAPI/Vulkan, gamepad/keyboard, separate desktop and package identifiers. No system modifications assumed. |
+| Android | Separate native client based on Moonlight Android (not an APK conversion of Qt); review Artemis Android and touch/clipboard behavior. | Independent application ID/signing, Gradle/NDK/toolchain, Android touch and controller tests, APK packaging. No signing key committed to the repository. |
+
+These targets are preparation work for Build 4, not yet supported binaries.
+Platform-specific release assets will use semantic version and architecture;
+Windows x64 update logic must never download a different platform's executable.

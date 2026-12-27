@@ -1,11 +1,11 @@
 # MoonlightHK
 
-An unofficial, personal streaming client based on Moonlight Qt, bringing selected Artemis-inspired features to modern Moonlight releases.
+An independent GPL-3.0 streaming client based on Moonlight Qt, with selected Artemis-inspired Apollo features.
 
-**Development status:** Experimental Build 2 (Windows x86-64). Build 1 connected successfully; Build 1.1 host app quit was verified by the user. Build 2 compiled successfully; device testing is pending.  
+**Development status:** Build 3 / **0.5.0** (Windows x86-64; pending build and device verification). Build 2 compiled successfully.  
 **한국어:** [빌드 및 테스트 안내](README_KO.md)
 
-MoonlightHK is maintained by Huyuka-Online with ChatGPT-assisted development. The goal is to retain upstream Moonlight's streaming engine and compatibility while gradually adding useful Apollo-oriented client features.
+Maintained by Huyuka-Online with ChatGPT-assisted development. MoonlightHK retains upstream Moonlight's streaming engine and compatibility while integrating selected improvements from Moonlight Qt and Artemis Qt after review.
 
 ## Current build
 
@@ -16,7 +16,9 @@ MoonlightHK is maintained by Huyuka-Online with ChatGPT-assisted development. Th
 | Apollo application UUID forwarding | Experimental; opt-in |
 | Separate settings, pairing credentials, and caches | Implemented |
 | Korean localization for new settings | Implemented |
-| Windows x86-64 portable build workflow | Build 1, 1.1 and 2 compiled successfully |
+| Windows x86-64 portable build workflow | Build 1, 1.1 and 2 compiled successfully; 0.5.0 pending |
+| Separate x64 EXE installer | Implemented for 0.5.0; awaiting validation |
+| In-app updater | Public GitHub release check, download, size/SHA-256 verification and user-confirmed interactive installation; awaiting 0.5.1 upgrade test |
 | Explicit host app quit action | User-verified in Build 1.1 |
 | Bidirectional plain-text clipboard | Experimental Build 2; opt-in, manual shortcuts and optional focus-based sync |
 
@@ -24,13 +26,20 @@ All Apollo-specific options are disabled by default. Launch options apply to new
 
 ## Downloads and testing
 
-During development, Windows portable builds are published as [GitHub Actions artifacts](https://github.com/Huyuka-Online/MoonlightHK/actions), when the workflow succeeds. The package name follows the build number in the patched application window title (for example, `MoonlightHK-Build2-Windows-x64.zip`). The upstream version remains separate. Older artifacts retain their original filenames. Stable releases will be considered after testing.
+Windows builds are generated in [GitHub Actions](https://github.com/Huyuka-Online/MoonlightHK/actions) and assembled as a **draft** [GitHub Release](https://github.com/Huyuka-Online/MoonlightHK/releases). The draft is published only after testing. The single version source is the patched `app/version.txt` (0.5.0 for Build 3). Asset names follow it:
+
+- `MoonlightHK-0.5.0-Windows-x64-Setup.exe` — interactive per-user installer
+- `MoonlightHK-0.5.0-Windows-x64-Portable.zip` — standalone portable client
+- `MoonlightHK-0.5.0-Source.tar.gz` — corresponding application source including pinned submodules and build scripts
+- `SHA256SUMS.txt` — release file integrity checks
+
+The installed application uses a dedicated installation folder and an independent installer ID. Existing installed MoonlightHK settings and pairing should survive upgrades; portable settings remain independent. Installer/updater are not digitally signed yet. No private access token, password or signing key is required.
 
 Extract the complete artifact to a separate folder, then run `Run-Preview.cmd`. Pair with your host again if needed. In Build 1.1, **Quit App** is available in the selected host's app-list toolbar even when no running app ID is reported. Confirming it sends an authenticated quit request to that host; a successful response does not guarantee that the host has completed cleanup.
 
 Build 2 adds manual clipboard send (**Ctrl+Alt+Shift+U**) and receive (**Ctrl+Alt+Shift+I**), plus optional focus-based synchronization. Only UTF-8 plain text up to 1 MiB is supported. The host must permit clipboard read/write for the paired client and active stream. Transfers are HTTPS with the paired host certificate; text is not logged or persisted by the client feature. Automatic sync can replace clipboard text; enable only if desired and avoid copying secrets. The existing Ctrl+Alt+Shift+V text-typing shortcut remains unchanged.
 
-See [the Korean build and test guide](README_KO.md) for detailed instructions. The executable currently uses the temporary development name **Moonlight Apollo Preview**.
+See [the Korean build and test guide](README_KO.md) for detailed instructions. The visible product name and version are **MoonlightHK 0.5.0**; the pre-existing MoonlightHK settings namespace is deliberately retained.
 
 ## Roadmap
 
@@ -38,11 +47,12 @@ See [the Korean build and test guide](README_KO.md) for detailed instructions. T
 - [x] Add initial experimental Apollo launch options
 - [ ] Verify Windows portable builds and real-device compatibility
 - [ ] Test experimental clipboard synchronization; evaluate quick menu, resolution scaling, fractional refresh rates, and OTP pairing
-- [ ] Build 3 target: Windows x86-64 EXE installer alongside the portable artifact, with an independent installation identity and in-place upgrades that preserve MoonlightHK settings and pairing
+- [ ] Validate Build 3 / 0.5.0 installer, updater and preservation of settings/pairing
+- [ ] Build 4 / 0.5.1: Windows version-only upgrade test; prepare macOS, x86 Windows, SteamOS/Linux and Android
 - [ ] Evaluate native macOS builds (Intel and Apple Silicon)
 - [ ] Explore a separate Android client based on Moonlight Android, including native touch input
 
-Future platform and feature plans are not a guarantee of support. Installer and upgrade behavior must be tested before distribution; in-app automatic updates are a separate possible future feature.
+See [the platform and upstream maintenance plan](docs/PLATFORM_PLAN.md). All platform and updater plans require verification before they are considered supported.
 
 ## Upstream projects and acknowledgements
 
@@ -64,7 +74,7 @@ MoonlightHK would not exist without the work of the original developers. Credit 
 
 The build scripts obtain the pinned Moonlight source and its original submodules, then apply the current cumulative [Build1.patch](Build1.patch). The bundled `Modified_Source_Snapshot.zip` is the original Build 1 reference snapshot; the cumulative patch is authoritative for subsequent builds. Artemis Qt is a reference for selected enhancements; its complete streaming core is not substituted for the current Moonlight core.
 
-Additional provenance: [SOURCE_INFO.txt](SOURCE_INFO.txt).
+Additional provenance: [SOURCE_INFO.txt](SOURCE_INFO.txt). Corresponding source and original dependency license information: [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md), [licenses](licenses/README.md).
 
 ## License
 

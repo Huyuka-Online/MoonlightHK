@@ -1,5 +1,5 @@
 diff --git a/app/app.pro b/app/app.pro
-index 1c0661b..e8d2708 100644
+index 1c0661b..5310cdf 100644
 --- a/app/app.pro
 +++ b/app/app.pro
 @@ -192,6 +192,7 @@ SOURCES += \
@@ -26,11 +26,591 @@ index 1c0661b..e8d2708 100644
 -    QMAKE_TARGET_DESCRIPTION = Moonlight Game Streaming Client
 -    QMAKE_TARGET_PRODUCT = Moonlight
 +    QMAKE_TARGET_COMPANY = Unofficial community build
-+    QMAKE_TARGET_DESCRIPTION = Moonlight Apollo Preview (unofficial)
-+    QMAKE_TARGET_PRODUCT = Moonlight Apollo Preview
++    QMAKE_TARGET_DESCRIPTION = MoonlightHK (unofficial)
++    QMAKE_TARGET_PRODUCT = MoonlightHK
  
      CONFIG -= embed_manifest_exe
      QMAKE_LFLAGS += /MANIFEST:embed /MANIFESTINPUT:$${PWD}/Moonlight.exe.manifest
+diff --git a/app/backend/autoupdatechecker.cpp b/app/backend/autoupdatechecker.cpp
+index 83e6871..cd90f67 100644
+--- a/app/backend/autoupdatechecker.cpp
++++ b/app/backend/autoupdatechecker.cpp
+@@ -1,218 +1,309 @@
+ #include "autoupdatechecker.h"
+ 
+-#include <QNetworkReply>
+-#include <QJsonDocument>
++#include <QCoreApplication>
++#include <QDesktopServices>
++#include <QDir>
++#include <QFile>
++#include <QFileInfo>
+ #include <QJsonArray>
++#include <QJsonDocument>
+ #include <QJsonObject>
++#include <QNetworkRequest>
++#include <QProcess>
++#include <QRegularExpression>
++#include <QSysInfo>
++#include <QVersionNumber>
++
++namespace {
++const QUrl LatestRelease(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases/latest"));
++const QUrl ReleasesPage(QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases"));
++const qint64 MaxMetadata = 2 * 1024 * 1024;
++const qint64 MaxInstaller = 512LL * 1024 * 1024;
++const int TimeoutMs = 30000;
++const QRegularExpression VersionPattern(QStringLiteral("^(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})$"));
++}
+ 
+-AutoUpdateChecker::AutoUpdateChecker(QObject *parent) :
+-    QObject(parent)
++AutoUpdateChecker::AutoUpdateChecker(QObject* parent)
++    : QObject(parent)
+ {
+-    m_Nam = new QNetworkAccessManager(this);
+-
+-    // Never communicate over HTTP
+-    m_Nam->setStrictTransportSecurityEnabled(true);
+-
+-    // Allow HTTP redirects
+-    m_Nam->setRedirectPolicy(QNetworkRequest::NoLessSafeRedirectPolicy);
+-
+-    connect(m_Nam, &QNetworkAccessManager::finished,
+-            this, &AutoUpdateChecker::handleUpdateCheckRequestFinished);
+-
+-    QString currentVersion(VERSION_STR);
+-    qDebug() << "Current Moonlight version:" << currentVersion;
+-    parseStringToVersionQuad(currentVersion, m_CurrentVersionQuad);
+-
+-    // Should at least have a 1.0-style version number
+-    Q_ASSERT(m_CurrentVersionQuad.count() > 1);
++    m_Timeout.setSingleShot(true);
++    connect(&m_Timeout, &QTimer::timeout, this, [this]() {
++        fail(tr("Update request timed out."));
++    });
++    m_Status = tr("Check for MoonlightHK updates.");
+ }
+ 
+-void AutoUpdateChecker::start()
++AutoUpdateChecker::~AutoUpdateChecker()
+ {
+-    if (!m_Nam) {
+-        Q_ASSERT(m_Nam);
+-        return;
++    if (m_Reply) {
++        disconnect(m_Reply, nullptr, this, nullptr);
++        m_Reply->abort();
+     }
++}
+ 
+-#if defined(Q_OS_WIN32) || defined(Q_OS_DARWIN) || defined(STEAM_LINK) || defined(APP_IMAGE) // Only run update checker on platforms without auto-update
+-#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0) && QT_VERSION < QT_VERSION_CHECK(5, 15, 1) && !defined(QT_NO_BEARERMANAGEMENT)
+-    // HACK: Set network accessibility to work around QTBUG-80947 (introduced in Qt 5.14.0 and fixed in Qt 5.15.1)
+-    QT_WARNING_PUSH
+-    QT_WARNING_DISABLE_DEPRECATED
+-    m_Nam->setNetworkAccessible(QNetworkAccessManager::Accessible);
+-    QT_WARNING_POP
+-#endif
+-
+-    // We'll get a callback when this is finished
+-    QUrl url("https://moonlight-stream.org/updates/qt.json");
+-    QNetworkRequest request(url);
+-#if QT_VERSION >= QT_VERSION_CHECK(5, 15, 0)
+-    request.setAttribute(QNetworkRequest::Http2AllowedAttribute, true);
++bool AutoUpdateChecker::canInstall() const
++{
++#ifdef Q_OS_WIN32
++    const QDir dir(QCoreApplication::applicationDirPath());
++    // Portable builds must never be silently converted into installed builds.
++    return QSysInfo::buildCpuArchitecture() == QStringLiteral("x86_64") &&
++           dir.exists(QStringLiteral("moonlighthk-installed.dat")) &&
++           !dir.exists(QStringLiteral("portable.dat"));
+ #else
+-    request.setAttribute(QNetworkRequest::HTTP2AllowedAttribute, true);
+-#endif
+-    m_Nam->get(request);
++    return false;
+ #endif
+ }
+ 
+-void AutoUpdateChecker::parseStringToVersionQuad(QString& string, QVector<int>& version)
++void AutoUpdateChecker::openReleases()
+ {
+-    QStringList list = string.split('.');
+-    for (const QString& component : std::as_const(list)) {
+-        version.append(component.toInt());
+-    }
++    QDesktopServices::openUrl(ReleasesPage);
+ }
+ 
+-QString AutoUpdateChecker::getPlatform()
++void AutoUpdateChecker::start()
+ {
+-#if defined(STEAM_LINK)
+-    return QStringLiteral("steamlink");
+-#elif defined(APP_IMAGE)
+-    return QStringLiteral("appimage");
+-#elif defined(Q_OS_DARWIN) && QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+-    // Qt 6 changed this from 'osx' to 'macos'. Use the old one
+-    // to be consistent (and not require another entry in the manifest).
+-    return QStringLiteral("osx");
+-#else
+-    return QSysInfo::productType();
+-#endif
++    if (busy()) return;
++    discardDownload();
++    m_Latest.clear();
++    m_AssetUrl.clear();
++    m_Digest.clear();
++    m_ExpectedSize = 0;
++    m_Metadata.clear();
++    m_Redirects = 0;
++    m_Mode = Checking;
++    m_Status = tr("Checking for updates...");
++    emit changed();
++    request(LatestRelease);
+ }
+ 
+-int AutoUpdateChecker::compareVersion(QVector<int>& version1, QVector<int>& version2) {
+-    for (int i = 0;; i++) {
+-        int v1Val = 0;
+-        int v2Val = 0;
++bool AutoUpdateChecker::allowedDownloadUrl(const QUrl& url)
++{
++    if (!url.isValid() || url.scheme() != QStringLiteral("https") ||
++            !url.userInfo().isEmpty() || (url.port() != -1 && url.port() != 443)) {
++        return false;
++    }
++    const QString host = url.host().toLower();
++    if (host == QStringLiteral("github.com")) {
++        return url.path().startsWith(QStringLiteral("/Huyuka-Online/MoonlightHK/releases/download/"));
++    }
++    // GitHub's HTTPS release asset storage. No Authorization header is sent.
++    return host == QStringLiteral("release-assets.githubusercontent.com") ||
++           host == QStringLiteral("objects.githubusercontent.com") ||
++           host == QStringLiteral("github-releases.githubusercontent.com");
++}
+ 
+-        // Treat missing decimal places as 0
+-        if (i < version1.count()) {
+-            v1Val = version1[i];
+-        }
+-        if (i < version2.count()) {
+-            v2Val = version2[i];
++void AutoUpdateChecker::request(const QUrl& url)
++{
++    QNetworkRequest request(url);
++    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
++    request.setRawHeader("User-Agent", "MoonlightHK-Updater");
++    request.setRawHeader("Accept", m_Mode == Checking ? "application/vnd.github+json" : "application/octet-stream");
++    m_Reply = m_Nam.get(request);
++    m_Reply->setReadBufferSize(256 * 1024);
++    connect(m_Reply, &QNetworkReply::readyRead, this, &AutoUpdateChecker::readReply);
++    connect(m_Reply, &QNetworkReply::finished, this, &AutoUpdateChecker::finishReply);
++    // Do not ignore any TLS errors. A redirect is verified separately below.
++    m_Timeout.start(TimeoutMs);
++}
++
++void AutoUpdateChecker::readReply()
++{
++    if (!m_Reply) return;
++    m_Timeout.start(TimeoutMs);
++    const int status = m_Reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
++    if (status != 200) {
++        m_Reply->readAll();
++        return;
++    }
++    const QByteArray chunk = m_Reply->readAll();
++    if (m_Mode == Checking) {
++        if (m_Metadata.size() + qint64(chunk.size()) > MaxMetadata) {
++            fail(tr("Invalid update metadata."));
++            return;
+         }
+-        if (i >= version1.count() && i >= version2.count()) {
+-            // Equal versions
+-            return 0;
++        m_Metadata.append(chunk);
++    } else if (m_Mode == Downloading) {
++        if (!m_File || m_Received + chunk.size() > m_ExpectedSize ||
++                m_File->write(chunk) != chunk.size()) {
++            fail(tr("Installer download failed size or file validation."));
++            return;
+         }
++        m_Hash.addData(chunk);
++        m_Received += chunk.size();
++        emit changed();
++    }
++}
+ 
+-        if (v1Val < v2Val) {
+-            return -1;
++void AutoUpdateChecker::finishReply()
++{
++    if (!m_Reply) return;
++    readReply();
++    if (!m_Reply) return; // readReply may already have failed and discarded it
++    m_Timeout.stop();
++    QNetworkReply* reply = m_Reply;
++    m_Reply = nullptr;
++    const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
++    const auto error = reply->error();
++    const QUrl redirect = reply->url().resolved(reply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl());
++    reply->deleteLater();
++
++    if (m_Mode == Downloading && (code == 301 || code == 302 || code == 303 || code == 307 || code == 308)) {
++        if (++m_Redirects > 5 || !allowedDownloadUrl(redirect) || m_Received != 0) {
++            fail(tr("Unsafe installer download redirect."));
++            return;
+         }
+-        else if (v1Val > v2Val) {
+-            return 1;
++        request(redirect);
++        return;
++    }
++    if (m_Mode == Checking && code == 404) {
++        fail(tr("No public MoonlightHK release is available yet."));
++        return;
++    }
++    if (error != QNetworkReply::NoError || code != 200) {
++        fail(tr("GitHub update request failed. Please try again later."));
++        return;
++    }
++    if (m_Mode == Checking) {
++        finishCheck(m_Metadata);
++        return;
++    }
++    if (m_Mode == Downloading) {
++        if (m_Received != m_ExpectedSize || m_Hash.result() != m_Digest || !m_File || !m_File->commit()) {
++            fail(tr("Installer integrity verification failed."));
++            return;
+         }
++        m_ReadyPath = m_File->fileName();
++        m_File.reset();
++        m_Mode = Idle;
++        m_Status = tr("Installer downloaded and SHA-256 verified. Ready to install.");
++        emit changed();
+     }
+ }
+ 
+-void AutoUpdateChecker::handleUpdateCheckRequestFinished(QNetworkReply* reply)
++void AutoUpdateChecker::finishCheck(const QByteArray& json)
+ {
+-    Q_ASSERT(reply->isFinished());
+-
+-    // Delete the QNetworkAccessManager to free resources and
+-    // prevent the bearer plugin from polling in the background.
+-    m_Nam->deleteLater();
+-    m_Nam = nullptr;
+-
+-    if (reply->error() == QNetworkReply::NoError) {
+-        QTextStream stream(reply);
++    QJsonParseError parseError;
++    const QJsonDocument document = QJsonDocument::fromJson(json, &parseError);
++    const QJsonObject release = document.object();
++    QString version = release.value(QStringLiteral("tag_name")).toString();
++    if (version.startsWith('v')) version.remove(0, 1);
++    if (parseError.error != QJsonParseError::NoError || !document.isObject() ||
++            !VersionPattern.match(version).hasMatch() ||
++            release.value(QStringLiteral("draft")).toBool(true) ||
++            release.value(QStringLiteral("prerelease")).toBool(true)) {
++        fail(tr("Invalid release metadata."));
++        return;
++    }
++    m_Mode = Idle;
++    if (QVersionNumber::compare(QVersionNumber::fromString(version),
++                               QVersionNumber::fromString(QString::fromLatin1(VERSION_STR))) <= 0) {
++        m_Status = tr("MoonlightHK is up to date.");
++        emit changed();
++        return;
++    }
+ 
+-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+-        stream.setEncoding(QStringConverter::Utf8);
+-#else
+-        stream.setCodec("UTF-8");
+-#endif
++    // Currently only the installed x64 Windows build can install updates in-place.
++    // Other platforms can visit the releases page, not execute a Windows installer.
++    m_Latest = version;
++    if (!canInstall()) {
++        m_Status = tr("Version %1 is available. Download the appropriate package from Releases.").arg(version);
++        emit changed();
++        return;
++    }
+ 
+-        // Read all data and queue the reply for deletion
+-        QString jsonString = stream.readAll();
+-        reply->deleteLater();
++    const QString name = QStringLiteral("MoonlightHK-%1-Windows-x64-Setup.exe").arg(version);
++    const QString expectedUrl = QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases/download/v%1/%2").arg(version, name);
++    const QJsonArray assets = release.value(QStringLiteral("assets")).toArray();
++    for (const QJsonValue& item : assets) {
++        const QJsonObject asset = item.toObject();
++        if (asset.value(QStringLiteral("name")).toString() != name ||
++                asset.value(QStringLiteral("state")).toString() != QStringLiteral("uploaded")) continue;
++        const QString digest = asset.value(QStringLiteral("digest")).toString();
++        const QString url = asset.value(QStringLiteral("browser_download_url")).toString();
++        const double size = asset.value(QStringLiteral("size")).toDouble();
++        static const QRegularExpression DigestPattern(QStringLiteral("^sha256:[0-9a-fA-F]{64}$"));
++        if (url != expectedUrl || !DigestPattern.match(digest).hasMatch() ||
++                size <= 0 || size > MaxInstaller || size != qint64(size)) continue;
++        m_Digest = QByteArray::fromHex(digest.mid(7).toLatin1());
++        m_ExpectedSize = qint64(size);
++        m_AssetUrl = QUrl(url);
++        m_Status = tr("MoonlightHK %1 is available.").arg(version);
++        emit changed();
++        return;
++    }
++    m_Status = tr("Version %1 is available, but a verified x64 installer is not published.").arg(version);
++    emit changed();
++}
+ 
+-        QJsonParseError error;
+-        QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonString.toUtf8(), &error);
+-        if (jsonDoc.isNull()) {
+-            qWarning() << "Update manifest malformed:" << error.errorString();
+-            return;
+-        }
++void AutoUpdateChecker::download()
++{
++    if (busy() || !canInstall() || !updateAvailable() || m_Digest.size() != 32 ||
++            m_ExpectedSize <= 0 || !allowedDownloadUrl(m_AssetUrl)) return;
++    discardDownload();
++    m_Temp = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/MoonlightHK-update-XXXXXX"));
++    if (!m_Temp->isValid()) {
++        fail(tr("Cannot create an update download directory."));
++        return;
++    }
++    m_File = std::make_unique<QSaveFile>(m_Temp->filePath(QStringLiteral("MoonlightHK-Setup.exe")));
++    if (!m_File->open(QIODevice::WriteOnly)) {
++        fail(tr("Cannot create the installer file."));
++        return;
++    }
++    m_Received = 0;
++    m_Redirects = 0;
++    m_Hash.reset();
++    m_Mode = Downloading;
++    m_Status = tr("Downloading MoonlightHK installer...");
++    emit changed();
++    request(m_AssetUrl);
++}
+ 
+-        QJsonArray array = jsonDoc.array();
+-        if (array.isEmpty()) {
+-            qWarning() << "Update manifest doesn't contain an array";
+-            return;
+-        }
++void AutoUpdateChecker::install()
++{
++    if (busy() || !canInstall() || !ready()) return;
++    // Recheck the downloaded file immediately before any executable launch.
++    QFile file(m_ReadyPath);
++    QCryptographicHash hash(QCryptographicHash::Sha256);
++    if (!file.open(QIODevice::ReadOnly) || file.size() != m_ExpectedSize ||
++            !hash.addData(&file) || hash.result() != m_Digest) {
++        fail(tr("Installer integrity verification failed."));
++        return;
++    }
++    file.close();
++    // User-confirmed, interactive installer only; no unattended or elevated command.
++    if (!QProcess::startDetached(m_ReadyPath, QStringList(), m_Temp->path())) {
++        fail(tr("Unable to start the installer."));
++        return;
++    }
++    m_Temp->setAutoRemove(false); // Installer may still be using it after this process exits.
++    QCoreApplication::quit();
++}
+ 
+-        for (const auto& updateEntry : std::as_const(array)) {
+-            if (updateEntry.isObject()) {
+-                QJsonObject updateObj = updateEntry.toObject();
+-                if (!updateObj.contains("platform") ||
+-                        !updateObj.contains("arch") ||
+-                        !updateObj.contains("version") ||
+-                        !updateObj.contains("browser_url")) {
+-                    qWarning() << "Update manifest entry missing vital field";
+-                    continue;
+-                }
+-
+-                if (!updateObj["platform"].isString() ||
+-                        !updateObj["arch"].isString() ||
+-                        !updateObj["version"].isString() ||
+-                        !updateObj["browser_url"].isString()) {
+-                    qWarning() << "Update manifest entry has unexpected vital field type";
+-                    continue;
+-                }
+-
+-                if (updateObj["arch"] == QSysInfo::buildCpuArchitecture() &&
+-                        updateObj["platform"] == getPlatform()) {
+-
+-                    // Check the kernel version minimum if one exists
+-                    if (updateObj.contains("kernel_version_at_least") && updateObj["kernel_version_at_least"].isString()) {
+-                        QVector<int> requiredVersionQuad;
+-                        QVector<int> actualVersionQuad;
+-
+-                        QString requiredVersion = updateObj["kernel_version_at_least"].toString();
+-                        QString actualVersion = QSysInfo::kernelVersion();
+-                        parseStringToVersionQuad(requiredVersion, requiredVersionQuad);
+-                        parseStringToVersionQuad(actualVersion, actualVersionQuad);
+-
+-                        if (compareVersion(actualVersionQuad, requiredVersionQuad) < 0) {
+-                            qDebug() << "Skipping manifest entry due to kernel version (" << actualVersion << "<" << requiredVersion << ")";
+-                            continue;
+-                        }
+-                    }
+-
+-                    qDebug() << "Found update manifest match for current platform";
+-
+-                    QString latestVersion = updateObj["version"].toString();
+-                    qDebug() << "Latest version of Moonlight for this platform is:" << latestVersion;
+-
+-                    QVector<int> latestVersionQuad;
+-                    parseStringToVersionQuad(latestVersion, latestVersionQuad);
+-
+-                    int res = compareVersion(m_CurrentVersionQuad, latestVersionQuad);
+-                    if (res < 0) {
+-                        // m_CurrentVersionQuad < latestVersionQuad
+-                        qDebug() << "Update available";
+-                        emit onUpdateAvailable(updateObj["version"].toString(),
+-                                               updateObj["browser_url"].toString());
+-                        return;
+-                    }
+-                    else if (res > 0) {
+-                        qDebug() << "Update manifest version lower than current version";
+-                        return;
+-                    }
+-                    else {
+-                        qDebug() << "Update manifest version equal to current version";
+-                        return;
+-                    }
+-                }
+-            }
+-            else {
+-                qWarning() << "Update manifest contained unrecognized entry:" << updateEntry.toString();
+-            }
+-        }
++void AutoUpdateChecker::discardDownload()
++{
++    m_File.reset();
++    m_ReadyPath.clear();
++    m_Temp.reset();
++    m_Received = 0;
++}
+ 
+-        qWarning() << "No entry in update manifest found for current platform:"
+-                   << QSysInfo::buildCpuArchitecture() << getPlatform() << QSysInfo::kernelVersion();
+-    }
+-    else {
+-        qWarning() << "Update checking failed with error:" << reply->error();
++void AutoUpdateChecker::fail(const QString& status)
++{
++    m_Timeout.stop();
++    if (m_Reply) {
++        QNetworkReply* reply = m_Reply;
++        m_Reply = nullptr;
++        disconnect(reply, nullptr, this, nullptr);
++        reply->abort();
+         reply->deleteLater();
+     }
++    discardDownload();
++    m_Mode = Idle;
++    m_Status = status;
++    emit changed();
++}
++
++void AutoUpdateChecker::cancel()
++{
++    if (busy()) fail(tr("Update request canceled."));
+ }
+diff --git a/app/backend/autoupdatechecker.h b/app/backend/autoupdatechecker.h
+index 7c53215..db3d57d 100644
+--- a/app/backend/autoupdatechecker.h
++++ b/app/backend/autoupdatechecker.h
+@@ -2,28 +2,71 @@
+ 
+ #include <QObject>
+ #include <QNetworkAccessManager>
++#include <QNetworkReply>
++#include <QTemporaryDir>
++#include <QSaveFile>
++#include <QCryptographicHash>
++#include <QTimer>
++#include <QUrl>
++#include <memory>
+ 
++// MoonlightHK's updater is intentionally independent of upstream Moonlight.
++// No repository credentials are needed or collected for public releases.
+ class AutoUpdateChecker : public QObject
+ {
+     Q_OBJECT
++    Q_PROPERTY(QString status READ status NOTIFY changed)
++    Q_PROPERTY(QString latestVersion READ latestVersion NOTIFY changed)
++    Q_PROPERTY(bool busy READ busy NOTIFY changed)
++    Q_PROPERTY(bool updateAvailable READ updateAvailable NOTIFY changed)
++    Q_PROPERTY(bool canInstall READ canInstall CONSTANT)
++    Q_PROPERTY(bool ready READ ready NOTIFY changed)
++    Q_PROPERTY(double progress READ progress NOTIFY changed)
+ public:
+-    explicit AutoUpdateChecker(QObject *parent = nullptr);
++    explicit AutoUpdateChecker(QObject* parent = nullptr);
++    ~AutoUpdateChecker() override;
++
++    QString status() const { return m_Status; }
++    QString latestVersion() const { return m_Latest; }
++    bool busy() const { return m_Mode != Idle; }
++    bool updateAvailable() const { return !m_Latest.isEmpty() && !m_AssetUrl.isEmpty(); }
++    bool canInstall() const;
++    bool ready() const { return !m_ReadyPath.isEmpty(); }
++    double progress() const { return m_ExpectedSize > 0 ? double(m_Received) / double(m_ExpectedSize) : 0; }
+ 
+     Q_INVOKABLE void start();
++    Q_INVOKABLE void download();
++    Q_INVOKABLE void install();
++    Q_INVOKABLE void cancel();
++    Q_INVOKABLE void openReleases();
+ 
+ signals:
+-    void onUpdateAvailable(QString newVersion, QString url);
+-
+-private slots:
+-    void handleUpdateCheckRequestFinished(QNetworkReply* reply);
++    void changed();
+ 
+ private:
+-    void parseStringToVersionQuad(QString& string, QVector<int>& version);
+-
+-    int compareVersion(QVector<int>& version1, QVector<int>& version2);
+-
+-    QString getPlatform();
++    enum Mode { Idle, Checking, Downloading };
++    void request(const QUrl& url);
++    void readReply();
++    void finishReply();
++    void finishCheck(const QByteArray& json);
++    void fail(const QString& status);
++    void discardDownload();
++    static bool allowedDownloadUrl(const QUrl& url);
+ 
+-    QVector<int> m_CurrentVersionQuad;
+-    QNetworkAccessManager* m_Nam;
++    QNetworkAccessManager m_Nam;
++    QNetworkReply* m_Reply = nullptr;
++    QTimer m_Timeout;
++    Mode m_Mode = Idle;
++    QString m_Status;
++    QString m_Latest;
++    QUrl m_AssetUrl;
++    QByteArray m_Metadata;
++    QByteArray m_Digest;
++    qint64 m_ExpectedSize = 0;
++    qint64 m_Received = 0;
++    int m_Redirects = 0;
++    std::unique_ptr<QTemporaryDir> m_Temp;
++    std::unique_ptr<QSaveFile> m_File;
++    QCryptographicHash m_Hash{QCryptographicHash::Sha256};
++    QString m_ReadyPath;
+ };
 diff --git a/app/backend/computermanager.cpp b/app/backend/computermanager.cpp
 index 96177da..1c29f84 100644
 --- a/app/backend/computermanager.cpp
@@ -467,14 +1047,14 @@ index 9d85640..329d686 100644
  
      Q_INVOKABLE void setAppDirectLaunch(int appIndex, bool directLaunch);
 diff --git a/app/gui/main.qml b/app/gui/main.qml
-index 84e7d9d..a77263e 100644
+index 84e7d9d..19852e9 100644
 --- a/app/gui/main.qml
 +++ b/app/gui/main.qml
 @@ -19,6 +19,7 @@ ApplicationWindow {
      property bool clearOnBack: false
  
      id: window
-+    title: "Moonlight Apollo Preview - Build 2"
++    title: "MoonlightHK " + SystemProperties.versionString
      width: 1280
      height: 600
  
@@ -487,26 +1067,52 @@ index 84e7d9d..a77263e 100644
              anchors.fill: parent
              text: stackView.currentItem.objectName
              font.pointSize: 20
-@@ -368,10 +369,25 @@ ApplicationWindow {
-                     updateButton.visible = true
-                 }
+@@ -341,37 +342,31 @@ ApplicationWindow {
+             }
  
--                Component.onCompleted: {
--                    AutoUpdateChecker.onUpdateAvailable.connect(updateAvailable)
--                    AutoUpdateChecker.start()
-+                // Upstream releases cannot update this independent preview.
-+
-+                Keys.onDownPressed: {
-+                    stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+             NavigableToolButton {
+-                property string browserUrl: ""
+-
+                 id: updateButton
+-
+                 iconSource: "qrc:/res/update.svg"
+-
+                 ToolTip.delay: 1000
+                 ToolTip.timeout: 3000
+-                ToolTip.visible: hovered || visible
+-
+-                // Invisible until we get a callback notifying us that
+-                // an update is available
+-                visible: false
+-
++                ToolTip.visible: hovered
++                ToolTip.text: qsTr("Check for MoonlightHK updates")
+                 onClicked: {
+-                    if (SystemProperties.hasBrowser) {
+-                        Qt.openUrlExternally(browserUrl);
+-                    }
++                    updateDialog.open()
++                    if (!AutoUpdateChecker.busy && !AutoUpdateChecker.ready) AutoUpdateChecker.start()
                  }
++                Keys.onDownPressed: stackView.currentItem.forceActiveFocus(Qt.TabFocus)
 +            }
-+
+ 
+-                function updateAvailable(version, url)
+-                {
+-                    ToolTip.text = qsTr("Update available for Moonlight: Version %1").arg(version)
+-                    updateButton.browserUrl = url
+-                    updateButton.visible = true
+-                }
 +            NavigableToolButton {
 +                id: manualQuitButton
 +                visible: stackView.currentItem instanceof AppView
 +                text: qsTr("Quit App")
 +                font.pointSize: 12
-+
+ 
+-                Component.onCompleted: {
+-                    AutoUpdateChecker.onUpdateAvailable.connect(updateAvailable)
+-                    AutoUpdateChecker.start()
+-                }
 +                ToolTip.delay: 1000
 +                ToolTip.timeout: 3000
 +                ToolTip.visible: hovered
@@ -516,112 +1122,212 @@ index 84e7d9d..a77263e 100644
  
                  Keys.onDownPressed: {
                      stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+@@ -512,6 +507,68 @@ ApplicationWindow {
+         }
+     }
+ 
++    NavigableDialog {
++        id: updateDialog
++        title: qsTr("MoonlightHK Updates")
++        width: Math.min(window.width - 32, 480)
++        standardButtons: Dialog.Close
++
++        ColumnLayout {
++            width: parent.width
++            Label {
++                Layout.fillWidth: true
++                wrapMode: Text.WordWrap
++                text: qsTr("Installed version: %1").arg(SystemProperties.versionString)
++            }
++            Label {
++                Layout.fillWidth: true
++                wrapMode: Text.WordWrap
++                text: AutoUpdateChecker.status
++            }
++            ProgressBar {
++                Layout.fillWidth: true
++                visible: AutoUpdateChecker.busy
++                indeterminate: AutoUpdateChecker.progress <= 0
++                value: Math.min(1, AutoUpdateChecker.progress)
++            }
++            Label {
++                Layout.fillWidth: true
++                wrapMode: Text.WordWrap
++                text: qsTr("The installer is verified against the GitHub release SHA-256 digest. Installation is interactive and closes MoonlightHK. Portable packages are updated manually.")
++            }
++            Button {
++                Layout.fillWidth: true
++                text: qsTr("Check again")
++                enabled: !AutoUpdateChecker.busy
++                onClicked: AutoUpdateChecker.start()
++            }
++            Button {
++                Layout.fillWidth: true
++                visible: AutoUpdateChecker.canInstall && AutoUpdateChecker.updateAvailable && !AutoUpdateChecker.ready
++                enabled: !AutoUpdateChecker.busy
++                text: qsTr("Download installer")
++                onClicked: AutoUpdateChecker.download()
++            }
++            Button {
++                Layout.fillWidth: true
++                visible: AutoUpdateChecker.ready
++                text: qsTr("Install update")
++                onClicked: AutoUpdateChecker.install()
++            }
++            Button {
++                Layout.fillWidth: true
++                visible: AutoUpdateChecker.busy
++                text: qsTr("Cancel update request")
++                onClicked: AutoUpdateChecker.cancel()
++            }
++            Button {
++                Layout.fillWidth: true
++                text: qsTr("Open GitHub Releases")
++                onClicked: AutoUpdateChecker.openReleases()
++            }
++        }
++    }
++
+     NavigableDialog {
+         id: addPcDialog
+         property string label: qsTr("Enter the IP address of your host PC:")
 diff --git a/app/languages/qml_ko.qm b/app/languages/qml_ko.qm
-index 825df7b3c36f30f19e1ee61e32841868290cd755..d8e25eaaea457b4a924d0c7efdc8eb3d4008da3b 100644
+index 825df7b3c36f30f19e1ee61e32841868290cd755..5a89ba543aa685cdd6e01aaeade5f040a3b025dc 100644
 GIT binary patch
-delta 4156
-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
+delta 7615
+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
+XVQdKXpoc;-qkou+G^GpHT^Icakth{~
 
-delta 2096
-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
+delta 2163
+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
 
 diff --git a/app/languages/qml_ko.ts b/app/languages/qml_ko.ts
-index 4e5493c..8012d49 100644
+index 4e5493c..1cb5902 100644
 --- a/app/languages/qml_ko.ts
 +++ b/app/languages/qml_ko.ts
 @@ -3,6 +3,10 @@
@@ -685,10 +1391,46 @@ index 4e5493c..8012d49 100644
      <message>
          <location filename="../gui/SettingsView.qml" line="13"/>
          <source>Settings</source>
-@@ -1244,6 +1284,14 @@
+@@ -1244,6 +1284,50 @@
  </context>
  <context>
      <name>main</name>
++    <message>
++        <source>Check for MoonlightHK updates</source>
++        <translation>MoonlightHK 업데이트 확인</translation>
++    </message>
++    <message>
++        <source>MoonlightHK Updates</source>
++        <translation>MoonlightHK 업데이트</translation>
++    </message>
++    <message>
++        <source>Installed version: %1</source>
++        <translation>설치된 버전: %1</translation>
++    </message>
++    <message>
++        <source>The installer is verified against the GitHub release SHA-256 digest. Installation is interactive and closes MoonlightHK. Portable packages are updated manually.</source>
++        <translation>GitHub 릴리스의 SHA-256으로 설치 파일을 검증합니다. 설치는 사용자 확인 후 진행되며 MoonlightHK가 종료됩니다. 포터블은 수동으로 업데이트하세요.</translation>
++    </message>
++    <message>
++        <source>Check again</source>
++        <translation>다시 확인</translation>
++    </message>
++    <message>
++        <source>Download installer</source>
++        <translation>설치 파일 다운로드</translation>
++    </message>
++    <message>
++        <source>Install update</source>
++        <translation>업데이트 설치</translation>
++    </message>
++    <message>
++        <source>Cancel update request</source>
++        <translation>업데이트 요청 취소</translation>
++    </message>
++    <message>
++        <source>Open GitHub Releases</source>
++        <translation>GitHub 릴리스 열기</translation>
++    </message>
 +    <message>
 +        <source>Quit App</source>
 +        <translation>앱 종료</translation>
@@ -700,7 +1442,7 @@ index 4e5493c..8012d49 100644
      <message>
          <location filename="../gui/main.qml" line="444"/>
          <source>Settings</source>
-@@ -1325,4 +1373,11 @@
+@@ -1325,4 +1409,94 @@
          <translation>호스트 PC의 IP 주소를 입력하십시오:</translation>
      </message>
  </context>
@@ -709,6 +1451,89 @@ index 4e5493c..8012d49 100644
 +    <message>
 +        <source>The selected host must be online and paired.</source>
 +        <translation>선택한 호스트는 온라인 상태이며 페어링되어 있어야 합니다.</translation>
++    </message>
++</context>
++<context>
++    <name>AutoUpdateChecker</name>
++    <message>
++        <source>Check for MoonlightHK updates.</source>
++        <translation>MoonlightHK 업데이트를 확인하세요.</translation>
++    </message>
++    <message>
++        <source>Update request timed out.</source>
++        <translation>업데이트 요청 시간이 초과되었습니다.</translation>
++    </message>
++    <message>
++        <source>Checking for updates...</source>
++        <translation>업데이트 확인 중...</translation>
++    </message>
++    <message>
++        <source>Invalid update metadata.</source>
++        <translation>업데이트 정보가 올바르지 않습니다.</translation>
++    </message>
++    <message>
++        <source>Installer download failed size or file validation.</source>
++        <translation>설치 파일 크기 또는 파일 검증에 실패했습니다.</translation>
++    </message>
++    <message>
++        <source>Unsafe installer download redirect.</source>
++        <translation>안전하지 않은 설치 파일 다운로드 주소입니다.</translation>
++    </message>
++    <message>
++        <source>No public MoonlightHK release is available yet.</source>
++        <translation>아직 공개된 MoonlightHK 릴리스가 없습니다.</translation>
++    </message>
++    <message>
++        <source>GitHub update request failed. Please try again later.</source>
++        <translation>GitHub 업데이트 요청에 실패했습니다. 잠시 후 다시 시도하세요.</translation>
++    </message>
++    <message>
++        <source>Installer integrity verification failed.</source>
++        <translation>설치 파일 무결성 검증에 실패했습니다.</translation>
++    </message>
++    <message>
++        <source>Installer downloaded and SHA-256 verified. Ready to install.</source>
++        <translation>다운로드 및 SHA-256 검증 완료. 설치할 수 있습니다.</translation>
++    </message>
++    <message>
++        <source>Invalid release metadata.</source>
++        <translation>릴리스 정보가 올바르지 않습니다.</translation>
++    </message>
++    <message>
++        <source>MoonlightHK is up to date.</source>
++        <translation>MoonlightHK가 최신 버전입니다.</translation>
++    </message>
++    <message>
++        <source>Version %1 is available. Download the appropriate package from Releases.</source>
++        <translation>버전 %1이 출시되었습니다. 릴리스에서 해당 패키지를 다운로드하세요.</translation>
++    </message>
++    <message>
++        <source>MoonlightHK %1 is available.</source>
++        <translation>MoonlightHK %1을 사용할 수 있습니다.</translation>
++    </message>
++    <message>
++        <source>Version %1 is available, but a verified x64 installer is not published.</source>
++        <translation>버전 %1이 출시되었지만 검증 가능한 x64 설치 파일은 아직 없습니다.</translation>
++    </message>
++    <message>
++        <source>Cannot create an update download directory.</source>
++        <translation>업데이트 다운로드 폴더를 만들 수 없습니다.</translation>
++    </message>
++    <message>
++        <source>Cannot create the installer file.</source>
++        <translation>설치 파일을 만들 수 없습니다.</translation>
++    </message>
++    <message>
++        <source>Downloading MoonlightHK installer...</source>
++        <translation>MoonlightHK 설치 파일 다운로드 중...</translation>
++    </message>
++    <message>
++        <source>Unable to start the installer.</source>
++        <translation>설치 프로그램을 실행할 수 없습니다.</translation>
++    </message>
++    <message>
++        <source>Update request canceled.</source>
++        <translation>업데이트 요청이 취소되었습니다.</translation>
 +    </message>
 +</context>
  </TS>
@@ -1482,6 +2307,15 @@ index 53ac9e0..d9bce3e 100644
      int m_MouseEmulationRefCount;
      int m_FlushingWindowEventsRef;
      QStringList m_LaunchWarnings;
+diff --git a/app/version.txt b/app/version.txt
+index 4ac4fde..79a2734 100644
+--- a/app/version.txt
++++ b/app/version.txt
+@@ -1 +1 @@
+-6.2.0
+\ No newline at end of file
++0.5.0
+\ No newline at end of file
 diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
 index f0c7dd3..eadd947 100644
 --- a/scripts/build-arch.bat
