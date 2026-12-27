@@ -1,0 +1,46 @@
+name: MoonlightHK - experimental Android compilation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'platforms/android/**'
+      - 'platforms/prepare.py'
+      - '.github/workflows/android-engineering.yml'
+permissions:
+  contents: read
+concurrency:
+  group: moonlighthk-android-engineering-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Prepare pinned native Android source and Artemis reference overlay
+        run: python3 platforms/prepare.py android --output "$RUNNER_TEMP/hk-android"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Test virtual display policy
+        run: |
+          mkdir -p "$RUNNER_TEMP/hk-launch-test"
+          javac -d "$RUNNER_TEMP/hk-launch-test" \
+            "$RUNNER_TEMP/hk-android/app/src/main/java/com/limelight/nvstream/http/ApolloLaunchOptions.java" \
+            platforms/android/ApolloLaunchOptionsTest.java
+          java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.nvstream.http.ApolloLaunchOptionsTest
+      - name: Prepare pinned Android SDK and NDK
+        run: |
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          set -o pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "ndk;30.0.16248370"
+      - name: Compile engineering debug APK (do not distribute)
+        working-directory: ${{ runner.temp }}/hk-android
+        run: |
+          ./gradlew --no-daemon :app:assembleNonRootDebug
+          find app/build/outputs/apk -name '*.apk' -type f -print
+          echo "Compile-only engineering check. No artifacts or release upload."

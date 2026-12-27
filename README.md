@@ -57,7 +57,8 @@ See [the Korean build and test guide](README_KO.md) for detailed instructions. T
 - [x] Build 5 / 0.5.2: project help and community-link cleanup
 - [ ] Validate experimental native builds and real devices
 - [ ] Evaluate native macOS builds (Intel and Apple Silicon)
-- [ ] Explore a separate Android client based on Moonlight Android, including native touch input
+- [x] Prepare an experimental Artemis Android-informed virtual display overlay on the pinned native Moonlight Android base
+- [ ] Verify Android APK compilation and real-device Apollo/Sunshine behavior; then explore native touch input
 
 See [platform preparation](platforms/README.md) and [the platform and upstream maintenance plan](docs/PLATFORM_PLAN.md). All platform and updater plans require verification before they are considered supported.
 
@@ -70,6 +71,7 @@ MoonlightHK would not exist without the work of the original developers. Credit 
 | [Moonlight Qt](https://github.com/moonlight-stream/moonlight-qt) | Primary application and streaming client foundation |
 | [Moonlight Common C](https://github.com/moonlight-stream/moonlight-common-c) | Upstream streaming protocol implementation, retained through the original pinned submodule |
 | [Artemis Qt](https://github.com/wjbeckett/artemis) | Reference for Apollo-specific client features and request formats |
+| [Artemis Android](https://github.com/ClassicOldSong/moonlight-android) | Separate native Android protocol and input reference; [experimental overlay](platforms/android/ARTEMIS_REVIEW.md) |
 | [Apollo](https://github.com/ClassicOldSong/Apollo) | Host-side compatibility target |
 | [Sunshine](https://github.com/LizardByte/Sunshine) | Host-side streaming compatibility target |
 | [Vibepollo](https://github.com/Nonary/Vibepollo) | Reference for authenticated clipboard API and host permissions |

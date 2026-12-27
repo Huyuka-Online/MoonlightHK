@@ -49,3 +49,12 @@ Release body will list direct download links and each platform/architecture
 will have its own individually attached asset, with corresponding source and
 checksums also separate. Platform-specific release assets will use semantic version and architecture;
 Windows x64 update logic must never download a different platform's executable.
+
+## Artemis Android integration experiment
+
+Retain the current pinned Moonlight Android base. First port the optional
+virtual display launch request; validate default-off, fresh launch/resume
+behavior, compatible Apollo/Vibepollo and normal Sunshine. Compare further
+ideas across Qt and Android without importing platform-specific Java/NDK
+implementation into desktop Qt. See [review and test plan](../platforms/android/ARTEMIS_REVIEW.md).
+No Windows release tag or application version changes during this experiment.

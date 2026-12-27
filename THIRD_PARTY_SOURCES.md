@@ -89,3 +89,18 @@ applicable patent obligations. Keep any required corresponding source
 available, including by mirroring it if original links cease to work.
 See [release checklist](docs/RELEASE_CHECKLIST.md); matching application
 source and hashes alone do not certify every dependency's compliance.
+
+## Experimental Android source
+
+The separate native Android source preparation pins [Moonlight Android 12.2](https://github.com/moonlight-stream/moonlight-android/tree/ac389578b6f2bfca107f21e6756355f48f56d81b)
+and incorporates an original, small virtual-display request overlay informed by
+[Artemis Android](https://github.com/ClassicOldSong/moonlight-android/tree/c5cf27f4dc822db0e863c4691e7a70c74bea977a).
+The verbatim Artemis GPLv3 text is preserved in
+[platforms/android/Artemis-LICENSE.txt](platforms/android/Artemis-LICENSE.txt).
+Do not import the Android fork's binaries, model weights, icons, trademarks or
+native core by inference from its root license. Keep inherited notices and
+separate dependency terms unchanged. Before publishing an APK, provide the
+exact matching Android source tree, pinned submodules, build scripts, native
+dependency source/build provenance, notices and hashes; Windows source alone
+is not corresponding source for an Android APK. See
+[Android review](platforms/android/ARTEMIS_REVIEW.md).

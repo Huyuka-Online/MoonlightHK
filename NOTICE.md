@@ -10,6 +10,9 @@ projects, contributors and third-party authors retain their copyrights.
   and the recursively pinned upstream submodules.
 - [Artemis Qt](https://github.com/wjbeckett/artemis), reference revision
   afe2de7f2b24a2f6161f5672e8aa38450fa793ef.
+- [Artemis Android](https://github.com/ClassicOldSong/moonlight-android),
+  reference revision c5cf27f4dc822db0e863c4691e7a70c74bea977a. See
+  platforms/android/ARTEMIS_REVIEW.md and the verbatim reference license.
 - [Apollo](https://github.com/ClassicOldSong/Apollo),
   [Sunshine](https://github.com/LizardByte/Sunshine) and
   [Vibepollo](https://github.com/Nonary/Vibepollo): host compatibility and
@@ -30,6 +33,11 @@ and removes the upstream Discord community button pending a dedicated server.
 Build1.patch records the exact changed files and modifications; see
 CHANGELOG.md and SOURCE_INFO.txt. Original copyright and license notices,
 including upstream additional permissions, are preserved.
+
+Experimental Android source preparation (2026-12-28): independent
+Moonlight Android 12.2 baseline with a new opt-in virtual-display request
+informed by Artemis Android; the pinned upstream native core is unchanged.
+This overlay is not an approved APK release.
 
 The application is distributed under GNU GPL version 3 (LICENSE). Existing
 GPLv3-or-later or more-permissive terms remain applicable to their respective
