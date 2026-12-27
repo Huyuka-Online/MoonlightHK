@@ -1,0 +1,417 @@
+diff --git a/app/app.pro b/app/app.pro
+index 1c0661b..1f7bfe3 100644
+--- a/app/app.pro
++++ b/app/app.pro
+@@ -546,9 +546,9 @@ unix:!macx: {
+ }
+ win32 {
+     RC_ICONS = moonlight.ico
+-    QMAKE_TARGET_COMPANY = Moonlight Game Streaming Project
+-    QMAKE_TARGET_DESCRIPTION = Moonlight Game Streaming Client
+-    QMAKE_TARGET_PRODUCT = Moonlight
++    QMAKE_TARGET_COMPANY = Unofficial community build
++    QMAKE_TARGET_DESCRIPTION = Moonlight Apollo Preview (unofficial)
++    QMAKE_TARGET_PRODUCT = Moonlight Apollo Preview
+ 
+     CONFIG -= embed_manifest_exe
+     QMAKE_LFLAGS += /MANIFEST:embed /MANIFESTINPUT:$${PWD}/Moonlight.exe.manifest
+diff --git a/app/backend/nvapp.cpp b/app/backend/nvapp.cpp
+index c1f3e06..c24fa81 100644
+--- a/app/backend/nvapp.cpp
++++ b/app/backend/nvapp.cpp
+@@ -2,6 +2,7 @@
+ 
+ #define SER_APPNAME "name"
+ #define SER_APPID "id"
++#define SER_APPUUID "uuid"
+ #define SER_APPHDR "hdr"
+ #define SER_APPCOLLECTOR "appcollector"
+ #define SER_HIDDEN "hidden"
+@@ -11,6 +12,7 @@ NvApp::NvApp(QSettings& settings)
+ {
+     name = settings.value(SER_APPNAME).toString();
+     id = settings.value(SER_APPID).toInt();
++    uuid = settings.value(SER_APPUUID).toString();
+     hdrSupported = settings.value(SER_APPHDR).toBool();
+     isAppCollectorGame = settings.value(SER_APPCOLLECTOR).toBool();
+     hidden = settings.value(SER_HIDDEN).toBool();
+@@ -21,6 +23,7 @@ void NvApp::serialize(QSettings& settings) const
+ {
+     settings.setValue(SER_APPNAME, name);
+     settings.setValue(SER_APPID, id);
++    settings.setValue(SER_APPUUID, uuid);
+     settings.setValue(SER_APPHDR, hdrSupported);
+     settings.setValue(SER_APPCOLLECTOR, isAppCollectorGame);
+     settings.setValue(SER_HIDDEN, hidden);
+diff --git a/app/backend/nvapp.h b/app/backend/nvapp.h
+index 4fdd286..7d22bcd 100644
+--- a/app/backend/nvapp.h
++++ b/app/backend/nvapp.h
+@@ -12,6 +12,7 @@ public:
+     {
+         return id == other.id &&
+                 name == other.name &&
++                uuid == other.uuid &&
+                 hdrSupported == other.hdrSupported &&
+                 isAppCollectorGame == other.isAppCollectorGame &&
+                 hidden == other.hidden &&
+@@ -35,6 +36,7 @@ public:
+ 
+     int id = 0;
+     QString name;
++    QString uuid;
+     bool hdrSupported = false;
+     bool isAppCollectorGame = false;
+     bool hidden = false;
+diff --git a/app/backend/nvhttp.cpp b/app/backend/nvhttp.cpp
+index f447b4f..0ad2169 100644
+--- a/app/backend/nvhttp.cpp
++++ b/app/backend/nvhttp.cpp
+@@ -200,6 +200,8 @@ void
+ NvHTTP::startApp(QString verb,
+                  bool isGfe,
+                  int appId,
++                 const QString& appUuid,
++                 bool requestVirtualDisplay,
+                  PSTREAM_CONFIGURATION streamConfig,
+                  bool sops,
+                  bool localAudio,
+@@ -212,6 +214,17 @@ NvHTTP::startApp(QString verb,
+     memcpy(&riKeyId, streamConfig->remoteInputAesIv, sizeof(riKeyId));
+     riKeyId = qFromBigEndian(riKeyId);
+ 
++    QString apolloParameters;
++    if (!isGfe && verb == QStringLiteral("launch")) {
++        const QUuid uuid(appUuid);
++        if (!uuid.isNull()) {
++            apolloParameters += QStringLiteral("&appuuid=") + uuid.toString(QUuid::WithoutBraces);
++        }
++        if (requestVirtualDisplay) {
++            apolloParameters += QStringLiteral("&virtualDisplay=1");
++        }
++    }
++
+     QString response =
+             openConnectionToString(m_BaseUrlHttps,
+                                    verb,
+@@ -234,7 +247,7 @@ NvHTTP::startApp(QString verb,
+                                    "&remoteControllersBitmap="+QString::number(gamepadMask)+
+                                    "&gcmap="+QString::number(gamepadMask)+
+                                    "&gcpersist="+QString::number(persistGameControllersOnDisconnect ? 1 : 0)+
+-                                   LiGetLaunchUrlQueryParameters(),
++                                   LiGetLaunchUrlQueryParameters()+apolloParameters,
+                                    LAUNCH_TIMEOUT_MS);
+ 
+     qInfo() << "Launch response:" << response;
+@@ -336,6 +349,12 @@ NvHTTP::getAppList()
+                 else if (XML_NAME_EQUALS(name, "ID")) {
+                     apps.last().id = xmlReader.readElementText().toInt();
+                 }
++                else if (XML_NAME_EQUALS(name, "UUID")) {
++                    const QUuid uuid(xmlReader.readElementText());
++                    if (!uuid.isNull()) {
++                        apps.last().uuid = uuid.toString(QUuid::WithoutBraces);
++                    }
++                }
+                 else if (XML_NAME_EQUALS(name, "IsHdrSupported")) {
+                     apps.last().hdrSupported = xmlReader.readElementText() == "1";
+                 }
+diff --git a/app/backend/nvhttp.h b/app/backend/nvhttp.h
+index ea70780..0ce228b 100644
+--- a/app/backend/nvhttp.h
++++ b/app/backend/nvhttp.h
+@@ -165,6 +165,8 @@ public:
+     startApp(QString verb,
+              bool isGfe,
+              int appId,
++             const QString& appUuid,
++             bool requestVirtualDisplay,
+              PSTREAM_CONFIGURATION streamConfig,
+              bool sops,
+              bool localAudio,
+diff --git a/app/gui/SettingsView.qml b/app/gui/SettingsView.qml
+index c119d15..5a24ca7 100644
+--- a/app/gui/SettingsView.qml
++++ b/app/gui/SettingsView.qml
+@@ -874,6 +874,38 @@ Flickable {
+             }
+         }
+ 
++        GroupBox {
++            width: (parent.width - (parent.leftPadding + parent.rightPadding))
++            padding: 12
++            title: "<font color=\"skyblue\">" + qsTr("Apollo (experimental)") + "</font>"
++            font.pointSize: 12
++
++            Column {
++                anchors.fill: parent
++                spacing: 5
++
++                Label {
++                    width: parent.width
++                    wrapMode: Text.WordWrap
++                    text: qsTr("Enable only for compatible Apollo hosts. Applies to new launches, not running sessions.")
++                }
++
++                CheckBox {
++                    width: parent.width
++                    text: qsTr("Request a virtual display")
++                    checked: StreamingPreferences.apolloVirtualDisplay
++                    onToggled: StreamingPreferences.apolloVirtualDisplay = checked
++                }
++
++                CheckBox {
++                    width: parent.width
++                    text: qsTr("Send advertised application UUID")
++                    checked: StreamingPreferences.apolloAppUuid
++                    onToggled: StreamingPreferences.apolloAppUuid = checked
++                }
++            }
++        }
++
+         GroupBox {
+ 
+             id: audioSettingsGroupBox
+diff --git a/app/gui/main.qml b/app/gui/main.qml
+index 84e7d9d..ea108f1 100644
+--- a/app/gui/main.qml
++++ b/app/gui/main.qml
+@@ -19,6 +19,7 @@ ApplicationWindow {
+     property bool clearOnBack: false
+ 
+     id: window
++    title: "Moonlight Apollo Preview - Build 1"
+     width: 1280
+     height: 600
+ 
+@@ -368,10 +369,7 @@ ApplicationWindow {
+                     updateButton.visible = true
+                 }
+ 
+-                Component.onCompleted: {
+-                    AutoUpdateChecker.onUpdateAvailable.connect(updateAvailable)
+-                    AutoUpdateChecker.start()
+-                }
++                // Upstream releases cannot update this independent preview.
+ 
+                 Keys.onDownPressed: {
+                     stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+diff --git a/app/languages/qml_ko.qm b/app/languages/qml_ko.qm
+index 825df7b3c36f30f19e1ee61e32841868290cd755..720f6087e0ffcb62633a41a813a2755221215dd0 100644
+GIT binary patch
+delta 1884
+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
+
+delta 1462
+zcmX9;dr(bz9RHkq&bjy8$2kWTJ=7Jsnx<|`p=}i<dg-Ael}az&s8$bolubp9rNP<R
+zSgS3p6^U_o*6wP=daac<W|uOfnOMd~*+r}!kNvite?D`5_xwJO@8jNYRNeVfwbO~|
+z-ZegOOf?Vwq(87B3^rf<2^6{R$~VU)B_q<30IW_&)P_O8c_Cu%zXLocV98qgy0Q(~
+zJBI*PgJQ=tAm$M&lcF*F{EzC<`0P2ICv8K+hB}}$V%HN>@FxxENtz2RG2>pa8Cckk
+zLG~$N=wZbCY@py3V;jZMc_}lau>>f&#rO?e0pfpQqWy=lLP=mu)6&wIAB|Z+?f`Sa
+znal-^V!AZFgx8q97erg8XI{Do0wDt`xu}_<tx{STBjc`gFf%;jU06?-VdpbgKZmKn
+zlpQ0u&ce>Bq|3}$HpsXah^$jQRp!ifo@_&69kAGmZE7K{@{8>8JFS3A4*UJrWVza%
+zZFimtEOKVAAE=_=ZP~6SA0Ro7{k{7gFg2TfdXT(iO=e#^5WV>=`+gDeB{*_|>sjKB
+zRoYa>AV)6Pn{IDD&&~g*6G&adrT^Ur=qkC2htB~iovSJ%wx}|$#;XRf)p2{m+knZ}
+zxRzt7z=9#gjWq?QB=Yu43xMox{G=A5F-7y<i48#EZa(0falq1aKJ4TrU|9zr%aZu$
+z8+?49mdr2albnlyj|Y_PtZCx<oBWQIq-M90-+hwWRifeRyQ%y!I{xU-?SQ3O`Hl6?
+zi{~F(G61(o{$*$&Fb8TOtCcEqSFO_>0@fT;&-~n#JTmHl<7ohYRUNYL8I6LZuIXWc
+zb&UFmPZF7VrG61c_w#!-x*^IMVba*%Af6BQYn;NVChKJ-pEFk0Yi@@2QZHX=dZv+8
+z;gP0qsRX3&*ZkFZ7MSfP_+2><Xw8EExd^J*X~F*`spK{ZA$`$6Y`qYDirSvyAuJCd
+zm2jO<{)W_(MWLe9NW3k=VYfoS$4fZc9s;b563%p!i<O@Wm$Tde|Exjnq^<X8Hb2su
+zl1ZR?t9II+Z-L_d+UeFhKr>YvGLvG5S+v>17}~GBe5iy3wkr#Gmoc@zI?WKJ^m(U?
+zeV7K+Xq5`y<gqbD*LGkcjm-+(A4O(B9<A2}P)yrEz1;&xAkL!qOOt3Tw<sOFF{nxZ
+z-K_>-Q-%JVOsByX{RIm{V{%j9wXu^{FT$WXu$jUp8%C||13bPmIPV~~33m;y_i};E
+z>58Y?rE-0`q3L=ZE%!D<YyWV6%MGXA5beCThBFLV&Mh6mO^Js43+a8;W5WaALaITB
+z$k`PG8%-i#Yz9=3;;8Uw+PBxDQ%*e5H;S|7IMC|YiLobI>H8^S$=oe8FCk*pY8$|*
+zORO#rL?v?OiMxG20qp0DV1-)Tmq0$f>?L;5bRhA8B#xv1qKIE5dmA#yaU<xIBe}mA
+z1l+Asj2I5g|5u7hy-Ga@l@ip%x4c#=@NS}dd?>BSq(BiFQe)S1GSDp@Hc|fMOH#k7
+zH=C9}S9-FVh*lIx?{5?49h6l{5H+z==CXWgQM_gTG$nW1C)@75LlyFq$8(e*Z?^3B
+z%nUem%h6>dU^81zX{P&gm&>Ut!X*WARuoNL4wN>H**orvd~sPJFt&dLy^hFTC+dm*
+zz5F`!ERYc*zwPZL-yV5DZHD3@HCulYs=}@HalwN1hm<{ItWAZrjCK2}+s6L@-XNhw
+
+diff --git a/app/languages/qml_ko.ts b/app/languages/qml_ko.ts
+index 4e5493c..b4b11dd 100644
+--- a/app/languages/qml_ko.ts
++++ b/app/languages/qml_ko.ts
+@@ -666,6 +666,22 @@
+ </context>
+ <context>
+     <name>SettingsView</name>
++    <message>
++        <source>Apollo (experimental)</source>
++        <translation>Apollo (실험적 기능)</translation>
++    </message>
++    <message>
++        <source>Enable only for compatible Apollo hosts. Applies to new launches, not running sessions.</source>
++        <translation>호환되는 Apollo 호스트에서만 활성화하세요. 실행 중인 세션이 아닌 새 실행에 적용됩니다.</translation>
++    </message>
++    <message>
++        <source>Request a virtual display</source>
++        <translation>가상 디스플레이 요청</translation>
++    </message>
++    <message>
++        <source>Send advertised application UUID</source>
++        <translation>호스트가 제공한 앱 UUID 전송</translation>
++    </message>
+     <message>
+         <location filename="../gui/SettingsView.qml" line="13"/>
+         <source>Settings</source>
+diff --git a/app/main.cpp b/app/main.cpp
+index 2b701d7..73fedb2 100644
+--- a/app/main.cpp
++++ b/app/main.cpp
+@@ -428,9 +428,9 @@ int main(int argc, char *argv[])
+     // Set these here to allow us to use the default QSettings constructor.
+     // These also ensure that our cache directory is named correctly. As such,
+     // it is critical that these be called before Path::initialize().
+-    QCoreApplication::setOrganizationName("Moonlight Game Streaming Project");
+-    QCoreApplication::setOrganizationDomain("moonlight-stream.com");
+-    QCoreApplication::setApplicationName("Moonlight");
++    QCoreApplication::setOrganizationName("Huyuka Streaming Preview");
++    QCoreApplication::setOrganizationDomain("huyuka-streaming-preview.invalid");
++    QCoreApplication::setApplicationName("Moonlight Apollo Preview");
+ 
+     if (QFile(QDir::currentPath() + "/portable.dat").exists()) {
+         QSettings::setDefaultFormat(QSettings::IniFormat);
+@@ -464,7 +464,7 @@ int main(int argc, char *argv[])
+     if (IS_UNSPECIFIED_HANDLE(oldConErr))
+ #endif
+     {
+-        s_LoggerFile = new QFile(tempDir.filePath(QString("Moonlight-%1.log").arg(QDateTime::currentSecsSinceEpoch())));
++        s_LoggerFile = new QFile(tempDir.filePath(QString("MoonlightApolloPreview-%1.log").arg(QDateTime::currentSecsSinceEpoch())));
+         if (s_LoggerFile->open(QIODevice::WriteOnly | QIODevice::Text)) {
+             QTextStream(stderr) << "Redirecting log output to " << s_LoggerFile->fileName() << Qt::endl;
+             s_LoggerStream.setDevice(s_LoggerFile);
+@@ -497,7 +497,7 @@ int main(int argc, char *argv[])
+ 
+ #ifdef LOG_TO_FILE
+     // Prune the oldest existing logs if there are more than 10
+-    QStringList existingLogNames = tempDir.entryList(QStringList("Moonlight-*.log"), QDir::NoFilter, QDir::SortFlag::Time);
++    QStringList existingLogNames = tempDir.entryList(QStringList("MoonlightApolloPreview-*.log"), QDir::NoFilter, QDir::SortFlag::Time);
+     for (int i = 10; i < existingLogNames.size(); i++) {
+         qInfo() << "Removing old log file:" << existingLogNames.at(i);
+         QFile(tempDir.filePath(existingLogNames.at(i))).remove();
+diff --git a/app/settings/streamingpreferences.cpp b/app/settings/streamingpreferences.cpp
+index 6d143af..fbaac7a 100644
+--- a/app/settings/streamingpreferences.cpp
++++ b/app/settings/streamingpreferences.cpp
+@@ -26,6 +26,8 @@
+ #define SER_VIDEOCFG "videocfg"
+ #define SER_HDR "hdr"
+ #define SER_YUV444 "yuv444"
++#define SER_APOLLO_VIRTUAL_DISPLAY "apolloVirtualDisplay"
++#define SER_APOLLO_APP_UUID "apolloAppUuid"
+ #define SER_VIDEODEC "videodec"
+ #define SER_WINDOWMODE "windowmode"
+ #define SER_MDNS "mdns"
+@@ -126,6 +128,8 @@ void StreamingPreferences::reload()
+     height = settings.value(SER_HEIGHT, 1080).toInt();
+     fps = settings.value(SER_FPS, 60).toInt();
+     enableYUV444 = settings.value(SER_YUV444, false).toBool();
++    apolloVirtualDisplay = settings.value(SER_APOLLO_VIRTUAL_DISPLAY, false).toBool();
++    apolloAppUuid = settings.value(SER_APOLLO_APP_UUID, false).toBool();
+     bitrateKbps = settings.value(SER_BITRATE, getDefaultBitrate(width, height, fps, enableYUV444)).toInt();
+     unlockBitrate = settings.value(SER_UNLOCK_BITRATE, false).toBool();
+     autoAdjustBitrate = settings.value(SER_AUTOADJUSTBITRATE, true).toBool();
+@@ -348,6 +352,8 @@ void StreamingPreferences::save()
+     settings.setValue(SER_AUDIOCFG, static_cast<int>(audioConfig));
+     settings.setValue(SER_HDR, enableHdr);
+     settings.setValue(SER_YUV444, enableYUV444);
++    settings.setValue(SER_APOLLO_VIRTUAL_DISPLAY, apolloVirtualDisplay);
++    settings.setValue(SER_APOLLO_APP_UUID, apolloAppUuid);
+     settings.setValue(SER_VIDEOCFG, static_cast<int>(videoCodecConfig));
+     settings.setValue(SER_VIDEODEC, static_cast<int>(videoDecoderSelection));
+     settings.setValue(SER_RENDERER, static_cast<int>(rendererSelection));
+diff --git a/app/settings/streamingpreferences.h b/app/settings/streamingpreferences.h
+index ad611f6..143f603 100644
+--- a/app/settings/streamingpreferences.h
++++ b/app/settings/streamingpreferences.h
+@@ -144,6 +144,8 @@ public:
+     Q_PROPERTY(VideoCodecConfig videoCodecConfig MEMBER videoCodecConfig NOTIFY videoCodecConfigChanged)
+     Q_PROPERTY(bool enableHdr MEMBER enableHdr NOTIFY enableHdrChanged)
+     Q_PROPERTY(bool enableYUV444 MEMBER enableYUV444 NOTIFY enableYUV444Changed)
++    Q_PROPERTY(bool apolloVirtualDisplay MEMBER apolloVirtualDisplay NOTIFY apolloVirtualDisplayChanged)
++    Q_PROPERTY(bool apolloAppUuid MEMBER apolloAppUuid NOTIFY apolloAppUuidChanged)
+     Q_PROPERTY(VideoDecoderSelection videoDecoderSelection MEMBER videoDecoderSelection NOTIFY videoDecoderSelectionChanged)
+     Q_PROPERTY(RendererSelection rendererSelection MEMBER rendererSelection NOTIFY rendererSelectionChanged)
+     Q_PROPERTY(WindowMode windowMode MEMBER windowMode NOTIFY windowModeChanged)
+@@ -193,6 +195,8 @@ public:
+     VideoCodecConfig videoCodecConfig;
+     bool enableHdr;
+     bool enableYUV444;
++    bool apolloVirtualDisplay;
++    bool apolloAppUuid;
+     VideoDecoderSelection videoDecoderSelection;
+     WindowMode windowMode;
+     WindowMode recommendedFullScreenMode;
+@@ -219,6 +223,8 @@ signals:
+     void videoCodecConfigChanged();
+     void enableHdrChanged();
+     void enableYUV444Changed();
++    void apolloVirtualDisplayChanged();
++    void apolloAppUuidChanged();
+     void videoDecoderSelectionChanged();
+     void uiDisplayModeChanged();
+     void windowModeChanged();
+diff --git a/app/streaming/session.cpp b/app/streaming/session.cpp
+index 40c1e59..98b3255 100644
+--- a/app/streaming/session.cpp
++++ b/app/streaming/session.cpp
+@@ -1613,7 +1613,10 @@ bool Session::startConnectionAsync()
+         NvHTTP http(m_Computer);
+         http.startApp(m_Computer->currentGameId != 0 ? "resume" : "launch",
+                       m_Computer->isNvidiaServerSoftware,
+-                      m_App.id, &m_StreamConfig,
++                      m_App.id,
++                      m_Preferences->apolloAppUuid ? m_App.uuid : QString(),
++                      m_Preferences->apolloVirtualDisplay,
++                      &m_StreamConfig,
+                       enableGameOptimizations,
+                       m_Preferences->playAudioOnHost,
+                       m_InputHandler->getAttachedGamepadMask(),
+diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
+index f0c7dd3..eadd947 100644
+--- a/scripts/build-arch.bat
++++ b/scripts/build-arch.bat
+@@ -292,9 +292,7 @@ if "%ML_SYMBOL_STORE%" NEQ "" (
+     if !ERRORLEVEL! NEQ 0 goto Error
+ )
+ 
+-echo Building MSI
+-cmd /c "set VERSION= && msbuild -Restore %SOURCE_ROOT%\wix\Moonlight\Moonlight.wixproj /p:Configuration=%BUILD_CONFIG% /p:Platform=%ARCH% /p:MSBuildProjectExtensionsPath=%BUILD_FOLDER%\"
+-if !ERRORLEVEL! NEQ 0 goto Error
++rem This preview is deliberately portable-only. Do not build an MSI with upstream product IDs.
+ 
+ echo Copying application binary to deployment directory
+ copy %BUILD_FOLDER%\app\%BUILD_CONFIG%\Moonlight.exe %DEPLOY_FOLDER%

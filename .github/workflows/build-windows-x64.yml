@@ -1,0 +1,43 @@
+name: Moonlight Apollo Preview - Build 1 (Windows x64)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Build1.patch'
+      - 'Prepare-Source.ps1'
+      - 'Build-Windows-x64.ps1'
+      - 'Run-Preview.cmd'
+      - '.github/workflows/build-windows-x64.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    env:
+      QT_VERSION: '6.12.0'
+      CI_VERSION: '6.2.0-build1'
+    steps:
+      - uses: actions/checkout@v5
+      - name: Fetch pinned upstream source and submodules
+        shell: pwsh
+        run: ./Prepare-Source.ps1
+      - name: Install Qt using upstream configuration
+        uses: jurplel/install-qt-action@v4
+        with:
+          cache: true
+          set-env: false
+          tools: tools_qtcreator_gui
+          version: '6.12.0'
+          arch: win64_msvc2022_64
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
+      - name: Compile and deploy Windows x64 portable preview
+        shell: pwsh
+        run: |
+          $env:PATH = "${{ runner.workspace }}\Qt\$env:QT_VERSION\msvc2022_64\bin;$env:PATH"
+          ./Build-Windows-x64.ps1
+      - name: Upload portable preview
+        uses: actions/upload-artifact@v6
+        with:
+          name: Moonlight-Apollo-Preview-Build1-Windows-x64
+          path: upstream/build/deploy-x64-release/
+          if-no-files-found: error
