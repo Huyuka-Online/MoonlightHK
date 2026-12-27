@@ -1,6 +1,12 @@
-# MoonlightHK — Build 4 / 0.5.1
+# MoonlightHK — Build 5 / 0.5.2
 
 2026-12-28 / Windows x64 실험판
+
+## Build 5 변경 사항
+
+- 앱의 도움말 및 오류 안내를 [MoonlightHK 전용 한국어/영어 도움말](docs/HELP.md)로 연결합니다.
+- 프로젝트 Discord 서버 준비 전까지 커뮤니티 참가 버튼을 제거합니다. Discord Rich Presence는 별도 기능으로 유지합니다.
+- 스트리밍 엔진, 기존 기능, 설치 ID 및 저장소는 변경하지 않습니다.
 
 ## Build 4 변경 사항
 
@@ -21,9 +27,9 @@
 
 [GitHub Actions](https://github.com/Huyuka-Online/MoonlightHK/actions)에서 성공한 빌드의 distribution 아티팩트를 내려받습니다. [GitHub Releases](https://github.com/Huyuka-Online/MoonlightHK/releases)에는 승인 버전만 파일별 검증 이후 게시합니다. 아직 게시되지 않은 버전은 초안에 남습니다.
 
-- `MoonlightHK-0.5.1-Windows-x64-Setup.exe`: 설치형. 시작 메뉴에서 실행합니다.
-- `MoonlightHK-0.5.1-Windows-x64-Portable.zip`: 압축을 별도 폴더에 해제한 뒤 Run-Preview.cmd로 실행합니다.
-- `MoonlightHK-0.5.1-Source.tar.gz`: 이번 버전의 수정 소스, 하위 모듈, 라이선스 및 빌드 스크립트.
+- `MoonlightHK-0.5.2-Windows-x64-Setup.exe`: 설치형. 시작 메뉴에서 실행합니다.
+- `MoonlightHK-0.5.2-Windows-x64-Portable.zip`: 압축을 별도 폴더에 해제한 뒤 Run-Preview.cmd로 실행합니다.
+- `MoonlightHK-0.5.2-Source.tar.gz`: 이번 버전의 수정 소스, 하위 모듈, 라이선스 및 빌드 스크립트.
 - `SHA256SUMS.txt`: 배포 파일 해시.
 
 설치 프로그램의 서명이 준비되지 않았으므로 Windows에서 게시자 확인 경고가 나타날 수 있습니다. 신뢰할 수 있는 프로젝트의 릴리스와 SHA-256을 확인한 후 판단하세요. 안전 경고를 자동으로 우회하지 않습니다.

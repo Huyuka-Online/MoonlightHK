@@ -897,6 +897,32 @@ index 09a5c2d..6b03462 100644
      NavigableMessageDialog {
          id: quitAppDialog
          property string appName : ""
+diff --git a/app/gui/NavigableMessageDialog.qml b/app/gui/NavigableMessageDialog.qml
+index cc80c1e..08ce011 100644
+--- a/app/gui/NavigableMessageDialog.qml
++++ b/app/gui/NavigableMessageDialog.qml
+@@ -10,7 +10,7 @@ NavigableDialog {
+     property alias imageSrc: dialogImage.source
+ 
+     property string helpText
+-    property string helpUrl : "https://github.com/moonlight-stream/moonlight-docs/wiki/Troubleshooting"
++    property string helpUrl : "https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md#troubleshooting"
+     property string helpTextSeparator : " "
+ 
+     onOpened: {
+diff --git a/app/gui/PcView.qml b/app/gui/PcView.qml
+index e80135c..84a8b17 100644
+--- a/app/gui/PcView.qml
++++ b/app/gui/PcView.qml
+@@ -285,7 +285,7 @@ CenteredGridView {
+ 
+         // Using Setup-Guide here instead of Troubleshooting because it's likely that users
+         // will arrive here by forgetting to enable GameStream or not forwarding ports.
+-        helpUrl: "https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide"
++        helpUrl: "https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md#setup"
+     }
+ 
+     NavigableMessageDialog {
 diff --git a/app/gui/QuitSegue.qml b/app/gui/QuitSegue.qml
 index b250276..9a5d696 100644
 --- a/app/gui/QuitSegue.qml
@@ -1047,7 +1073,7 @@ index 9d85640..329d686 100644
  
      Q_INVOKABLE void setAppDirectLaunch(int appIndex, bool directLaunch);
 diff --git a/app/gui/main.qml b/app/gui/main.qml
-index 84e7d9d..19852e9 100644
+index 84e7d9d..adea3af 100644
 --- a/app/gui/main.qml
 +++ b/app/gui/main.qml
 @@ -19,6 +19,7 @@ ApplicationWindow {
@@ -1067,7 +1093,34 @@ index 84e7d9d..19852e9 100644
              anchors.fill: parent
              text: stackView.currentItem.objectName
              font.pointSize: 20
-@@ -341,37 +342,31 @@ ApplicationWindow {
+@@ -294,25 +295,7 @@ ApplicationWindow {
+                 verticalAlignment: Qt.AlignVCenter
+             }
+ 
+-            NavigableToolButton {
+-                id: discordButton
+-                visible: SystemProperties.hasBrowser &&
+-                         stackView.currentItem instanceof SettingsView
+-
+-                iconSource: "qrc:/res/discord.svg"
+-
+-                ToolTip.delay: 1000
+-                ToolTip.timeout: 3000
+-                ToolTip.visible: hovered
+-                ToolTip.text: qsTr("Join our community on Discord")
+-
+-                // TODO need to make sure browser is brought to foreground.
+-                onClicked: Qt.openUrlExternally("https://moonlight-stream.org/discord");
+-
+-                Keys.onDownPressed: {
+-                    stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+-                }
+-            }
++            // Community button intentionally omitted until MoonlightHK has its own Discord.
+ 
+             NavigableToolButton {
+                 id: addPcButton
+@@ -341,37 +324,31 @@ ApplicationWindow {
              }
  
              NavigableToolButton {
@@ -1122,7 +1175,43 @@ index 84e7d9d..19852e9 100644
  
                  Keys.onDownPressed: {
                      stackView.currentItem.forceActiveFocus(Qt.TabFocus)
-@@ -512,6 +507,68 @@ ApplicationWindow {
+@@ -396,7 +373,7 @@ ApplicationWindow {
+                 }
+ 
+                 // TODO need to make sure browser is brought to foreground.
+-                onClicked: Qt.openUrlExternally("https://github.com/moonlight-stream/moonlight-docs/wiki/Setup-Guide");
++                onClicked: Qt.openUrlExternally("https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md");
+ 
+                 Keys.onDownPressed: {
+                     stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+@@ -451,7 +428,7 @@ ApplicationWindow {
+         text: qsTr("No functioning hardware accelerated video decoder was detected by Moonlight. " +
+                    "Your streaming performance may be severely degraded in this configuration.")
+         helpText: qsTr("Click the Help button for more information on solving this problem.")
+-        helpUrl: "https://github.com/moonlight-stream/moonlight-docs/wiki/Fixing-Hardware-Decoding-Problems"
++        helpUrl: "https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md#hardware-decoding"
+     }
+ 
+     ErrorMessageDialog {
+@@ -459,7 +436,7 @@ ApplicationWindow {
+         text: qsTr("Hardware acceleration doesn't work on XWayland. Continuing on XWayland may result in poor streaming performance. " +
+                    "Try running with QT_QPA_PLATFORM=wayland or switch to X11.")
+         helpText: qsTr("Click the Help button for more information.")
+-        helpUrl: "https://github.com/moonlight-stream/moonlight-docs/wiki/Fixing-Hardware-Decoding-Problems"
++        helpUrl: "https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md#hardware-decoding"
+     }
+ 
+     NavigableMessageDialog {
+@@ -477,7 +454,7 @@ ApplicationWindow {
+         text: qsTr("Moonlight detected gamepads without a mapping:") + "\n" + unmappedGamepads
+         helpTextSeparator: "\n\n"
+         helpText: qsTr("Click the Help button for information on how to map your gamepads.")
+-        helpUrl: "https://github.com/moonlight-stream/moonlight-docs/wiki/Gamepad-Mapping"
++        helpUrl: "https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md#gamepad-mapping"
+     }
+ 
+     // This dialog appears when quitting via keyboard or gamepad button
+@@ -512,6 +489,68 @@ ApplicationWindow {
          }
      }
  
@@ -2308,13 +2397,13 @@ index 53ac9e0..d9bce3e 100644
      int m_FlushingWindowEventsRef;
      QStringList m_LaunchWarnings;
 diff --git a/app/version.txt b/app/version.txt
-index 4ac4fde..5d4294b 100644
+index 4ac4fde..2411653 100644
 --- a/app/version.txt
 +++ b/app/version.txt
 @@ -1 +1 @@
 -6.2.0
 \ No newline at end of file
-+0.5.1
++0.5.2
 \ No newline at end of file
 diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
 index f0c7dd3..eadd947 100644

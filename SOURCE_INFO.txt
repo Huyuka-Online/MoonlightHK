@@ -1,4 +1,4 @@
-Unofficial MoonlightHK, Build 4 / 0.5.1
+Unofficial MoonlightHK, Build 5 / 0.5.2
 Base: Moonlight Qt 6.2.0
 Original source: https://github.com/moonlight-stream/moonlight-qt
 Pinned revision: de2467e433821664cdd2224aad8c89a625be1ad9
@@ -8,7 +8,7 @@ Clipboard protocol reference: https://github.com/Nonary/Vibepollo (src/nvhttp.cp
 Modifications: Build1.patch (cumulative, authoritative for the current build)
 Modified_Source_Snapshot.zip: original Build 1 reference snapshot
 Build scripts: Prepare-Source.ps1, Build-Windows-x64.ps1, .github/workflows/build-windows-x64.yml
-Release source: MoonlightHK-0.5.1-Source.tar.gz (patched upstream and recursive submodules, build scripts, notices)
+Release source: MoonlightHK-0.5.2-Source.tar.gz (patched upstream and recursive submodules, build scripts, notices)
 Windows native dependency build revision: https://github.com/moonlight-stream/moonlight-qt-deps/tree/79621271459ebb945343f58d7acd6ad24d402c38 (v19)
 Qt version: 6.12.0; see THIRD_PARTY_SOURCES.md.
 License: GPL-3.0; see LICENSE, licenses/README.md and upstream license notices.
@@ -19,4 +19,5 @@ Modification notice: NOTICE.md; CHANGELOG.md; licenses/.
 Release validation: docs/RELEASE_CHECKLIST.md.
 
 Build 4 changes: Windows application version only; platform preparation and release automation.
+Build 5 changes: independent user help links, removal of upstream Discord community button, and version bump.
 Separate platform provenance: platforms/README.md and platforms/prepare.py.

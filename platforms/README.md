@@ -1,6 +1,6 @@
 # Build 4 platform preparation (not supported releases)
 
-Windows x64 is the only distributed 0.5.1 binary. These experiments use fresh,
+Windows x64 is the only distributed binary for 0.5.1 and 0.5.2. These experiments use fresh,
 separate source trees and do not alter the Windows patch beyond its version.
 The shared Qt base remains the pinned Moonlight Qt 6.2.0 revision. Android is
 a separate native app, not a conversion of Qt.

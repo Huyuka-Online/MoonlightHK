@@ -94,6 +94,7 @@ def prepare_linux(source):
         '<description><p>An independent patch-based downstream of Moonlight Qt.</p></description>'
         f'<launchable type="desktop-id">{DESKTOP_ID}.desktop</launchable>'
         '<url type="homepage">https://github.com/Huyuka-Online/MoonlightHK</url>'
+        '<url type="help">https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md</url>'
         '</component>\n', encoding="utf-8")
     main = source / "app/main.cpp"
     for line in ('    app.setDesktopFileName("com.moonlight_stream.Moonlight");',

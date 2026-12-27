@@ -20,11 +20,13 @@ projects, contributors and third-party authors retain their copyrights.
 
 ## Modification notice
 
-Modified 2026-12-27 through 2026-12-28 (Builds 1–4): Apollo virtual display and
+Modified 2026-12-27 through 2026-12-28 (Builds 1–5): Apollo virtual display and
 app UUID requests, explicit host app quit action, independent application
 settings identity, Korean labels, opt-in clipboard sync, versioning, Windows
 installer/portable packaging and release check/update workflow. Build 4 bumps the Windows application version only and adds
 separate experimental platform preparation scripts and release automation.
+Build 5 replaces in-app documentation links with original MoonlightHK help
+and removes the upstream Discord community button pending a dedicated server.
 Build1.patch records the exact changed files and modifications; see
 CHANGELOG.md and SOURCE_INFO.txt. Original copyright and license notices,
 including upstream additional permissions, are preserved.

@@ -11,6 +11,7 @@ on:
       - 'release/approved-version.txt'
       - 'licenses/**'
       - 'NOTICE.md'
+      - 'docs/HELP.md'
       - 'THIRD_PARTY_SOURCES.md'
       - 'SOURCE_INFO.txt'
       - 'Run-Preview.cmd'
@@ -105,9 +106,17 @@ jobs:
           with tarfile.open(pref + "-Source.tar.gz") as t:
               prefix = pref + "-Source/"
               names = set(t.getnames())
-              for path in required | {"Build1.patch", "platforms/prepare.py", "Build-Windows-x64.ps1"}:
+              for path in required | {"Build1.patch", "platforms/prepare.py", "Build-Windows-x64.ps1", "docs/HELP.md"}:
                   assert prefix + path in names, path
               assert t.extractfile(prefix + "upstream/app/version.txt").read().decode().strip() == version
+              if version == "0.5.2":
+                  help_url = b"https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md"
+                  for qml in ("main.qml", "PcView.qml", "NavigableMessageDialog.qml"):
+                      data = t.extractfile(prefix + "upstream/app/gui/" + qml).read()
+                      assert help_url in data and b"moonlight-docs/wiki" not in data, qml
+                      assert b"moonlight-stream.org/discord" not in data, qml
+                  assert b"id: discordButton" not in t.extractfile(prefix + "upstream/app/gui/main.qml").read()
+                  print("0.5.2 help destinations and community-link removal checked.")
           with Path(pref + "-Windows-x64-Setup.exe").open("rb") as installer:
               assert installer.read(2) == b"MZ"
           print("Portable/source contents and application version checked.")
@@ -137,7 +146,8 @@ jobs:
 
           ## Changes / 변경 사항
 
-          See the [version changelog](https://github.com/$GH_REPO/blob/$tag/CHANGELOG.md).
+          See the [version changelog](https://github.com/$GH_REPO/blob/$tag/CHANGELOG.md)
+          and [MoonlightHK Help / 도움말](https://github.com/$GH_REPO/blob/main/docs/HELP.md).
           This Windows x64 package follows the versioned changelog. Only the
           individually listed assets are supported for this release. Other platform
           preparation jobs do not publish binaries.

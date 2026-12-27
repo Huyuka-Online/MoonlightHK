@@ -84,7 +84,7 @@ with tarfile.open(ARCHIVE, "w:gz", compresslevel=6) as out:
         "Build-Source-Archive.py", "Run-Preview.cmd", "README.md", "README_KO.md",
         "SOURCE_INFO.txt", "THIRD_PARTY_SOURCES.md", "installer/MoonlightHK.iss",
         "installer/installed.dat", ".github/workflows/build-windows-x64.yml",
-        "docs/PLATFORM_PLAN.md", "docs/RELEASE_CHECKLIST.md",
+        "docs/PLATFORM_PLAN.md", "docs/RELEASE_CHECKLIST.md", "docs/HELP.md",
         "NOTICE.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
         "platforms/README.md", "platforms/prepare.py",
         "platforms/macos/build-local.sh", "platforms/linux/build-local.sh",
@@ -100,7 +100,7 @@ with tarfile.open(ARCHIVE, "r:gz") as check:
         "LICENSE", "upstream/LICENSE", "upstream/app/version.txt",
         "upstream/app/backend/autoupdatechecker.cpp",
         "upstream/moonlight-common-c/moonlight-common-c/src/Limelight.h",
-        "Build-Windows-x64.ps1", "THIRD_PARTY_SOURCES.md", "NOTICE.md",
+        "Build-Windows-x64.ps1", "THIRD_PARTY_SOURCES.md", "NOTICE.md", "docs/HELP.md",
         "licenses/application/ModeSeven/NOTICE.txt",
     ):
         if PREFIX + expected not in names:

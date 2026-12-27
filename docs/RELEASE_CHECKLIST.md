@@ -49,3 +49,10 @@ Windows dependencies or features are introduced. Platform preparation jobs
 must not attach their experimental binaries to the Windows release. Record
 actual upgrade results after publication; do not represent unverified platforms
 as supported. Outstanding distribution/license reviews remain applicable.
+
+## 0.5.2 help and community maintenance
+
+- Verify toolbar help/shortcut, pairing/troubleshooting, decoder and controller help destinations.
+- Verify the community button is absent; Discord Rich Presence remains unchanged.
+- Confirm independent help is publicly accessible and included in matching source.
+- Test installation/update and preservation of existing settings and pairing on real devices.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.2 — Build 5 (2026-12-28)
+
+- Add an independent bilingual [MoonlightHK user guide](docs/HELP.md) for setup, updating, Apollo options, troubleshooting, hardware decoding and gamepads.
+- Redirect the toolbar help button/shortcut and all Qt help/error dialog destinations to the project guide.
+- Remove the Discord community join button until a dedicated community exists. Discord Rich Presence remains unchanged.
+- Keep the streaming engine, installation identity, updater and settings behavior unchanged. Windows x64 only; experimental platform preparation is retained.
+
 ## 0.5.1 — Build 4 (2026-12-28)
 
 - Windows x64 application patch changes the version only (0.5.0 to 0.5.1); existing features and settings identity retained.
