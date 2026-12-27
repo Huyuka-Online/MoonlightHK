@@ -1,5 +1,13 @@
 # Changelog
 
+## Test 1 — 0.5.3 candidate (2026-12-28)
+
+- Common Qt startup update notification, native touch/pen toggle and negotiated stream resolution scale.
+- Native Android optional touch forwarding, Qualcomm fence and MediaTek decoder-profile attempts, startup update notification. The virtual-display overlay is retained.
+- Numbered test-channel prereleases; stable versioned releases remain immutable.
+- Expanded three-source provenance, platform build checks, feature parity and committed Rust migration roadmap.
+- Engineering candidate: compilation and runtime verification are tracked separately; no claim of real-device latency improvement.
+
 ## 0.5.2 — Build 5 (2026-12-28)
 
 - Add an independent bilingual [MoonlightHK user guide](docs/HELP.md) for setup, updating, Apollo options, troubleshooting, hardware decoding and gamepads.

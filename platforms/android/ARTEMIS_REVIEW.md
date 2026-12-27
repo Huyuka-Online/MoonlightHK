@@ -28,8 +28,8 @@ separate Moonlight Android 12.2 native base. Do not replace either streaming cor
 | Apollo virtual display | Added opt-in request on launch; no native core swap | Already in desktop cumulative patch |
 | App UUID | Follow-up: app list, persistence, intent, launch; validate UUID | Already in desktop cumulative patch |
 | Clipboard | Follow-up: paired HTTPS, foreground lifecycle, opt-in, verify limits | Existing experimental desktop implementation; validate host API |
-| Native multitouch | Follow-up: Android ACTION_CANCEL, host unsupported fallback, 3-finger keyboard/gesture interaction | Review Qt/SDL touch events independently; no Android Java port |
-| Custom resolution / bitrate / scaling | Review current native implementation and Artemis options | Review Qt preferences, integer FPS conversion, host negotiation |
+| Native multitouch | Test 1: opt-in, gesture routing and cancellation; device validation pending | Existing Qt native SDL support; Test 1 native-vs-mouse option |
+| Custom resolution / bitrate / scaling | Review current native implementation and Artemis options | Test 1 negotiated resolution scale; fractional FPS deferred |
 | Fit/fill/stretch, pan/zoom, quick menu | Review UI code and gesture conflicts | Adapt concepts in Qt frontend, not Java UI |
 | DeX, Joy-Con, foldable, virtual buttons | Android-specific tests | Desktop controller support remains its own implementation |
 | MiDaS SBS 3D | Excluded; model/dependency licensing and performance not reviewed | Excluded |
@@ -74,3 +74,7 @@ Use `vMAJOR.MINOR.PATCH` for published releases, optionally SemVer
 prerelease suffixes when applicable. Preserve the original commit and
 corresponding binaries for each existing version; never retag a released
 version to newer source. Engineering branches are not release tags.
+
+## Test 1
+
+The second patch adds native touch, Qualcomm and MediaTek decoder profiles, and the startup update notification. See [feature matrix](../../docs/FEATURE_PORTS.md) for design and real-device test criteria. The existing first patch and its tests are retained.

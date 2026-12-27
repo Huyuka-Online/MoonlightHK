@@ -104,3 +104,7 @@ exact matching Android source tree, pinned submodules, build scripts, native
 dependency source/build provenance, notices and hashes; Windows source alone
 is not corresponding source for an Android APK. See
 [Android review](platforms/android/ARTEMIS_REVIEW.md).
+
+## Test 1 feature provenance
+
+The second Android patch adapts input gesture routing and selected vendor MediaCodec parameters from the supplied Artemis Android revision. The upstream Android native core remains pinned and intact. Desktop resolution scaling is informed by Artemis Qt; desktop native touch is already implemented by Moonlight Qt. See docs/FEATURE_PORTS.md and NOTICE.md. Android debug test bundles include the exact prepared source, native dependency sources, Java dependency source references/snapshots and notices. Further dependency distribution audit and production signing remain pending.

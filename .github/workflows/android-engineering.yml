@@ -1,7 +1,9 @@
 name: MoonlightHK - experimental Android compilation
 on:
   workflow_dispatch:
+  workflow_call:
   push:
+    branches-ignore: [artemis-android-integration]
     paths:
       - 'platforms/android/**'
       - 'platforms/prepare.py'
@@ -32,6 +34,13 @@ jobs:
             "$RUNNER_TEMP/hk-android/app/src/main/java/com/limelight/nvstream/http/ApolloLaunchOptions.java" \
             platforms/android/ApolloLaunchOptionsTest.java
           java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.nvstream.http.ApolloLaunchOptionsTest
+      - name: Test native touch and decoder policy
+        run: |
+          app="$RUNNER_TEMP/hk-android/app/src/main/java/com/limelight"
+          javac -d "$RUNNER_TEMP/hk-launch-test" \
+            "$app/HkTouchRoute.java" "$app/binding/video/HkDecoderOptions.java" \
+            platforms/android/HkFeaturePolicyTest.java
+          java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.HkFeaturePolicyTest
       - name: Prepare pinned Android SDK and NDK
         run: |
           set +o pipefail

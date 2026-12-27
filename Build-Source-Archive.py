@@ -90,6 +90,9 @@ with tarfile.open(ARCHIVE, "w:gz", compresslevel=6) as out:
         "platforms/macos/build-local.sh", "platforms/linux/build-local.sh",
         "platforms/windows-x86/Test-Toolchain.ps1",
         ".github/workflows/platform-readiness.yml", "release/approved-version.txt",
+        "release/test-build.txt", ".github/workflows/test-release.yml",
+        "release/publish-test.sh", ".github/workflows/linux-engineering.yml",
+        "docs/FEATURE_PORTS.md",
     ):
         out.add(ROOT / name, arcname=PREFIX + name, recursive=False)
     out.add(ROOT / "licenses", arcname=PREFIX + "licenses")

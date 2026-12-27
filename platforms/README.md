@@ -75,12 +75,13 @@ Retain the upstream Java namespace and JNI symbols; application IDs are
 independent (debug suffix .debug; release suffix .unofficial). Stable signing
 and package identity must be confirmed before the first public APK.
 
-Native touch: Moonlight's absolute-touch mode currently emulates a mouse and
-the native multi-touch call in Game.java is commented out because of Android
-gesture cancellation and three-finger software keyboard handling. Artemis
-exposes an opt-in native multi-touch path. Review its code and verify proper
-cancellation, fallback, host capability and keyboard behavior before enabling
-native touch; this preparation does not yet change touch behavior.
+Test 1 adds default-off native touch and Qualcomm/MediaTek decoder options
+in the second Android overlay, plus startup notification. Native touch routes
+one full gesture to the host when supported, preserves legacy fallback and
+cancels active native touches on focus loss. Three-finger keyboard gesture is
+legacy-only while native touch is active. Decoder attempts are optional and
+fall back to the original configure sequence on failure. Real-device tests
+remain required. See [feature matrix](../docs/FEATURE_PORTS.md).
 
 Retain Android's own GPL and third-party licenses; corresponding Android
 source and dependency notices must accompany any future APK release.

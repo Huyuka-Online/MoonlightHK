@@ -58,3 +58,22 @@ behavior, compatible Apollo/Vibepollo and normal Sunshine. Compare further
 ideas across Qt and Android without importing platform-specific Java/NDK
 implementation into desktop Qt. See [review and test plan](../platforms/android/ARTEMIS_REVIEW.md).
 No Windows release tag or application version changes during this experiment.
+
+## Test 1 / 0.5.3 candidate — actual added source
+
+Previous Android engineering compile/bundle passed (four ABIs); prior
+Windows x64 package and platform source-preparation checks passed.
+Current Test 1 integrates optional Android native touch and Qualcomm/MediaTek
+decoder configuration, common Qt native touch selection and resolution
+scaling, and startup update notifications. The two native cores remain
+unchanged. Test 1 CI is separate from verified stable 0.5.2; the test release
+workflow attaches only matching successful Windows x64 and Android packages
+and sources, and marks the numbered tag a prerelease (never Latest).
+macOS universal and Linux native compiler checks are independent; Windows x86
+remains a toolchain blocker. Real-device tests, cross-version updates and
+signing/package audits remain pending.
+
+See [feature review](FEATURE_PORTS.md) for implemented, deferred and excluded
+items and a test matrix. **Rust migration is the committed next development
+phase once integration and verification are complete**, not a feasibility-only
+study. Preserve the working Qt/Android baseline until parity is demonstrated.

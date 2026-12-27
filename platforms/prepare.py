@@ -111,9 +111,10 @@ def prepare_linux(source):
 def prepare_android(source, version):
     # Keep the newer upstream Android streaming core. Only apply the reviewed
     # Artemis-informed protocol overlay; never replace it with the fork snapshot.
-    patch = ROOT / "platforms/android/Artemis-virtual-display.patch"
-    run("git", "apply", "--check", str(patch), cwd=source)
-    run("git", "apply", str(patch), cwd=source)
+    for name in ("Artemis-virtual-display.patch", "Artemis-input-decoder.patch"):
+        patch = ROOT / "platforms/android" / name
+        run("git", "apply", "--check", str(patch), cwd=source)
+        run("git", "apply", str(patch), cwd=source)
     gradle = source / "app/build.gradle"
     major, minor, patch = map(int, version.split("."))
     if minor >= 1000 or patch >= 1000:
@@ -126,7 +127,7 @@ def prepare_android(source, version):
     for suffix in (" (Debug)", " (Root Debug)", "", " (Root)"):
         replace_once(gradle, f'"Moonlight{suffix}"', f'"MoonlightHK{suffix}"')
     # Keep com.limelight namespace/JNI symbols, upstream release ".unofficial"
-    # suffix, and signature separation. Do not turn on native touch yet.
+    # suffix, and signature separation. Experimental touch and decoder options default off.
 
 
 def main():

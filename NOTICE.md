@@ -37,7 +37,18 @@ including upstream additional permissions, are preserved.
 Experimental Android source preparation (2026-12-28): independent
 Moonlight Android 12.2 baseline with a new opt-in virtual-display request
 informed by Artemis Android; the pinned upstream native core is unchanged.
-This overlay is not an approved APK release.
+This overlay was verified in the previous engineering APK; production release
+approval remains pending.
+
+Test 1 candidate (2026-12-28; 0.5.3): selected original Artemis Android
+Game.java / MediaCodecHelper.java input and MediaCodec parameter concepts,
+independently adapted to pinned newer Moonlight Android in
+platforms/android/Artemis-input-decoder.patch. The Qt resolution scaling concept
+is informed by Artemis Qt session/preferences; native touch/pen is existing
+Moonlight Qt protocol support, now selectable. Startup checks restore original
+Moonlight behavior using the independent MoonlightHK release feed. New code is
+GPLv3-compatible and original notices remain unchanged. No older fork core,
+prebuilt fork libraries, proprietary assets or model weights are imported.
 
 The application is distributed under GNU GPL version 3 (LICENSE). Existing
 GPLv3-or-later or more-permissive terms remain applicable to their respective

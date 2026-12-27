@@ -1,0 +1,55 @@
+name: MoonlightHK - numbered test releases
+on:
+  workflow_dispatch:
+  push:
+    branches: [artemis-android-integration]
+    paths:
+      - 'Build1.patch'
+      - 'platforms/android/**'
+      - 'platforms/prepare.py'
+      - 'release/test-build.txt'
+      - 'release/publish-test.sh'
+      - '.github/workflows/test-release.yml'
+      - '.github/workflows/build-windows-x64.yml'
+      - '.github/workflows/android-engineering.yml'
+permissions:
+  contents: read
+concurrency:
+  group: moonlighthk-numbered-test-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/artemis-android-integration'
+    # Stable release job inside reusable workflow is gated to main and channel 0.
+    permissions:
+      contents: write
+    uses: ./.github/workflows/build-windows-x64.yml
+  android:
+    if: github.ref == 'refs/heads/artemis-android-integration'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/android-engineering.yml
+  release:
+    if: github.ref == 'refs/heads/artemis-android-integration'
+    needs: [windows, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          pattern: MoonlightHK-*-Windows-x64-distribution
+          merge-multiple: true
+          path: candidate/windows
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: MoonlightHK-Android-Engineering
+          path: candidate/android
+      - name: Verify and publish numbered prerelease (never latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash release/publish-test.sh
