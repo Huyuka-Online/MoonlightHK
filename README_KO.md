@@ -1,10 +1,16 @@
-# MoonlightHK — Build 3 / 0.5.0
+# MoonlightHK — Build 4 / 0.5.1
 
 2026-12-28 / Windows x64 실험판
 
-## Build 3 변경 사항
+## Build 4 변경 사항
 
-- 앱 표시 버전과 빌드·설치·릴리스 파일명은 패치된 `app/version.txt`의 0.5.0으로 통일했습니다.
+- Windows 앱 기능은 0.5.0과 동일하며 버전만 0.5.1로 변경했습니다. 실제 앱 내 업데이트를 검증하기 위한 버전입니다.
+- 배포 파일별 개별 다운로드 링크 및 무결성 확인 이후 승인 버전 자동 게시를 추가했습니다.
+- macOS/SteamOS·Linux/Android 독립 소스 준비와 Windows x86 툴체인 점검을 추가했습니다. 해당 플랫폼은 테스트용 준비 단계입니다. [플랫폼 준비 안내](platforms/README.md)
+
+## Build 3 / 0.5.0 기존 기능
+
+- 앱 표시 버전과 빌드·설치·릴리스 파일명은 패치된 `app/version.txt`의 버전으로 통일했습니다.
 - 독립적인 사용자 전용 EXE 설치형과 기존 포터블을 함께 생성합니다. 설치 기본 경로는 `%LOCALAPPDATA%\Programs\MoonlightHK`이며 순정 Moonlight 및 포터블 폴더를 덮어쓰지 않습니다.
 - 설치형에서는 독립 MoonlightHK 설정 및 페어링 저장소를 유지하는 업데이트를 목표로 합니다. 포터블 설정은 별도이며 자동으로 가져오지 않습니다.
 - 앱 상단 업데이트 버튼에서 공개 GitHub Releases의 신버전을 확인하고, 설치형 x64의 경우 정확한 설치 파일을 다운로드합니다. GitHub 제공 SHA-256과 파일 크기를 검증하고 사용자가 **업데이트 설치**를 눌러야 설치를 시작합니다. 토큰, 자동 무인 설치, 인증서/서명 키를 사용하지 않습니다. 포터블은 릴리스에서 ZIP을 직접 내려받습니다.
@@ -13,11 +19,11 @@
 
 ## 설치 및 배포
 
-[GitHub Actions](https://github.com/Huyuka-Online/MoonlightHK/actions)에서 성공한 빌드의 distribution 아티팩트를 내려받습니다. 자동화가 생성한 [GitHub Release 초안](https://github.com/Huyuka-Online/MoonlightHK/releases)은 실기 및 라이선스 검증 후에만 게시하세요.
+[GitHub Actions](https://github.com/Huyuka-Online/MoonlightHK/actions)에서 성공한 빌드의 distribution 아티팩트를 내려받습니다. [GitHub Releases](https://github.com/Huyuka-Online/MoonlightHK/releases)에는 승인 버전만 파일별 검증 이후 게시합니다. 아직 게시되지 않은 버전은 초안에 남습니다.
 
-- `MoonlightHK-0.5.0-Windows-x64-Setup.exe`: 설치형. 시작 메뉴에서 실행합니다.
-- `MoonlightHK-0.5.0-Windows-x64-Portable.zip`: 압축을 별도 폴더에 해제한 뒤 Run-Preview.cmd로 실행합니다.
-- `MoonlightHK-0.5.0-Source.tar.gz`: 이번 버전의 수정 소스, 하위 모듈, 라이선스 및 빌드 스크립트.
+- `MoonlightHK-0.5.1-Windows-x64-Setup.exe`: 설치형. 시작 메뉴에서 실행합니다.
+- `MoonlightHK-0.5.1-Windows-x64-Portable.zip`: 압축을 별도 폴더에 해제한 뒤 Run-Preview.cmd로 실행합니다.
+- `MoonlightHK-0.5.1-Source.tar.gz`: 이번 버전의 수정 소스, 하위 모듈, 라이선스 및 빌드 스크립트.
 - `SHA256SUMS.txt`: 배포 파일 해시.
 
 설치 프로그램의 서명이 준비되지 않았으므로 Windows에서 게시자 확인 경고가 나타날 수 있습니다. 신뢰할 수 있는 프로젝트의 릴리스와 SHA-256을 확인한 후 판단하세요. 안전 경고를 자동으로 우회하지 않습니다.
@@ -28,7 +34,7 @@
 
 1. 새 설치형을 설치하고 설정 및 페어링을 완료합니다. 순정 Moonlight 및 포터블 설정과 충돌하지 않는지 확인합니다.
 2. 일반 스트리밍, 가상 디스플레이, UUID, 앱 종료, 클립보드를 테스트합니다.
-3. 0.5.0 릴리스를 게시하고 설치형에서 업데이트 확인 시 최신 버전 안내를 확인합니다.
+3. 게시된 0.5.0 설치형에서 최신 버전을 확인합니다.
 4. 0.5.1(Build 4)의 Windows 버전만 올려 새 릴리스를 빌드/게시한 다음 0.5.0에서 확인, 다운로드, 무결성 검증, 설치를 시험합니다.
 5. 설치형 0.5.1 실행 시 설정, 호스트, 페어링이 유지되는지와 순정 Moonlight에 영향이 없는지 확인합니다.
 
@@ -53,9 +59,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Build-Windows-x64.ps1
 
 `Build1.patch`는 최초 빌드부터 유지한 누적 패치의 파일명이며 버전 번호가 아닙니다. 초기 역사 스냅샷 `Modified_Source_Snapshot.zip`은 최신 대응 소스가 아닙니다.
 
-## Build 4 / 0.5.1 계획
+## 신규 플랫폼 준비 (Build 4)
 
-Windows x64 업데이트 검증 및 macOS Intel/Apple Silicon, Windows x86, SteamOS/Linux, Android 준비를 진행합니다. Windows x86은 현대 Qt 및 의존성의 32비트 지원이 없어 별도 타당성 검토가 필요합니다. 자세한 계획은 [PLATFORM_PLAN.md](docs/PLATFORM_PLAN.md)를 참고하세요.
+Windows x64 업데이트 검증이 남아 있습니다. macOS Intel/Apple Silicon, Windows x86, SteamOS/Linux, Android 소스 준비 도구를 추가했습니다. Windows x86은 현대 Qt 및 의존성의 32비트 지원이 없어 별도 타당성 검토가 필요합니다. 자세한 계획은 [PLATFORM_PLAN.md](docs/PLATFORM_PLAN.md)를 참고하세요.
 
 ## 원본 소스와 라이선스
 

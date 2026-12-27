@@ -8,6 +8,7 @@ on:
       - 'Build-Windows-x64.ps1'
       - 'Build-Source-Archive.py'
       - 'installer/**'
+      - 'release/approved-version.txt'
       - 'licenses/**'
       - 'NOTICE.md'
       - 'THIRD_PARTY_SOURCES.md'
@@ -21,6 +22,7 @@ jobs:
     runs-on: windows-2025
     outputs:
       version: ${{ steps.package.outputs.version }}
+      approved: ${{ steps.package.outputs.approved }}
     env:
       QT_VERSION: '6.12.0'
     steps:
@@ -49,6 +51,8 @@ jobs:
           $env:PATH = "${{ runner.workspace }}\Qt\$env:QT_VERSION\msvc2022_64\bin;$env:PATH"
           ./Build-Windows-x64.ps1
           "version=$env:CI_VERSION" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          $approved = (Get-Content -LiteralPath release/approved-version.txt -Raw).Trim()
+          "approved=$approved" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       - name: Upload distribution
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
@@ -56,7 +60,7 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
-  draft-release:
+  release:
     if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
@@ -71,11 +75,12 @@ jobs:
         with:
           name: MoonlightHK-${{ needs.build.outputs.version }}-Windows-x64-distribution
           path: dist
-      - name: Verify checksums and create or refresh draft release
+      - name: Verify checksums, stage release and publish approved version
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.build.outputs.version }}
+          APPROVED_VERSION: ${{ needs.build.outputs.approved }}
         shell: bash
         run: |
           set -euo pipefail
@@ -85,35 +90,117 @@ jobs:
           test -f "MoonlightHK-$VERSION-Windows-x64-Setup.exe"
           test -f "MoonlightHK-$VERSION-Windows-x64-Portable.zip"
           test -f "MoonlightHK-$VERSION-Source.tar.gz"
+          # Validate actual package contents, not just filenames.
+          python3 - "$VERSION" <<'PY'
+          import sys, tarfile, zipfile
+          from pathlib import Path
+          version = sys.argv[1]
+          pref = f"MoonlightHK-{version}"
+          required = {"LICENSE", "NOTICE.md", "THIRD_PARTY_SOURCES.md",
+                      "licenses/application/ModeSeven/NOTICE.txt",
+                      "licenses/application/moonlight-common-c/LICENSE.txt"}
+          with zipfile.ZipFile(pref + "-Windows-x64-Portable.zip") as z:
+              assert required | {"Moonlight.exe", "portable.dat"} <= set(z.namelist())
+              assert z.testzip() is None
+          with tarfile.open(pref + "-Source.tar.gz") as t:
+              prefix = pref + "-Source/"
+              names = set(t.getnames())
+              for path in required | {"Build1.patch", "platforms/prepare.py", "Build-Windows-x64.ps1"}:
+                  assert prefix + path in names, path
+              assert t.extractfile(prefix + "upstream/app/version.txt").read().decode().strip() == version
+          with Path(pref + "-Windows-x64-Setup.exe").open("rb") as installer:
+              assert installer.read(2) == b"MZ"
+          print("Portable/source contents and application version checked.")
+          PY
           tag="v$VERSION"
-          # Never refresh an existing published release or let an older build
-          # replace a draft belonging to the current main branch.
-          current=$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')
-          if [[ "$current" != "$GITHUB_SHA" ]]; then
+          # Only the explicitly prepared version in the repository may be
+          # published. Recheck current main to avoid an older run publishing.
+          is_current_main() {
+            [[ "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')" == "$GITHUB_SHA" ]]
+          }
+          if ! is_current_main; then
             echo "A newer main commit exists; not changing the release."
             exit 0
           fi
-          existing=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | [.id,.draft] | @tsv")
+          files=("MoonlightHK-$VERSION-Windows-x64-Setup.exe" \
+                 "MoonlightHK-$VERSION-Windows-x64-Portable.zip" \
+                 "MoonlightHK-$VERSION-Source.tar.gz" SHA256SUMS.txt)
+          url="https://github.com/$GH_REPO/releases/download/$tag"
+          notes=$(mktemp)
+          cat > "$notes" <<EOF
+          ## Downloads / 다운로드
+
+          - [Windows x64 Installer (EXE)]($url/${files[0]}) — 설치형
+          - [Windows x64 Portable (ZIP)]($url/${files[1]}) — 무설치형
+          - [Corresponding Source Code (tar.gz)]($url/${files[2]}) — 소스 및 빌드 스크립트
+          - [SHA-256 Checksums]($url/${files[3]}) — 무결성 확인
+
+          ## Changes / 변경 사항
+
+          See the [version changelog](https://github.com/$GH_REPO/blob/$tag/CHANGELOG.md).
+          This Windows x64 package follows the versioned changelog. Only the
+          individually listed assets are supported for this release. Other platform
+          preparation jobs do not publish binaries.
+
+          ## Notes / 참고 사항
+
+          This unofficial Windows installer is unsigned. Verify file integrity
+          and use the interactive installer. The actual cross-version upgrade
+          and retention of pairing/settings still require real-device testing.
+
+          ## Source and credits / 소스 및 출처
+
+          Based on [Moonlight Qt](https://github.com/moonlight-stream/moonlight-qt)
+          with selected features informed by [Artemis Qt](https://github.com/wjbeckett/artemis).
+          GPLv3; third-party licenses apply separately.
+          See [NOTICE](https://github.com/$GH_REPO/blob/$tag/NOTICE.md)
+          and [third-party source information](https://github.com/$GH_REPO/blob/$tag/THIRD_PARTY_SOURCES.md).
+          EOF
+          lookup() {
+            gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\") | [.id,.draft] | @tsv"
+          }
+          existing=$(lookup)
           if [[ -n "$existing" ]]; then
             [[ "$existing" != *$'\n'* ]]
             read -r release_id draft <<< "$existing"
             if [[ "$draft" != true ]]; then
-              echo "Release $tag is published; not overwriting existing assets."
+              echo "Release $tag is published; never overwriting it."
               exit 0
             fi
             [[ "$(gh api "repos/$GH_REPO/releases/$release_id" --jq .draft)" == true ]]
-            gh release upload "$tag" \
-              "MoonlightHK-$VERSION-Windows-x64-Setup.exe" \
-              "MoonlightHK-$VERSION-Windows-x64-Portable.zip" \
-              "MoonlightHK-$VERSION-Source.tar.gz" SHA256SUMS.txt --clobber
-            [[ "$(gh api "repos/$GH_REPO/releases/$release_id" --jq .draft)" == true ]]
-            gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -f target_commitish="$GITHUB_SHA" >/dev/null
-            echo "Draft $tag refreshed; review before publication."
+            gh release upload "$tag" "${files[@]}" --clobber
+            gh api --method PATCH "repos/$GH_REPO/releases/$release_id" \
+              -f target_commitish="$GITHUB_SHA" -f body="$(cat "$notes")" >/dev/null
+          else
+            gh release create "$tag" "${files[@]}" --draft --target "$GITHUB_SHA" \
+              --title "MoonlightHK $VERSION" --notes-file "$notes"
+            existing=$(lookup)
+            [[ -n "$existing" && "$existing" != *$'\n'* ]]
+            read -r release_id draft <<< "$existing"
+            [[ "$draft" == true ]]
+          fi
+          # Check the actual remote digests AND sizes before publication.
+          for file in "${files[@]}"; do
+            expected="$(sha256sum "$file" | cut -d' ' -f1)"
+            size="$(stat -c '%s' "$file")"
+            matched=false
+            for attempt in 1 2 3; do
+              remote=$(gh api "repos/$GH_REPO/releases/$release_id" --jq ".assets[] | select(.name == \"$file\") | [.digest,.size] | @tsv")
+              if [[ "$remote" == "sha256:$expected"$'\t'"$size" ]]; then
+                matched=true
+                break
+              fi
+              sleep 5
+            done
+            [[ "$matched" == true ]] || { echo "Remote integrity check failed: $file"; exit 1; }
+          done
+          [[ "$(gh api "repos/$GH_REPO/releases/$release_id" --jq '.assets | length')" == 4 ]]
+          if [[ "$VERSION" != "$APPROVED_VERSION" ]]; then
+            echo "Draft $tag checked; this version is not approved for automatic publication."
             exit 0
           fi
-          gh release create "$tag" \
-            "MoonlightHK-$VERSION-Windows-x64-Setup.exe" \
-            "MoonlightHK-$VERSION-Windows-x64-Portable.zip" \
-            "MoonlightHK-$VERSION-Source.tar.gz" SHA256SUMS.txt \
-            --draft --target "$GITHUB_SHA" --title "MoonlightHK $VERSION" \
-            --notes "Unofficial MoonlightHK experimental release. Test installer and upgrades before publishing. The corresponding source and checksums are attached. See README and THIRD_PARTY_SOURCES.md for original projects and licenses. The installer is not code-signed."
+          is_current_main || { echo "Current main changed; leaving draft."; exit 0; }
+          [[ "$(gh api "repos/$GH_REPO/releases/$release_id" --jq .draft)" == true ]]
+          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=false -f make_latest=true --jq .html_url
+          [[ "$(gh api "repos/$GH_REPO/releases/$release_id" --jq .draft)" == false ]]
+          echo "Published $tag with verified individual assets."

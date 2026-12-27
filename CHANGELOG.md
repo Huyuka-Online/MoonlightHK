@@ -1,12 +1,19 @@
 # Changelog
 
-## 0.5.0 — Build 3 (2026-12-28; draft)
+## 0.5.1 — Build 4 (2026-12-28)
+
+- Windows x64 application patch changes the version only (0.5.0 to 0.5.1); existing features and settings identity retained.
+- Individually linked installer, portable archive, matching source and SHA-256 checksums; reviewed-version publication automation verifies remote digests and sizes.
+- Experimental, independent macOS/SteamOS/Linux source preparation and local build wrappers; dedicated Windows x86 toolchain probe and pinned native Android source preparation. No new platform release binaries.
+- Actual 0.5.0 to 0.5.1 in-app upgrade and device-specific validation are pending.
+
+## 0.5.0 — Build 3 (2026-12-28; published)
 
 - Unified version and Windows x64 portable and per-user installer packaging.
 - Public GitHub release check, size/SHA-256 verification and user-confirmed installation.
 - Matching patched application source and checksums.
 - Expanded upstream credits, dependency notices, security and release documentation.
-- Windows compilation and packaging succeeded; maintainer approved completion of the 0.5.0 baseline on 2026-12-28. Publication checks and actual 0.5.0-to-0.5.1 upgrade validation remain pending.
+- Windows compilation and packaging succeeded; maintainer approved completion of the 0.5.0 baseline on 2026-12-28. The maintainer published 0.5.0; actual 0.5.0-to-0.5.1 upgrade validation remains pending.
 
 ## Build 2 — Development
 
@@ -21,7 +28,3 @@ Explicit host app quit action; maintainer confirmed normal operation.
 Moonlight Qt 6.2.0 base, experimental Apollo virtual display and app UUID,
 independent settings and Korean labels.
 
-## Planned: 0.5.1 — Build 4
-
-Windows version-only upgrade test; macOS, Windows x86, SteamOS/Linux and Android
-build preparation (not yet supported releases).

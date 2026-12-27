@@ -25,7 +25,7 @@ A successful build is not release approval. Verify the actual payload:
   Apollo launch/quit and clipboard.
 - [ ] Test 0.5.0 to 0.5.1 in-app upgrade and settings/pairing retention.
 - [ ] State unsigned-publisher status; do not silently bypass warnings.
-- [ ] Publish only after applicable checks pass; never overwrite a published
+- [ ] Publish only a reviewed version recorded in release/approved-version.txt, after applicable checks and local/remote digest/size verification; never overwrite a published
   release or reuse its tag for changed assets. Increment the version.
 
 ## 0.5.0 audit
@@ -40,3 +40,12 @@ maintainer has signed off on the 0.5.0 development/initial device-test baseline;
 this is not a separate confirmation of every publication or dependency audit
 item. Actual 0.5.0-to-0.5.1 update verification remains open. This checklist is a technical
 review, not a legal certification.
+
+## 0.5.1 upgrade release
+
+The maintainer approved direct publication of subsequent checked releases and
+published 0.5.0. Windows 0.5.1 changes only the application version; no new native
+Windows dependencies or features are introduced. Platform preparation jobs
+must not attach their experimental binaries to the Windows release. Record
+actual upgrade results after publication; do not represent unverified platforms
+as supported. Outstanding distribution/license reviews remain applicable.

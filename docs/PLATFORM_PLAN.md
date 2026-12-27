@@ -17,7 +17,7 @@
 - Interactive in-app release check, installer download and SHA-256 verification;
   no token, auto-elevation, silent update or upstream Moonlight release feed.
 - The maintainer approved the development and initial device-test baseline on
-  2026-12-28. Release remains draft pending applicable publication checks;
+  2026-12-28. 0.5.0 was published by the maintainer;
   cross-version upgrade and wider compatibility verification are separate.
 - Portable is updated manually; migrate existing portable settings only by
   explicit user choice. Installed update keeps the same settings namespace.
@@ -25,7 +25,13 @@
 
 ## Build 4 / 0.5.1 — upgrade test and platform preparation
 
-Windows x64: version-only bump after the approved 0.5.0 baseline and applicable release checks. Install 0.5.0,
+Windows 0.5.1 carries the same application changes as 0.5.0 with only a version bump.
+See [platform preparation scripts and exact source/toolchain pins](../platforms/README.md).
+Source-preparation CI is independent from the Windows release job.
+Approved Windows releases are published only after local/remote integrity checks;
+`release/approved-version.txt` is an explicit per-version release gate, not the application version source.
+
+Windows x64: version-only bump after the approved and published 0.5.0 baseline. Install 0.5.0,
 pair a test host, publish 0.5.1, check from the installed application, verify the
 downloaded hash, start the interactive installer, and reopen 0.5.1. Confirm host
 list, pairing, settings, shortcuts and the original Moonlight installation

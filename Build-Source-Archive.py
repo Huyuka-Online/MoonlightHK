@@ -86,6 +86,10 @@ with tarfile.open(ARCHIVE, "w:gz", compresslevel=6) as out:
         "installer/installed.dat", ".github/workflows/build-windows-x64.yml",
         "docs/PLATFORM_PLAN.md", "docs/RELEASE_CHECKLIST.md",
         "NOTICE.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
+        "platforms/README.md", "platforms/prepare.py",
+        "platforms/macos/build-local.sh", "platforms/linux/build-local.sh",
+        "platforms/windows-x86/Test-Toolchain.ps1",
+        ".github/workflows/platform-readiness.yml", "release/approved-version.txt",
     ):
         out.add(ROOT / name, arcname=PREFIX + name, recursive=False)
     out.add(ROOT / "licenses", arcname=PREFIX + "licenses")
