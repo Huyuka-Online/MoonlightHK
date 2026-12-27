@@ -39,9 +39,20 @@ jobs:
           set -o pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "ndk;30.0.16248370"
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
-      - name: Compile engineering debug APK (do not distribute)
+      - name: Capture exact prepared source and modification notices
+        run: bash platforms/android/engineering-bundle.sh source "$RUNNER_TEMP/hk-android" "$RUNNER_TEMP/hk-android-artifact"
+      - name: Compile engineering debug APK
         working-directory: ${{ runner.temp }}/hk-android
         run: |
           ./gradlew --no-daemon :app:assembleNonRootDebug
           find app/build/outputs/apk -name '*.apk' -type f -print
-          echo "Compile-only engineering check. No artifacts or release upload."
+          test -s app/build/outputs/apk/nonRoot/debug/app-nonRoot-debug.apk
+      - name: Verify APK, collect corresponding dependency sources and hashes
+        run: bash platforms/android/engineering-bundle.sh finish "$RUNNER_TEMP/hk-android" "$RUNNER_TEMP/hk-android-artifact"
+      - name: Upload test bundle (not a GitHub Release)
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: MoonlightHK-Android-Engineering
+          path: ${{ runner.temp }}/hk-android-artifact/
+          retention-days: 14
+          if-no-files-found: error

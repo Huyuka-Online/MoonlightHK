@@ -19,7 +19,7 @@ separate Moonlight Android 12.2 native base. Do not replace either streaming cor
 - Before distributing APKs, package exact Android corresponding source and
   recursive submodule source, native dependency provenance/build recipes and
   licenses, local modification notices, and APK/source SHA-256 checksums.
-  This experiment compiles but does not publish an APK or a new release.
+  The engineering workflow builds and may upload a temporary test bundle with corresponding source, dependency notices and SHA-256 checksums. It does not publish a GitHub Release.
 
 ## Portability review
 
@@ -56,9 +56,9 @@ not automatic host detection.
      platforms/android/ApolloLaunchOptionsTest.java
    java -cp /tmp/hk-launch-test com.limelight.nvstream.http.ApolloLaunchOptionsTest
    ```
-4. With JDK 25, SDK 37 and NDK 30.0.16248370, build
+4. With JDK 25, SDK package android-37.0 and NDK 30.0.16248370, build
    `./gradlew :app:assembleNonRootDebug` in the prepared source checkout.
-   The CI compile does not upload the APK or publish a release.
+   The SDK name correction passed :app:assembleNonRootDebug on 2026-12-28 (run 52147582661). The separate test bundle is documented in ENGINEERING-ARTIFACT.md; no production APK or GitHub Release is published.
 5. Real-device tests: regular Sunshine with switch off; compatible Apollo and
    Vibepollo with switch on and a ready driver; disconnect/resume with switch
    on; new launch with switch off; test paired host, resolution and refresh

@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-only
+set -euo pipefail
+
+mode="${1:?source or finish}"
+source_dir="$(realpath "${2:?prepared Android source directory}")"
+output_dir="$(realpath -m "${3:?output directory}")"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
+mkdir -p "$output_dir"
+test -f "$source_dir/app/build.gradle"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+checkout_exact() {
+    local url="$1" sha="$2" dest="$3"
+    git init -q "$dest"
+    git -C "$dest" remote add origin "$url"
+    git -C "$dest" fetch --depth 1 origin "$sha"
+    git -C "$dest" checkout --detach FETCH_HEAD
+    test "$(git -C "$dest" rev-parse HEAD)" = "$sha"
+}
+
+case "$mode" in
+  source)
+    # Capture the exact patched source and all already initialized application
+    # submodules before Gradle creates outputs or downloads any binary deps.
+    mkdir -p "$tmp/build-provenance"
+    {
+        echo "MoonlightHK commit: $(git -C "$root" rev-parse HEAD)"
+        echo "Moonlight Android commit: $(git -C "$source_dir" rev-parse HEAD)"
+        git -C "$source_dir" submodule status --recursive
+        git -C "$source_dir" status --short
+    } > "$tmp/build-provenance/REVISIONS.txt"
+    git -C "$source_dir" diff --binary HEAD > "$tmp/build-provenance/prepared-source.diff"
+    cp "$root/NOTICE.md" "$root/THIRD_PARTY_SOURCES.md" "$root/Build1.patch" "$tmp/build-provenance/"
+    mkdir -p "$tmp/build-provenance/platforms"
+    cp "$root/platforms/prepare.py" "$tmp/build-provenance/platforms/"
+    cp -R "$root/platforms/android" "$tmp/build-provenance/platforms/"
+    cp "$root/.github/workflows/android-engineering.yml" "$tmp/build-provenance/"
+    tar --exclude='.git' -czf "$output_dir/MoonlightHK-Android-source.tar.gz" \
+        -C "$(dirname "$source_dir")" "$(basename "$source_dir")" \
+        -C "$tmp" build-provenance
+    ;;
+  finish)
+    test -s "$output_dir/MoonlightHK-Android-source.tar.gz"
+    apk="$source_dir/app/build/outputs/apk/nonRoot/debug/app-nonRoot-debug.apk"
+    test -s "$apk"
+    cp "$apk" "$output_dir/MoonlightHK-Android-Engineering-debug.apk"
+    # Check the generated archive, expected native ABIs and application identity.
+    python3 - "$apk" <<'PY'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as apk:
+    assert apk.testzip() is None, "APK archive CRC check failed"
+    assert "AndroidManifest.xml" in apk.namelist()
+    assert "classes.dex" in apk.namelist()
+    abis = {n.split("/")[1] for n in apk.namelist() if n.startswith("lib/") and n.endswith(".so")}
+    assert {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"} <= abis, abis
+    print("APK verified ABIs:", ", ".join(sorted(abis)))
+PY
+    aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+    test -x "$aapt"
+    "$aapt" dump badging "$apk" > "$output_dir/APK-METADATA.txt"
+    grep -F "package: name='io.github.huyukaonline.moonlighthk.debug'" "$output_dir/APK-METADATA.txt"
+    "$(dirname "$aapt")/apksigner" verify --print-certs "$apk" >> "$output_dir/APK-METADATA.txt"
+
+    # Preserve corresponding native dependency source and original build scripts.
+    # The v4 native archive is pinned by SHA-256 in upstream app/build.gradle.
+    mkdir "$tmp/dependency-sources"
+    deps="$tmp/dependency-sources/moonlight-mobile-deps"
+    checkout_exact https://github.com/moonlight-stream/moonlight-mobile-deps.git \
+        0bf2944dde1dbdfbce8d60d33bfb39efd0c5e7a9 "$deps"
+    git -C "$deps" submodule update --init --recursive --depth 1 opus openssl libexpat
+    {
+        git -C "$deps" rev-parse HEAD
+        git -C "$deps" submodule status --recursive
+    } > "$tmp/dependency-sources/NATIVE-REVISIONS.txt"
+    checkout_exact https://github.com/google/desugar_jdk_libs.git \
+        73170c345e6a762fc6a1f0301bb15218850023ef "$tmp/dependency-sources/desugar_jdk_libs"
+    checkout_exact https://github.com/cgutman/ShieldControllerExtensions.git \
+        48356a2263839949fdfdf0795b3d8cc38edeef9b "$tmp/dependency-sources/ShieldControllerExtensions"
+    checkout_exact https://github.com/jmdns/jmdns.git \
+        2570b99a40ccaa3d3ef8352c20f25cca0ca3d477 "$tmp/dependency-sources/jmdns"
+    checkout_exact https://github.com/lysine-dev/okhttp.git \
+        be5151ac3b63d3db405b9dbb62632c36cc6a657e "$tmp/dependency-sources/okhttp"
+    cp "$root/platforms/android/ENGINEERING-ARTIFACT.md" "$tmp/dependency-sources/"
+    tar --exclude='.git' -czf "$output_dir/MoonlightHK-Android-dependency-sources.tar.gz" -C "$tmp" dependency-sources
+
+    # Resolve and record the complete runtime graph; preserve original notices
+    # and POM metadata bundled in Gradle's downloaded Java dependencies.
+    (
+        cd "$source_dir"
+        ./gradlew --offline --no-daemon :app:dependencies --configuration nonRootDebugRuntimeClasspath
+    ) > "$output_dir/RUNTIME-DEPENDENCIES.txt"
+    python3 "$root/platforms/android/collect-gradle-notices.py" \
+        "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" "$output_dir/Java-dependency-notices.zip"
+    cp "$root/platforms/android/ENGINEERING-ARTIFACT.md" "$output_dir/README.md"
+    cp "$source_dir/LICENSE.txt" "$output_dir/LICENSE.txt"
+    (
+        cd "$output_dir"
+        sha256sum ./*.apk ./*.tar.gz ./*.txt ./*.zip README.md > SHA256SUMS.txt
+        sha256sum --check SHA256SUMS.txt
+    )
+    ;;
+  *) echo "Unknown mode: $mode" >&2; exit 2;;
+esac

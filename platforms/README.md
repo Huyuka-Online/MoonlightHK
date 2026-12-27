@@ -66,10 +66,10 @@ toolchain if feasible; older Qt creates compatibility/security maintenance costs
 Base: [Moonlight Android](https://github.com/moonlight-stream/moonlight-android/tree/ac389578b6f2bfca107f21e6756355f48f56d81b).
 Reference: [Artemis Android](https://github.com/ClassicOldSong/moonlight-android/tree/c5cf27f4dc822db0e863c4691e7a70c74bea977a).
 Root build.gradle pins AGP 9.5.3; wrapper Gradle 9.9.4; Android compileSdk
-37, targetSdk 36, minSdk 21, NDK 30.0.16248370, Java 17 source target; upstream CI uses JDK 25. Confirm installed SDK/NDK tools. Upstream v4 native
+37 (SDK package platforms;android-37.0), targetSdk 36, minSdk 21, NDK 30.0.16248370, Java 17 source target; upstream CI uses JDK 25. Confirm installed SDK/NDK tools. Upstream v4 native
 dependency archive is verified by its SHA-256 in app/build.gradle.
 Run `./gradlew :app:assembleNonRootDebug` from the prepared Android checkout
-when the matching toolchain is available. Debug APK is for local testing only.
+when the matching toolchain is available. Debug APK is for local/device testing only; see [test bundle](android/ENGINEERING-ARTIFACT.md).
 The source overlay now adds an opt-in Apollo virtual-display preference (Korean/English) and sends virtualDisplay=1 only on non-NVIDIA new launches. See [Artemis review and test plan](android/ARTEMIS_REVIEW.md).
 Retain the upstream Java namespace and JNI symbols; application IDs are
 independent (debug suffix .debug; release suffix .unofficial). Stable signing
