@@ -15,7 +15,18 @@ Invoke-Git -C $SourceRoot checkout --detach FETCH_HEAD
 $Actual = (& git -C $SourceRoot rev-parse HEAD).Trim()
 if ($LASTEXITCODE -ne 0 -or $Actual -ne $Expected) { throw "Wrong source revision: $Actual" }
 Invoke-Git -C $SourceRoot submodule update --init --recursive
-Invoke-Git -C $SourceRoot apply --check --binary $Patch
-Invoke-Git -C $SourceRoot apply --binary $Patch
+# Git for Windows may check out a binary Git patch with CRLF line endings.
+# Normalize only CRLF to LF and write UTF-8 without a BOM before applying.
+$NormalizedPatch = [System.IO.Path]::GetTempFileName()
+try {
+    $PatchText = [System.IO.File]::ReadAllText($Patch)
+    $PatchText = $PatchText.Replace("`r`n", "`n")
+    [System.IO.File]::WriteAllText($NormalizedPatch, $PatchText, [System.Text.UTF8Encoding]::new($false))
+    Invoke-Git -C $SourceRoot apply --check --binary $NormalizedPatch
+    Invoke-Git -C $SourceRoot apply --binary $NormalizedPatch
+}
+finally {
+    Remove-Item -LiteralPath $NormalizedPatch -Force
+}
 Invoke-Git -C $SourceRoot diff --check
 Write-Host "Build 1 source ready in $SourceRoot"
