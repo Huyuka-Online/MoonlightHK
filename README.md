@@ -51,7 +51,10 @@ See [the Korean build and test guide](README_KO.md) for detailed instructions. T
 - [x] Android virtual-display overlay and previous debug APK engineering bundle compiled with all four ABIs.
 - [x] Test 1 source: startup update notification, Qt native touch/mouse choice and negotiated resolution scale, Android native multitouch plus optional Qualcomm and MediaTek decoder profiles.
 - [x] Numbered test prerelease workflow, separate from immutable stable version tags.
-- [ ] Test 1 compile/package and real-device validation: Windows x64, independent Android APK, macOS universal and Linux x64 engineering compile.
+- [x] Test 1 Windows x64 installer/portable and Android debug APK package, matching source and remote checksum validation; [test-1 prerelease published](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-1).
+- [x] Test 1 Linux x64 native ELF compile; AppImage and SteamOS real-device testing pending.
+- [x] Test 2 Android engineering APK and source bundle CI succeeded.
+- [ ] Test 2 Windows compilation verification; macOS universal runner/compile; real-device testing for all new ports.
 - [ ] Verify update from previous **Test 1** to **Test 2**, Windows settings/pairing retention and stable-channel isolation.
 - [x] Test 2 staged source: paired Android app UUID lookup, per-axis trackpad sensitivity and Apollo fractional host display requests on Qt/Android.
 - [ ] Test 2 compile/device validation; remaining quick menu, full fractional streaming precision, OTP pairing, Android clipboard and additional input/UI modes.

@@ -81,3 +81,7 @@ study. Preserve the working Qt/Android baseline until parity is demonstrated.
 ## Test 2 staged candidate (0.5.4)
 
 Adds Android paired app UUID lookup, per-axis relative trackpad sensitivity, and common Qt/Android fractional **host display request** (not full fractional stream precision). Do not promote before Test 1 release; verify both compiled and real devices. Remaining quick menu, OTP, Android clipboard, additional gestures and full FPS precision remain tracked. Rust starts after integration gates, not before.
+
+### Verified Test 1 milestones
+
+Test 1 release published as test-1, separately from stable v0.5.x, after Windows x64 and Android build and remote digest/size checks. Linux native x86_64 ELF compile passed (no AppImage). macOS source preparation and Windows x86 syntax/toolchain probe passed; macOS binary and 32-bit Windows toolchain still pending. Test 2 Android APK/source bundle CI passed.

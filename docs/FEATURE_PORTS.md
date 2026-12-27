@@ -72,3 +72,7 @@ working build is retired without real-device confirmation.
 ## Test 2 staging
 
 Test 2 source adds the next meaningful features while Test 1 runs. Do not update the integration branch until Test 1 has published or been explicitly superseded. Test UUID lookup with missing/invalid UUID, ordinary GFE, resume and expired pairing. Test fractional host display modes only with matching 60/120/240 nominal FPS and real Apollo; this is not full fractional RTSP stream pacing. Test trackpad 50/100/200% and two-finger scrolling. Apollo nvhttp.cpp mode parser accepts decimal FPS and internally multiplies by 1000 (reviewed source blob ef5f6fe885f25f167ef4fc43a1ce5c8e4711b17d).
+
+### Review cautions
+
+Original Artemis Qt OTP reference logs PIN, salt and OTP hash and sends its initial OTP request over HTTP; do not transplant that implementation without a separate threat-model, protocol and log-redaction review. Quick menu uses a separate QQuickView and SDL dispatch; port only with lifecycle and focus parity checks. Android clipboard must preserve paired HTTPS, explicit consent, bounds and Android foreground access rather than blindly copying fork automatic sync.
