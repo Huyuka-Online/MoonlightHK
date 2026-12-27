@@ -15,6 +15,111 @@ index 1c0661b..1f7bfe3 100644
  
      CONFIG -= embed_manifest_exe
      QMAKE_LFLAGS += /MANIFEST:embed /MANIFESTINPUT:$${PWD}/Moonlight.exe.manifest
+diff --git a/app/backend/computermanager.cpp b/app/backend/computermanager.cpp
+index 96177da..1c29f84 100644
+--- a/app/backend/computermanager.cpp
++++ b/app/backend/computermanager.cpp
+@@ -646,15 +646,18 @@ class PendingQuitTask : public QObject, public QRunnable
+     Q_OBJECT
+ 
+ public:
+-    PendingQuitTask(ComputerManager* computerManager, NvComputer* computer)
+-        : m_Computer(computer)
++    PendingQuitTask(ComputerManager* computerManager, NvComputer* computer, bool manualRequest = false)
++        : m_Computer(computer), m_ManualRequest(manualRequest)
+     {
+         connect(this, &PendingQuitTask::quitAppFailed,
+                 computerManager, &ComputerManager::quitAppCompleted);
++        connect(this, &PendingQuitTask::quitRequestAccepted,
++                computerManager, &ComputerManager::quitAppCompleted);
+     }
+ 
+ signals:
+     void quitAppFailed(QString error);
++    void quitRequestAccepted(QVariant error);
+ 
+ private:
+     void run()
+@@ -662,13 +665,22 @@ private:
+         NvHTTP http(m_Computer);
+ 
+         try {
++            if (m_ManualRequest) {
++                // The host may not advertise a running app ID (or may be slow to refresh).
++                // The server still decides whether the authenticated cancel is allowed.
++                http.requestQuitApp();
++                emit quitRequestAccepted(QVariant());
++                return;
++            }
+             if (m_Computer->currentGameId != 0) {
+                 http.quitApp();
+             }
+         } catch (const GfeHttpResponseException& e) {
+             {
+                 QWriteLocker lock(&m_Computer->lock);
+-                m_Computer->pendingQuit = false;
++                if (!m_ManualRequest) {
++                    m_Computer->pendingQuit = false;
++                }
+             }
+             if (e.getStatusCode() == 599) {
+                 // 599 is a special code we make a custom message for
+@@ -681,13 +693,16 @@ private:
+         } catch (const QtNetworkReplyException& e) {
+             {
+                 QWriteLocker lock(&m_Computer->lock);
+-                m_Computer->pendingQuit = false;
++                if (!m_ManualRequest) {
++                    m_Computer->pendingQuit = false;
++                }
+             }
+             emit quitAppFailed(e.toQString());
+         }
+     }
+ 
+     NvComputer* m_Computer;
++    bool m_ManualRequest;
+ };
+ 
+ void ComputerManager::quitRunningApp(NvComputer* computer)
+@@ -699,6 +714,24 @@ void ComputerManager::quitRunningApp(NvComputer* computer)
+     QThreadPool::globalInstance()->start(quit);
+ }
+ 
++void ComputerManager::requestQuitApp(NvComputer* computer)
++{
++    {
++        QReadLocker lock(&computer->lock);
++        if (computer->state != NvComputer::CS_ONLINE ||
++                computer->pairState != NvComputer::PS_PAIRED ||
++                computer->serverCert.isNull()) {
++            lock.unlock();
++            emit quitAppCompleted(tr("The selected host must be online and paired."));
++            return;
++        }
++    }
++
++    // Unlike the regular quit flow, completion is the host's response, not a
++    // change in the polled running-app ID. This prevents false completion or hangs.
++    QThreadPool::globalInstance()->start(new PendingQuitTask(this, computer, true));
++}
++
+ void ComputerManager::stopPollingAsync()
+ {
+     QWriteLocker lock(&m_Lock);
+diff --git a/app/backend/computermanager.h b/app/backend/computermanager.h
+index 2f74ce5..d41946d 100644
+--- a/app/backend/computermanager.h
++++ b/app/backend/computermanager.h
+@@ -235,6 +235,8 @@ public:
+ 
+     void quitRunningApp(NvComputer* computer);
+ 
++    void requestQuitApp(NvComputer* computer);
++
+     QVector<NvComputer*> getComputers();
+ 
+     // computer is deleted inside this call
 diff --git a/app/backend/nvapp.cpp b/app/backend/nvapp.cpp
 index c1f3e06..c24fa81 100644
 --- a/app/backend/nvapp.cpp
@@ -64,7 +169,7 @@ index 4fdd286..7d22bcd 100644
      bool isAppCollectorGame = false;
      bool hidden = false;
 diff --git a/app/backend/nvhttp.cpp b/app/backend/nvhttp.cpp
-index f447b4f..0ad2169 100644
+index f447b4f..40a93d5 100644
 --- a/app/backend/nvhttp.cpp
 +++ b/app/backend/nvhttp.cpp
 @@ -200,6 +200,8 @@ void
@@ -103,7 +208,29 @@ index f447b4f..0ad2169 100644
                                     LAUNCH_TIMEOUT_MS);
  
      qInfo() << "Launch response:" << response;
-@@ -336,6 +349,12 @@ NvHTTP::getAppList()
+@@ -246,7 +259,7 @@ NvHTTP::startApp(QString verb,
+ }
+ 
+ void
+-NvHTTP::quitApp()
++NvHTTP::requestQuitApp()
+ {
+     QString response =
+             openConnectionToString(m_BaseUrlHttps,
+@@ -258,6 +271,12 @@ NvHTTP::quitApp()
+ 
+     // Throws if the request failed
+     verifyResponseStatus(response);
++}
++
++void
++NvHTTP::quitApp()
++{
++    requestQuitApp();
+ 
+     // Newer GFE versions will just return success even if quitting fails
+     // if we're not the original requester.
+@@ -336,6 +355,12 @@ NvHTTP::getAppList()
                  else if (XML_NAME_EQUALS(name, "ID")) {
                      apps.last().id = xmlReader.readElementText().toInt();
                  }
@@ -117,10 +244,17 @@ index f447b4f..0ad2169 100644
                      apps.last().hdrSupported = xmlReader.readElementText() == "1";
                  }
 diff --git a/app/backend/nvhttp.h b/app/backend/nvhttp.h
-index ea70780..0ce228b 100644
+index ea70780..76ccbce 100644
 --- a/app/backend/nvhttp.h
 +++ b/app/backend/nvhttp.h
-@@ -165,6 +165,8 @@ public:
+@@ -161,10 +161,15 @@ public:
+     void
+     quitApp();
+ 
++    void
++    requestQuitApp();
++
+     void
      startApp(QString verb,
               bool isGfe,
               int appId,
@@ -129,6 +263,96 @@ index ea70780..0ce228b 100644
               PSTREAM_CONFIGURATION streamConfig,
               bool sops,
               bool localAudio,
+diff --git a/app/gui/AppView.qml b/app/gui/AppView.qml
+index 09a5c2d..6b03462 100644
+--- a/app/gui/AppView.qml
++++ b/app/gui/AppView.qml
+@@ -61,6 +61,11 @@ CenteredGridView {
+         activated = false
+     }
+ 
++    function confirmManualQuit()
++    {
++        manualQuitDialog.open()
++    }
++
+     function createModel()
+     {
+         var model = Qt.createQmlObject('import AppModel 1.0; AppModel {}', parent, '')
+@@ -345,6 +350,21 @@ CenteredGridView {
+         }
+     }
+ 
++    NavigableMessageDialog {
++        id: manualQuitDialog
++        text: qsTr("Send a quit request to %1? This may close the running app or game even if none is shown. Unsaved progress may be lost.").arg(appGrid.objectName)
++        standardButtons: Dialog.Yes | Dialog.No
++
++        onAccepted: {
++            var component = Qt.createComponent("QuitSegue.qml")
++            stackView.push(component.createObject(stackView, {
++                "appName": appGrid.objectName,
++                "manualQuitRequest": true,
++                "quitRunningAppFn": function() { appModel.requestQuitApp() }
++            }))
++        }
++    }
++
+     NavigableMessageDialog {
+         id: quitAppDialog
+         property string appName : ""
+diff --git a/app/gui/QuitSegue.qml b/app/gui/QuitSegue.qml
+index b250276..9a5d696 100644
+--- a/app/gui/QuitSegue.qml
++++ b/app/gui/QuitSegue.qml
+@@ -5,12 +5,14 @@ import ComputerManager 1.0
+ import Session 1.0
+ 
+ Item {
++    id: quitSegue
++    property bool manualQuitRequest: false
+     property string appName
+     property var quitRunningAppFn
+     property Session nextSession : null
+     property string nextAppName : ""
+ 
+-    property string stageText : qsTr("Quitting %1...").arg(appName)
++    property string stageText : manualQuitRequest ? qsTr("Sending quit request...") : qsTr("Quitting %1...").arg(appName)
+ 
+     function quitAppCompleted(error)
+     {
+@@ -21,6 +23,12 @@ Item {
+             console.error(error)
+         }
+ 
++        // Manual requests report acceptance, not a guarantee of session termination.
++        if (error === undefined && manualQuitRequest) {
++            manualSuccessDialog.open()
++            return
++        }
++
+         // If we're supposed to launch another game after this, do so now
+         if (error === undefined && nextSession !== null) {
+             var component = Qt.createComponent("StreamSegue.qml")
+@@ -74,6 +82,18 @@ Item {
+         }
+     }
+ 
++    NavigableMessageDialog {
++        id: manualSuccessDialog
++        text: qsTr("Quit request accepted by the host. The app list may take a moment to refresh.")
++        imageSrc: "qrc:/res/baseline-check_circle_outline-24px.svg"
++        standardButtons: Dialog.Ok
++        onClosed: {
++            if (stackView.currentItem === quitSegue) {
++                stackView.pop()
++            }
++        }
++    }
++
+     ErrorMessageDialog {
+         id: errorDialog
+     }
 diff --git a/app/gui/SettingsView.qml b/app/gui/SettingsView.qml
 index c119d15..5a24ca7 100644
 --- a/app/gui/SettingsView.qml
@@ -172,99 +396,211 @@ index c119d15..5a24ca7 100644
          GroupBox {
  
              id: audioSettingsGroupBox
+diff --git a/app/gui/appmodel.cpp b/app/gui/appmodel.cpp
+index 668f36c..cb85657 100644
+--- a/app/gui/appmodel.cpp
++++ b/app/gui/appmodel.cpp
+@@ -118,6 +118,11 @@ void AppModel::quitRunningApp()
+     m_ComputerManager->quitRunningApp(m_Computer);
+ }
+ 
++void AppModel::requestQuitApp()
++{
++    m_ComputerManager->requestQuitApp(m_Computer);
++}
++
+ bool AppModel::isAppCurrentlyVisible(const NvApp& app)
+ {
+     for (const NvApp& visibleApp : std::as_const(m_VisibleApps)) {
+diff --git a/app/gui/appmodel.h b/app/gui/appmodel.h
+index 9d85640..329d686 100644
+--- a/app/gui/appmodel.h
++++ b/app/gui/appmodel.h
+@@ -37,6 +37,8 @@ public:
+ 
+     Q_INVOKABLE void quitRunningApp();
+ 
++    Q_INVOKABLE void requestQuitApp();
++
+     Q_INVOKABLE void setAppHidden(int appIndex, bool hidden);
+ 
+     Q_INVOKABLE void setAppDirectLaunch(int appIndex, bool directLaunch);
 diff --git a/app/gui/main.qml b/app/gui/main.qml
-index 84e7d9d..ea108f1 100644
+index 84e7d9d..03a385d 100644
 --- a/app/gui/main.qml
 +++ b/app/gui/main.qml
 @@ -19,6 +19,7 @@ ApplicationWindow {
      property bool clearOnBack: false
  
      id: window
-+    title: "Moonlight Apollo Preview - Build 1"
++    title: "Moonlight Apollo Preview - Build 1.1"
      width: 1280
      height: 600
  
-@@ -368,10 +369,7 @@ ApplicationWindow {
+@@ -241,7 +242,7 @@ ApplicationWindow {
+ 
+         Label {
+             id: titleLabel
+-            visible: toolBar.width > 700
++            visible: toolBar.width > (stackView.currentItem instanceof AppView ? 900 : 700)
+             anchors.fill: parent
+             text: stackView.currentItem.objectName
+             font.pointSize: 20
+@@ -368,10 +369,25 @@ ApplicationWindow {
                      updateButton.visible = true
                  }
  
 -                Component.onCompleted: {
 -                    AutoUpdateChecker.onUpdateAvailable.connect(updateAvailable)
 -                    AutoUpdateChecker.start()
--                }
 +                // Upstream releases cannot update this independent preview.
++
++                Keys.onDownPressed: {
++                    stackView.currentItem.forceActiveFocus(Qt.TabFocus)
+                 }
++            }
++
++            NavigableToolButton {
++                id: manualQuitButton
++                visible: stackView.currentItem instanceof AppView
++                text: qsTr("Quit App")
++                font.pointSize: 12
++
++                ToolTip.delay: 1000
++                ToolTip.timeout: 3000
++                ToolTip.visible: hovered
++                ToolTip.text: qsTr("Send a quit request to the selected host")
++
++                onClicked: stackView.currentItem.confirmManualQuit()
  
                  Keys.onDownPressed: {
                      stackView.currentItem.forceActiveFocus(Qt.TabFocus)
 diff --git a/app/languages/qml_ko.qm b/app/languages/qml_ko.qm
-index 825df7b3c36f30f19e1ee61e32841868290cd755..720f6087e0ffcb62633a41a813a2755221215dd0 100644
+index 825df7b3c36f30f19e1ee61e32841868290cd755..f00d105cbb6c33e9504d6303c6bc08f926b0fcea 100644
 GIT binary patch
-delta 1884
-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
+delta 3311
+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
+T0Z7yS*I;qolU1AaYJmLzy3q}u
 
-delta 1462
-zcmX9;dr(bz9RHkq&bjy8$2kWTJ=7Jsnx<|`p=}i<dg-Ael}az&s8$bolubp9rNP<R
-zSgS3p6^U_o*6wP=daac<W|uOfnOMd~*+r}!kNvite?D`5_xwJO@8jNYRNeVfwbO~|
-z-ZegOOf?Vwq(87B3^rf<2^6{R$~VU)B_q<30IW_&)P_O8c_Cu%zXLocV98qgy0Q(~
-zJBI*PgJQ=tAm$M&lcF*F{EzC<`0P2ICv8K+hB}}$V%HN>@FxxENtz2RG2>pa8Cckk
-zLG~$N=wZbCY@py3V;jZMc_}lau>>f&#rO?e0pfpQqWy=lLP=mu)6&wIAB|Z+?f`Sa
-znal-^V!AZFgx8q97erg8XI{Do0wDt`xu}_<tx{STBjc`gFf%;jU06?-VdpbgKZmKn
-zlpQ0u&ce>Bq|3}$HpsXah^$jQRp!ifo@_&69kAGmZE7K{@{8>8JFS3A4*UJrWVza%
-zZFimtEOKVAAE=_=ZP~6SA0Ro7{k{7gFg2TfdXT(iO=e#^5WV>=`+gDeB{*_|>sjKB
-zRoYa>AV)6Pn{IDD&&~g*6G&adrT^Ur=qkC2htB~iovSJ%wx}|$#;XRf)p2{m+knZ}
-zxRzt7z=9#gjWq?QB=Yu43xMox{G=A5F-7y<i48#EZa(0falq1aKJ4TrU|9zr%aZu$
-z8+?49mdr2albnlyj|Y_PtZCx<oBWQIq-M90-+hwWRifeRyQ%y!I{xU-?SQ3O`Hl6?
-zi{~F(G61(o{$*$&Fb8TOtCcEqSFO_>0@fT;&-~n#JTmHl<7ohYRUNYL8I6LZuIXWc
-zb&UFmPZF7VrG61c_w#!-x*^IMVba*%Af6BQYn;NVChKJ-pEFk0Yi@@2QZHX=dZv+8
-z;gP0qsRX3&*ZkFZ7MSfP_+2><Xw8EExd^J*X~F*`spK{ZA$`$6Y`qYDirSvyAuJCd
-zm2jO<{)W_(MWLe9NW3k=VYfoS$4fZc9s;b563%p!i<O@Wm$Tde|Exjnq^<X8Hb2su
-zl1ZR?t9II+Z-L_d+UeFhKr>YvGLvG5S+v>17}~GBe5iy3wkr#Gmoc@zI?WKJ^m(U?
-zeV7K+Xq5`y<gqbD*LGkcjm-+(A4O(B9<A2}P)yrEz1;&xAkL!qOOt3Tw<sOFF{nxZ
-z-K_>-Q-%JVOsByX{RIm{V{%j9wXu^{FT$WXu$jUp8%C||13bPmIPV~~33m;y_i};E
-z>58Y?rE-0`q3L=ZE%!D<YyWV6%MGXA5beCThBFLV&Mh6mO^Js43+a8;W5WaALaITB
-z$k`PG8%-i#Yz9=3;;8Uw+PBxDQ%*e5H;S|7IMC|YiLobI>H8^S$=oe8FCk*pY8$|*
-zORO#rL?v?OiMxG20qp0DV1-)Tmq0$f>?L;5bRhA8B#xv1qKIE5dmA#yaU<xIBe}mA
-z1l+Asj2I5g|5u7hy-Ga@l@ip%x4c#=@NS}dd?>BSq(BiFQe)S1GSDp@Hc|fMOH#k7
-zH=C9}S9-FVh*lIx?{5?49h6l{5H+z==CXWgQM_gTG$nW1C)@75LlyFq$8(e*Z?^3B
-z%nUem%h6>dU^81zX{P&gm&>Ut!X*WARuoNL4wN>H**orvd~sPJFt&dLy^hFTC+dm*
-zz5F`!ERYc*zwPZL-yV5DZHD3@HCulYs=}@HalwN1hm<{ItWAZrjCK2}+s6L@-XNhw
+delta 2127
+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
+L4yIQJ<+A?+nCnxo
 
 diff --git a/app/languages/qml_ko.ts b/app/languages/qml_ko.ts
-index 4e5493c..b4b11dd 100644
+index 4e5493c..c223097 100644
 --- a/app/languages/qml_ko.ts
 +++ b/app/languages/qml_ko.ts
-@@ -666,6 +666,22 @@
+@@ -3,6 +3,10 @@
+ <TS version="2.1" language="ko" sourcelanguage="en_GB">
+ <context>
+     <name>AppView</name>
++    <message>
++        <source>Send a quit request to %1? This may close the running app or game even if none is shown. Unsaved progress may be lost.</source>
++        <translation>%1에 종료 요청을 보낼까요? 실행 중인 앱이 표시되지 않아도 앱이나 게임이 종료될 수 있습니다. 저장하지 않은 진행 내용은 사라질 수 있습니다.</translation>
++    </message>
+     <message>
+         <location filename="../gui/AppView.qml" line="143"/>
+         <location filename="../gui/AppView.qml" line="299"/>
+@@ -454,6 +458,14 @@
+ </context>
+ <context>
+     <name>QuitSegue</name>
++    <message>
++        <source>Sending quit request...</source>
++        <translation>종료 요청을 보내는 중...</translation>
++    </message>
++    <message>
++        <source>Quit request accepted by the host. The app list may take a moment to refresh.</source>
++        <translation>호스트가 종료 요청을 수락했습니다. 앱 목록이 갱신되기까지 잠시 걸릴 수 있습니다.</translation>
++    </message>
+     <message>
+         <location filename="../gui/QuitSegue.qml" line="13"/>
+         <source>Quitting %1...</source>
+@@ -666,6 +678,22 @@
  </context>
  <context>
      <name>SettingsView</name>
@@ -287,6 +623,33 @@ index 4e5493c..b4b11dd 100644
      <message>
          <location filename="../gui/SettingsView.qml" line="13"/>
          <source>Settings</source>
+@@ -1244,6 +1272,14 @@
+ </context>
+ <context>
+     <name>main</name>
++    <message>
++        <source>Quit App</source>
++        <translation>앱 종료</translation>
++    </message>
++    <message>
++        <source>Send a quit request to the selected host</source>
++        <translation>선택한 호스트에 앱 종료 요청 보내기</translation>
++    </message>
+     <message>
+         <location filename="../gui/main.qml" line="444"/>
+         <source>Settings</source>
+@@ -1325,4 +1361,11 @@
+         <translation>호스트 PC의 IP 주소를 입력하십시오:</translation>
+     </message>
+ </context>
++<context>
++    <name>ComputerManager</name>
++    <message>
++        <source>The selected host must be online and paired.</source>
++        <translation>선택한 호스트는 온라인 상태이며 페어링되어 있어야 합니다.</translation>
++    </message>
++</context>
+ </TS>
 diff --git a/app/main.cpp b/app/main.cpp
 index 2b701d7..73fedb2 100644
 --- a/app/main.cpp

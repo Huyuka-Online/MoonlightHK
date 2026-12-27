@@ -1,10 +1,11 @@
-Unofficial Moonlight Apollo Preview, Build 1
+Unofficial Moonlight Apollo Preview, Build 1.1
 Base: Moonlight Qt 6.2.0
 Original source: https://github.com/moonlight-stream/moonlight-qt
 Pinned revision: de2467e433821664cdd2224aad8c89a625be1ad9
 Port reference: Artemis Qt 0.6.7-dev, https://github.com/wjbeckett/artemis
 Reference revision: afe2de7f2b24a2f6161f5672e8aa38450fa793ef
-Modifications: Build1.patch
+Modifications: Build1.patch (cumulative, authoritative for the current build)
+Modified_Source_Snapshot.zip: original Build 1 reference snapshot
 Build scripts: Prepare-Source.ps1, Build-Windows-x64.ps1, .github/workflows/build-windows-x64.yml
 License: GPL-3.0; see LICENSE and upstream license notices.
 Not affiliated with the Moonlight or Artemis project.

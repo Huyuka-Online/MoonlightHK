@@ -2,7 +2,7 @@
 
 An unofficial, personal streaming client based on Moonlight Qt, bringing selected Artemis-inspired features to modern Moonlight releases.
 
-**Development status:** Experimental Build 1 (Windows x86-64).  
+**Development status:** Experimental Build 1.1 (Windows x86-64). Build 1 compiled and connected successfully; Build 1.1 is awaiting verification.  
 **한국어:** [빌드 및 테스트 안내](README_KO.md)
 
 MoonlightHK is maintained by Huyuka-Online with ChatGPT-assisted development. The goal is to retain upstream Moonlight's streaming engine and compatibility while gradually adding useful Apollo-oriented client features.
@@ -16,15 +16,16 @@ MoonlightHK is maintained by Huyuka-Online with ChatGPT-assisted development. Th
 | Apollo application UUID forwarding | Experimental; opt-in |
 | Separate settings, pairing credentials, and caches | Implemented |
 | Korean localization for new settings | Implemented |
-| Windows x86-64 portable build workflow | In testing |
+| Windows x86-64 portable build workflow | Build 1 compiled successfully; Build 1.1 in testing |
+| Explicit host app quit action | Implemented in Build 1.1; awaiting device testing |
 
 Both Apollo-specific options are disabled by default. They apply to new stream launches on compatible hosts, not to existing sessions. Functionality and performance still require real-device testing.
 
 ## Downloads and testing
 
-During development, Windows portable builds are published as [GitHub Actions artifacts](../../actions), when the workflow succeeds. Stable releases will be considered after testing.
+During development, Windows portable builds are published as [GitHub Actions artifacts](https://github.com/Huyuka-Online/MoonlightHK/actions), when the workflow succeeds. Stable releases will be considered after testing.
 
-Extract the complete artifact to a separate folder, then run `Run-Preview.cmd`. Pair with your host again before testing.
+Extract the complete artifact to a separate folder, then run `Run-Preview.cmd`. Pair with your host again if needed. In Build 1.1, **Quit App** is available in the selected host's app-list toolbar even when no running app ID is reported. Confirming it sends an authenticated quit request to that host; a successful response does not guarantee that the host has completed cleanup.
 
 See [the Korean build and test guide](README_KO.md) for detailed instructions. The executable currently uses the temporary development name **Moonlight Apollo Preview**.
 
@@ -57,7 +58,7 @@ MoonlightHK would not exist without the work of the original developers. Credit 
 - Moonlight Qt — [v6.2.0](https://github.com/moonlight-stream/moonlight-qt/releases/tag/v6.2.0), pinned at [`de2467e`](https://github.com/moonlight-stream/moonlight-qt/commit/de2467e433821664cdd2224aad8c89a625be1ad9)
 - Artemis Qt — 0.6.7 development build, reference revision [`afe2de7`](https://github.com/wjbeckett/artemis/commit/afe2de7f2b24a2f6161f5672e8aa38450fa793ef)
 
-The build scripts obtain the pinned Moonlight source and its original submodules, then apply [Build1.patch](Build1.patch). Artemis Qt is a reference for selected enhancements; its complete streaming core is not substituted for the current Moonlight core.
+The build scripts obtain the pinned Moonlight source and its original submodules, then apply the current cumulative [Build1.patch](Build1.patch). The bundled `Modified_Source_Snapshot.zip` is the original Build 1 reference snapshot; the cumulative patch is authoritative for subsequent builds. Artemis Qt is a reference for selected enhancements; its complete streaming core is not substituted for the current Moonlight core.
 
 Additional provenance: [SOURCE_INFO.txt](SOURCE_INFO.txt).
 
