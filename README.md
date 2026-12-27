@@ -2,7 +2,7 @@
 
 An unofficial, independent patch-based downstream of Moonlight Qt (GPL-3.0), with selected Apollo compatibility features informed by Artemis Qt. This is not a GitHub-linked fork or an official Moonlight/Artemis release.
 
-**Development status:** Build 3 / **0.5.0** (Windows x86-64; compiled successfully; device and release verification pending).  
+**Development status:** Build 3 / **0.5.0** (Windows x86-64; maintainer-approved Windows baseline; publication checks and 0.5.1 upgrade test pending).  
 **한국어:** [빌드 및 테스트 안내](README_KO.md)
 
 Maintained by Huyuka-Online with ChatGPT-assisted development. MoonlightHK retains upstream Moonlight's streaming engine and compatibility while integrating selected improvements from Moonlight Qt and Artemis Qt after review.
@@ -17,12 +17,12 @@ Maintained by Huyuka-Online with ChatGPT-assisted development. MoonlightHK retai
 | Separate settings, pairing credentials, and caches | Implemented |
 | Korean localization for new settings | Implemented |
 | Windows x86-64 portable build workflow | Builds 1, 1.1, 2 and 3 compiled successfully |
-| Separate x64 EXE installer | 0.5.0 package built; awaiting device validation |
+| Separate x64 EXE installer | 0.5.0 baseline approved by maintainer |
 | In-app updater | Public GitHub release check, download, size/SHA-256 verification and user-confirmed interactive installation; awaiting 0.5.1 upgrade test |
 | Explicit host app quit action | User-verified in Build 1.1 |
-| Bidirectional plain-text clipboard | Experimental Build 2; opt-in, manual shortcuts and optional focus-based sync |
+| Bidirectional plain-text clipboard | Experimental; included in maintainer-approved 0.5.0 baseline, opt-in |
 
-All Apollo-specific options are disabled by default. Launch options apply to new launches, and clipboard options apply to new streaming sessions on compatible paired hosts. Functionality and performance still require real-device testing.
+All Apollo-specific options are disabled by default. Launch options apply to new launches, and clipboard options apply to new streaming sessions on compatible paired hosts. The maintainer approved the Windows 0.5.0 development baseline on 2026-12-28. Broader device coverage and the actual cross-version upgrade remain to be verified.
 
 ## Downloads and testing
 
@@ -45,9 +45,11 @@ See [the Korean build and test guide](README_KO.md) for detailed instructions. T
 
 - [x] Establish a Moonlight Qt 6.2.0-based build system
 - [x] Add initial experimental Apollo launch options
-- [ ] Verify Windows portable builds and real-device compatibility
-- [ ] Test experimental clipboard synchronization; evaluate quick menu, resolution scaling, fractional refresh rates, and OTP pairing
-- [ ] Validate Build 3 / 0.5.0 installer, updater and preservation of settings/pairing
+- [x] Verify Windows portable builds and initial real-device compatibility
+- [x] Complete Build 2 / experimental clipboard synchronization milestone
+- [x] Complete Build 3 / 0.5.0 Windows installer and in-app updater implementation; maintainer sign-off
+- [ ] Evaluate quick menu, resolution scaling, fractional refresh rates, and OTP pairing
+- [ ] Verify cross-version installer update and preservation of settings/pairing (0.5.0 to 0.5.1)
 - [ ] Build 4 / 0.5.1: Windows version-only upgrade test; prepare macOS, x86 Windows, SteamOS/Linux and Android
 - [ ] Evaluate native macOS builds (Intel and Apple Silicon)
 - [ ] Explore a separate Android client based on Moonlight Android, including native touch input
@@ -90,6 +92,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the [rele
 
 MoonlightHK는 최신 Moonlight의 스트리밍 엔진을 유지하면서 Artemis에서 참고한 Apollo 연동 기능을 단계적으로 추가하는 개인 개발 프로젝트입니다.
 
-0.5.0 Windows x86-64 설치형 및 포터블의 컴파일과 패키징을 완료했으며 실기와 배포 조건을 검증 중입니다. 0.5.1에서는 업데이트 테스트와 macOS, Windows x86, SteamOS/Linux, Android 빌드 준비를 진행할 예정입니다. GitHub 포크 네트워크에 연결되지 않은 독립 파생 프로젝트로 원본 저작권과 라이선스를 보존합니다.
+0.5.0 Windows x86-64 설치형·포터블 및 기존 개발 단계는 2026년 12월 28일 유지보수자의 완료 승인을 받았습니다. 공개 배포 조건 확인과 실제 0.5.1 업그레이드 검증은 별도 과제입니다. 0.5.1에서는 업데이트 테스트와 macOS, Windows x86, SteamOS/Linux, Android 빌드 준비를 진행할 예정입니다. GitHub 포크 네트워크에 연결되지 않은 독립 파생 프로젝트로 원본 저작권과 라이선스를 보존합니다.
 
 [한국어 빌드 및 테스트 안내](README_KO.md) · [원본 소스 및 참조 정보](SOURCE_INFO.txt)

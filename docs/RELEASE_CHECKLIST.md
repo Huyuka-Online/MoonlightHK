@@ -34,7 +34,9 @@ Initial Build 3 Windows distribution compiled and all three SHA-256 file
 hashes matched. The actual source archive included patched source and
 recursive submodules. The initial portable ZIP omitted some submodule
 license texts and the font notice. These and additional Qt/SDL_ttf dependency
-notices are included in the next packaging run. Installer payload, final
-artifact hashes, actual runtime dependency/notice coverage, branding and
-device testing still require verification. This checklist is a technical
+notices were included in the licensing refresh build (Actions run 52136147461). Its package checksums passed and the 0.5.0 release draft was refreshed successfully. Installed payload, actual runtime dependency/notice coverage, branding and
+device-specific details still require verification. As of 2026-12-28, the
+maintainer has signed off on the 0.5.0 development/initial device-test baseline;
+this is not a separate confirmation of every publication or dependency audit
+item. Actual 0.5.0-to-0.5.1 update verification remains open. This checklist is a technical
 review, not a legal certification.

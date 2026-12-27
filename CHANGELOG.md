@@ -6,7 +6,7 @@
 - Public GitHub release check, size/SHA-256 verification and user-confirmed installation.
 - Matching patched application source and checksums.
 - Expanded upstream credits, dependency notices, security and release documentation.
-- Initial compilation and packaging succeeded; real-device and upgrade tests pending.
+- Windows compilation and packaging succeeded; maintainer approved completion of the 0.5.0 baseline on 2026-12-28. Publication checks and actual 0.5.0-to-0.5.1 upgrade validation remain pending.
 
 ## Build 2 — Development
 

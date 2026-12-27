@@ -11,20 +11,21 @@
 - Pin reviewed revisions, update source attribution, test Windows and supported
   platforms, then publish a new semantic version with matching source and hashes.
 
-## Build 3 / 0.5.0 — Windows baseline
+## Build 3 / 0.5.0 — Windows baseline (maintainer-approved 2026-12-28)
 
 - Windows x64 portable and independent per-user EXE installer.
 - Interactive in-app release check, installer download and SHA-256 verification;
   no token, auto-elevation, silent update or upstream Moonlight release feed.
-- GitHub Release starts as a draft; publish only after installer, settings,
-  pairing, clipboard, normal stream, and uninstall verification.
+- The maintainer approved the development and initial device-test baseline on
+  2026-12-28. Release remains draft pending applicable publication checks;
+  cross-version upgrade and wider compatibility verification are separate.
 - Portable is updated manually; migrate existing portable settings only by
   explicit user choice. Installed update keeps the same settings namespace.
 - Signing is not configured. Windows may present an unsigned-publisher warning.
 
 ## Build 4 / 0.5.1 — upgrade test and platform preparation
 
-Windows x64: version-only bump after 0.5.0 passes smoke tests. Install 0.5.0,
+Windows x64: version-only bump after the approved 0.5.0 baseline and applicable release checks. Install 0.5.0,
 pair a test host, publish 0.5.1, check from the installed application, verify the
 downloaded hash, start the interactive installer, and reopen 0.5.1. Confirm host
 list, pairing, settings, shortcuts and the original Moonlight installation
@@ -38,5 +39,7 @@ remain intact. Verify portable remains separate.
 | Android | Separate native client based on Moonlight Android (not an APK conversion of Qt); review Artemis Android and touch/clipboard behavior. | Independent application ID/signing, Gradle/NDK/toolchain, Android touch and controller tests, APK packaging. No signing key committed to the repository. |
 
 These targets are preparation work for Build 4, not yet supported binaries.
-Platform-specific release assets will use semantic version and architecture;
+Release body will list direct download links and each platform/architecture
+will have its own individually attached asset, with corresponding source and
+checksums also separate. Platform-specific release assets will use semantic version and architecture;
 Windows x64 update logic must never download a different platform's executable.
