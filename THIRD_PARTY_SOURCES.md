@@ -74,3 +74,18 @@ bundled dependency notices and redistribution requirements before publishing
 a draft. Do not imply that the GPL grants rights to unrelated trademarks or
 third-party works. The historical `Modified_Source_Snapshot.zip` is not the
 corresponding source for later releases.
+
+## Indirect dependency follow-up
+
+The v19 SDL_ttf dependency build enables vendored FreeType and HarfBuzz.
+Their exact revisions and licenses are in licenses/README.md. Qt source-level
+attributions are in licenses/Qt-attributions; compare them against the actual
+deployed Qt libraries and plugins. The v19 Windows dependency workflow
+selects Vulkan SDK 1.4.363.0 ([official SDK sources](https://vulkan.lunarg.com/sdk/home)).
+The libplacebo recipe enables shaderc: verify actual linked shaderc,
+glslang, SPIR-V tooling and other SDK component source revisions and notices.
+Review FFmpeg's actual binary configuration, codec redistribution and any
+applicable patent obligations. Keep any required corresponding source
+available, including by mirroring it if original links cease to work.
+See [release checklist](docs/RELEASE_CHECKLIST.md); matching application
+source and hashes alone do not certify every dependency's compliance.

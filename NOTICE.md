@@ -1,0 +1,41 @@
+# Copyright, upstream credits and modification notice
+
+MoonlightHK is an independent, unofficial derivative of Moonlight Qt,
+maintained by Huyuka-Online with ChatGPT-assisted development. The original
+projects, contributors and third-party authors retain their copyrights.
+
+- [Moonlight Qt](https://github.com/moonlight-stream/moonlight-qt), base 6.2.0,
+  revision de2467e433821664cdd2224aad8c89a625be1ad9.
+- [Moonlight Common C](https://github.com/moonlight-stream/moonlight-common-c)
+  and the recursively pinned upstream submodules.
+- [Artemis Qt](https://github.com/wjbeckett/artemis), reference revision
+  afe2de7f2b24a2f6161f5672e8aa38450fa793ef.
+- [Apollo](https://github.com/ClassicOldSong/Apollo),
+  [Sunshine](https://github.com/LizardByte/Sunshine) and
+  [Vibepollo](https://github.com/Nonary/Vibepollo): host compatibility and
+  protocol references, not host binaries distributed by MoonlightHK.
+- Original dependency, embedded font and artwork authors: see licenses/
+  and the corresponding upstream source. Inherited Moonlight and Discord
+  branding belongs to its respective owners.
+
+## Modification notice
+
+Modified 2026-12-27 through 2026-12-28 (Builds 1–3): Apollo virtual display and
+app UUID requests, explicit host app quit action, independent application
+settings identity, Korean labels, opt-in clipboard sync, versioning, Windows
+installer/portable packaging and release check/update workflow.
+Build1.patch records the exact changed files and modifications; see
+CHANGELOG.md and SOURCE_INFO.txt. Original copyright and license notices,
+including upstream additional permissions, are preserved.
+
+The application is distributed under GNU GPL version 3 (LICENSE). Existing
+GPLv3-or-later or more-permissive terms remain applicable to their respective
+material. Third-party licenses apply separately. No warranty is provided
+except as required by applicable law.
+
+No affiliation or endorsement by any upstream project is implied. The GPL does
+not grant trademark rights. Inherited artwork and branding require a separate
+review before broad distribution. Names identify origins and compatibility.
+
+Matching application source: https://github.com/Huyuka-Online/MoonlightHK/releases
+See THIRD_PARTY_SOURCES.md for dependency sources and build instructions.

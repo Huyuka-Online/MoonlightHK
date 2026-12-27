@@ -26,7 +26,7 @@ try {
     $Inactive = Join-Path $Deploy 'portable.dat.inactive'
     if (Test-Path $Inactive) { Remove-Item $Inactive -Force }
     Copy-Item (Join-Path $PSScriptRoot 'licenses') $Deploy -Recurse -Force
-    foreach ($Item in @('Run-Preview.cmd','LICENSE','SOURCE_INFO.txt','Build1.patch','README_KO.md','THIRD_PARTY_SOURCES.md')) {
+    foreach ($Item in @('Run-Preview.cmd','LICENSE','SOURCE_INFO.txt','Build1.patch','README_KO.md','THIRD_PARTY_SOURCES.md','NOTICE.md','CHANGELOG.md')) {
         Copy-Item (Join-Path $PSScriptRoot $Item) $Deploy -Force
     }
 }

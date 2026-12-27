@@ -1,8 +1,8 @@
 # MoonlightHK
 
-An independent GPL-3.0 streaming client based on Moonlight Qt, with selected Artemis-inspired Apollo features.
+An unofficial, independent patch-based downstream of Moonlight Qt (GPL-3.0), with selected Apollo compatibility features informed by Artemis Qt. This is not a GitHub-linked fork or an official Moonlight/Artemis release.
 
-**Development status:** Build 3 / **0.5.0** (Windows x86-64; pending build and device verification). Build 2 compiled successfully.  
+**Development status:** Build 3 / **0.5.0** (Windows x86-64; compiled successfully; device and release verification pending).  
 **한국어:** [빌드 및 테스트 안내](README_KO.md)
 
 Maintained by Huyuka-Online with ChatGPT-assisted development. MoonlightHK retains upstream Moonlight's streaming engine and compatibility while integrating selected improvements from Moonlight Qt and Artemis Qt after review.
@@ -16,8 +16,8 @@ Maintained by Huyuka-Online with ChatGPT-assisted development. MoonlightHK retai
 | Apollo application UUID forwarding | Experimental; opt-in |
 | Separate settings, pairing credentials, and caches | Implemented |
 | Korean localization for new settings | Implemented |
-| Windows x86-64 portable build workflow | Build 1, 1.1 and 2 compiled successfully; 0.5.0 pending |
-| Separate x64 EXE installer | Implemented for 0.5.0; awaiting validation |
+| Windows x86-64 portable build workflow | Builds 1, 1.1, 2 and 3 compiled successfully |
+| Separate x64 EXE installer | 0.5.0 package built; awaiting device validation |
 | In-app updater | Public GitHub release check, download, size/SHA-256 verification and user-confirmed interactive installation; awaiting 0.5.1 upgrade test |
 | Explicit host app quit action | User-verified in Build 1.1 |
 | Bidirectional plain-text clipboard | Experimental Build 2; opt-in, manual shortcuts and optional focus-based sync |
@@ -26,7 +26,7 @@ All Apollo-specific options are disabled by default. Launch options apply to new
 
 ## Downloads and testing
 
-Windows builds are generated in [GitHub Actions](https://github.com/Huyuka-Online/MoonlightHK/actions) and assembled as a **draft** [GitHub Release](https://github.com/Huyuka-Online/MoonlightHK/releases). The draft is published only after testing. The single version source is the patched `app/version.txt` (0.5.0 for Build 3). Asset names follow it:
+Windows builds are generated in [GitHub Actions](https://github.com/Huyuka-Online/MoonlightHK/actions) and assembled as a **draft** [GitHub Release](https://github.com/Huyuka-Online/MoonlightHK/releases). Publish the draft only after testing and review of the [release checklist](docs/RELEASE_CHECKLIST.md). The single version source is the patched `app/version.txt` (0.5.0 for Build 3). Asset names follow it:
 
 - `MoonlightHK-0.5.0-Windows-x64-Setup.exe` — interactive per-user installer
 - `MoonlightHK-0.5.0-Windows-x64-Portable.zip` — standalone portable client
@@ -78,14 +78,18 @@ Additional provenance: [SOURCE_INFO.txt](SOURCE_INFO.txt). Corresponding source 
 
 ## License
 
-The project retains the upstream [GNU General Public License, version 3 (GPL-3.0)](LICENSE) and applicable original copyright notices. Third-party dependencies retain their respective licenses.
+The project retains the upstream [GNU General Public License, version 3 (GPL-3.0)](LICENSE) and applicable original copyright notices. Original per-file permissions (including GPLv3-or-later terms and additional permissions) are preserved. Third-party dependencies retain their respective licenses. See [NOTICE.md](NOTICE.md) for credits and dated modifications, [CHANGELOG.md](CHANGELOG.md), and [licenses](licenses/README.md). Matching corresponding source must remain available without charge.
 
 MoonlightHK is an independent, unofficial project and is not affiliated with, endorsed by, or an official release of Moonlight, Artemis, Apollo, or Sunshine.
+
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the [release checklist](docs/RELEASE_CHECKLIST.md). Never submit private keys, access tokens or unredacted logs.
 
 ## 한국어 소개
 
 MoonlightHK는 최신 Moonlight의 스트리밍 엔진을 유지하면서 Artemis에서 참고한 Apollo 연동 기능을 단계적으로 추가하는 개인 개발 프로젝트입니다.
 
-현재 Windows x86-64 포터블 버전을 우선 검증하고 있으며, 안정화 이후 설치형 Windows 버전, macOS 및 별도 Android 클라이언트를 검토할 예정입니다.
+0.5.0 Windows x86-64 설치형 및 포터블의 컴파일과 패키징을 완료했으며 실기와 배포 조건을 검증 중입니다. 0.5.1에서는 업데이트 테스트와 macOS, Windows x86, SteamOS/Linux, Android 빌드 준비를 진행할 예정입니다. GitHub 포크 네트워크에 연결되지 않은 독립 파생 프로젝트로 원본 저작권과 라이선스를 보존합니다.
 
 [한국어 빌드 및 테스트 안내](README_KO.md) · [원본 소스 및 참조 정보](SOURCE_INFO.txt)

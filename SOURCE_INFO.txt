@@ -13,3 +13,7 @@ Windows native dependency build revision: https://github.com/moonlight-stream/mo
 Qt version: 6.12.0; see THIRD_PARTY_SOURCES.md.
 License: GPL-3.0; see LICENSE, licenses/README.md and upstream license notices.
 Not affiliated with the Moonlight or Artemis project.
+
+Repository relationship: independent patch-based derivative, not GitHub-linked fork.
+Modification notice: NOTICE.md; CHANGELOG.md; licenses/.
+Release validation: docs/RELEASE_CHECKLIST.md.

@@ -18,3 +18,25 @@ These files are copied verbatim from the exact source revisions used by the upst
 | QtSvg | [Source revision](https://github.com/qt/qtsvg/tree/v6.12.0) |
 | dav1d | [Source revision](https://github.com/videolan/dav1d/tree/54706fc6bc0cdecab7e9593974a4039cc038fca7) |
 | libplacebo | [Source revision](https://github.com/haasn/libplacebo/tree/92b5ac6db79f4d680eb656692f7bf51e9606f42a) |
+
+## Application components
+
+application/ includes the original texts from the actual Build 3 source:
+h264bitstream, SDL_GameControllerDB, Moonlight Common C, ENet, nanors and
+qmdnsengine. ModeSeven/NOTICE.txt preserves the embedded font notice; it
+does not grant additional rights.
+
+## SDL_ttf vendored components
+
+- [FreeType exact revision](https://github.com/libsdl-org/freetype/tree/535d2993d2cab67cc8b270132b1b1bcb62f269aa): LICENSE.TXT, FTL.TXT and GPLv2.TXT.
+- [HarfBuzz exact revision](https://github.com/libsdl-org/harfbuzz/tree/950d232cdcd29e2e83a2099307e5624a8f1aa937): COPYING and src/ms-use/COPYING.
+
+## Qt source-level attributions
+
+Qt-attributions/ contains selected Windows-relevant source attribution
+records (readable .txt) from QtBase and QtDeclarative v6.12.0, their referenced
+license files and common license texts. This is a conservative source-level
+collection, not a verified binary-specific SBOM. The actual deployed modules,
+Qt kit and [Qt attribution documentation](https://doc.qt.io/qt-6/licenses-used-in-qt.html)
+must be checked before final distribution; in particular review Wintab,
+indirect Vulkan SDK/shader dependencies and platform-specific redistributables.

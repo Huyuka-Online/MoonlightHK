@@ -1,5 +1,6 @@
 """Build a source archive from the patched Git tree and *all* pinned submodules.
-Never archive working-directory secrets, .git metadata, caches or binaries.
+Archives the Git tree, explicit patch paths and allowlisted project files.
+Review tracked source for sensitive content before public distribution.
 Requires a freshly prepared upstream checkout, before dependency/build creation.
 """
 from pathlib import Path
@@ -48,7 +49,32 @@ def copy_tree_into(archive, repo, tree, prefix):
 
 # Stage the applied patch (including new files) only in the disposable upstream
 # clone, not the private/public host repository or its Git history.
-git(UPSTREAM, "add", "-A")
+patch = (ROOT / "Build1.patch").read_bytes().replace(b"\r\n", b"\n")
+numstat = subprocess.check_output(
+    ["git", "-C", str(UPSTREAM), "apply", "--numstat", "-z", "--binary"],
+    input=patch,
+)
+patch_paths = set()
+for entry in numstat.split(b"\0"):
+    if not entry:
+        continue
+    _, _, raw = entry.split(b"\t", 2)
+    path = raw.decode("utf-8")
+    if not path or path.startswith(("/", "\\")) or ".." in Path(path).parts:
+        raise RuntimeError(f"Unexpected patch path: {path!r}")
+    patch_paths.add(path)
+changed = set()
+for args in (
+    ("diff", "--name-only", "-z"),
+    ("diff", "--cached", "--name-only", "-z"),
+    ("ls-files", "--others", "--exclude-standard", "-z"),
+):
+    changed.update(x.decode("utf-8") for x in git(UPSTREAM, *args).split(b"\0") if x)
+if changed - patch_paths:
+    raise RuntimeError(f"Unexpected upstream changes: {sorted(changed - patch_paths)}")
+if not patch_paths:
+    raise RuntimeError("Patch contains no file paths")
+git(UPSTREAM, "add", "--", *sorted(patch_paths))
 tree = git(UPSTREAM, "write-tree").decode().strip()
 with tarfile.open(ARCHIVE, "w:gz", compresslevel=6) as out:
     copy_tree_into(out, UPSTREAM, tree, PREFIX + "upstream/")
@@ -58,7 +84,8 @@ with tarfile.open(ARCHIVE, "w:gz", compresslevel=6) as out:
         "Build-Source-Archive.py", "Run-Preview.cmd", "README.md", "README_KO.md",
         "SOURCE_INFO.txt", "THIRD_PARTY_SOURCES.md", "installer/MoonlightHK.iss",
         "installer/installed.dat", ".github/workflows/build-windows-x64.yml",
-        "docs/PLATFORM_PLAN.md",
+        "docs/PLATFORM_PLAN.md", "docs/RELEASE_CHECKLIST.md",
+        "NOTICE.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
     ):
         out.add(ROOT / name, arcname=PREFIX + name, recursive=False)
     out.add(ROOT / "licenses", arcname=PREFIX + "licenses")
@@ -69,7 +96,8 @@ with tarfile.open(ARCHIVE, "r:gz") as check:
         "LICENSE", "upstream/LICENSE", "upstream/app/version.txt",
         "upstream/app/backend/autoupdatechecker.cpp",
         "upstream/moonlight-common-c/moonlight-common-c/src/Limelight.h",
-        "Build-Windows-x64.ps1", "THIRD_PARTY_SOURCES.md",
+        "Build-Windows-x64.ps1", "THIRD_PARTY_SOURCES.md", "NOTICE.md",
+        "licenses/application/ModeSeven/NOTICE.txt",
     ):
         if PREFIX + expected not in names:
             raise RuntimeError(f"Missing corresponding source: {expected}")

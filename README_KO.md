@@ -9,7 +9,7 @@
 - 설치형에서는 독립 MoonlightHK 설정 및 페어링 저장소를 유지하는 업데이트를 목표로 합니다. 포터블 설정은 별도이며 자동으로 가져오지 않습니다.
 - 앱 상단 업데이트 버튼에서 공개 GitHub Releases의 신버전을 확인하고, 설치형 x64의 경우 정확한 설치 파일을 다운로드합니다. GitHub 제공 SHA-256과 파일 크기를 검증하고 사용자가 **업데이트 설치**를 눌러야 설치를 시작합니다. 토큰, 자동 무인 설치, 인증서/서명 키를 사용하지 않습니다. 포터블은 릴리스에서 ZIP을 직접 내려받습니다.
 - 기존 Build 2 클립보드 및 Build 1.1 앱 종료 기능을 유지합니다.
-- 현재 Windows 컴파일 및 실기 검증 대기 중이며 설치형은 코드 서명되지 않았습니다.
+- Windows x64 컴파일과 최초 패키징에 성공했습니다. 실기 검증과 배포 고지 검토가 남아 있으며 설치형은 코드 서명되지 않았습니다.
 
 ## 설치 및 배포
 
@@ -57,4 +57,4 @@ Windows x64 업데이트 검증 및 macOS Intel/Apple Silicon, Windows x86, Stea
 
 ## 원본 소스와 라이선스
 
-Moonlight Qt 6.2.0, Moonlight Common C 및 Artemis Qt에 대한 정확한 출처를 [README](README.md), [SOURCE_INFO.txt](SOURCE_INFO.txt), [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)에 보존합니다. 원본 [GPL-3.0](LICENSE)과 각 의존성의 [라이선스](licenses/README.md)를 준수해야 합니다. 배포 전에 구성 파일과 의존성의 실제 라이선스 및 출처를 검토하세요. 비공식 별도 프로젝트입니다.
+Moonlight Qt 6.2.0, Moonlight Common C 및 Artemis Qt에 대한 정확한 출처를 [README](README.md), [SOURCE_INFO.txt](SOURCE_INFO.txt), [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)에 보존합니다. 원본 [GPL-3.0](LICENSE)과 각 의존성의 [라이선스](licenses/README.md)를 준수해야 합니다. 배포 전에 구성 파일과 의존성의 실제 라이선스 및 출처를 검토하세요. 비공식 독립 파생 프로젝트이며 GitHub 포크 네트워크로 연결된 저장소는 아닙니다. [NOTICE.md](NOTICE.md)에 원본 저작권 및 수정 이력을, [배포 체크리스트](docs/RELEASE_CHECKLIST.md)에 실제 배포 전 확인 항목을, [SECURITY.md](SECURITY.md)에 보안 신고 방법을 정리했습니다.
