@@ -2,7 +2,7 @@
 
 An unofficial, personal streaming client based on Moonlight Qt, bringing selected Artemis-inspired features to modern Moonlight releases.
 
-**Development status:** Experimental Build 1.1 (Windows x86-64). Build 1 compiled and connected successfully; Build 1.1 is awaiting verification.  
+**Development status:** Experimental Build 2 (Windows x86-64). Build 1 connected successfully; Build 1.1 host app quit was verified by the user. Build 2 is pending Windows build and device testing.  
 **한국어:** [빌드 및 테스트 안내](README_KO.md)
 
 MoonlightHK is maintained by Huyuka-Online with ChatGPT-assisted development. The goal is to retain upstream Moonlight's streaming engine and compatibility while gradually adding useful Apollo-oriented client features.
@@ -16,16 +16,19 @@ MoonlightHK is maintained by Huyuka-Online with ChatGPT-assisted development. Th
 | Apollo application UUID forwarding | Experimental; opt-in |
 | Separate settings, pairing credentials, and caches | Implemented |
 | Korean localization for new settings | Implemented |
-| Windows x86-64 portable build workflow | Build 1 compiled successfully; Build 1.1 in testing |
-| Explicit host app quit action | Implemented in Build 1.1; awaiting device testing |
+| Windows x86-64 portable build workflow | Build 1 and 1.1 compiled successfully; Build 2 pending |
+| Explicit host app quit action | User-verified in Build 1.1 |
+| Bidirectional plain-text clipboard | Experimental Build 2; opt-in, manual shortcuts and optional focus-based sync |
 
-Both Apollo-specific options are disabled by default. They apply to new stream launches on compatible hosts, not to existing sessions. Functionality and performance still require real-device testing.
+All Apollo-specific options are disabled by default. Launch options apply to new launches, and clipboard options apply to new streaming sessions on compatible paired hosts. Functionality and performance still require real-device testing.
 
 ## Downloads and testing
 
 During development, Windows portable builds are published as [GitHub Actions artifacts](https://github.com/Huyuka-Online/MoonlightHK/actions), when the workflow succeeds. Stable releases will be considered after testing.
 
 Extract the complete artifact to a separate folder, then run `Run-Preview.cmd`. Pair with your host again if needed. In Build 1.1, **Quit App** is available in the selected host's app-list toolbar even when no running app ID is reported. Confirming it sends an authenticated quit request to that host; a successful response does not guarantee that the host has completed cleanup.
+
+Build 2 adds manual clipboard send (**Ctrl+Alt+Shift+U**) and receive (**Ctrl+Alt+Shift+I**), plus optional focus-based synchronization. Only UTF-8 plain text up to 1 MiB is supported. The host must permit clipboard read/write for the paired client and active stream. Transfers are HTTPS with the paired host certificate; text is not logged or persisted by the client feature. Automatic sync can replace clipboard text; enable only if desired and avoid copying secrets. The existing Ctrl+Alt+Shift+V text-typing shortcut remains unchanged.
 
 See [the Korean build and test guide](README_KO.md) for detailed instructions. The executable currently uses the temporary development name **Moonlight Apollo Preview**.
 
@@ -34,7 +37,7 @@ See [the Korean build and test guide](README_KO.md) for detailed instructions. T
 - [x] Establish a Moonlight Qt 6.2.0-based build system
 - [x] Add initial experimental Apollo launch options
 - [ ] Verify Windows portable builds and real-device compatibility
-- [ ] Evaluate clipboard synchronization, quick menu, resolution scaling, fractional refresh rates, and OTP pairing
+- [ ] Test experimental clipboard synchronization; evaluate quick menu, resolution scaling, fractional refresh rates, and OTP pairing
 - [ ] Prepare a Windows x86-64 installer with an independent installation identity
 - [ ] Evaluate native macOS builds (Intel and Apple Silicon)
 - [ ] Explore a separate Android client based on Moonlight Android, including native touch input
@@ -52,6 +55,7 @@ MoonlightHK would not exist without the work of the original developers. Credit 
 | [Artemis Qt](https://github.com/wjbeckett/artemis) | Reference for Apollo-specific client features and request formats |
 | [Apollo](https://github.com/ClassicOldSong/Apollo) | Host-side compatibility target |
 | [Sunshine](https://github.com/LizardByte/Sunshine) | Host-side streaming compatibility target |
+| [Vibepollo](https://github.com/Nonary/Vibepollo) | Reference for authenticated clipboard API and host permissions |
 
 ### Source revisions
 

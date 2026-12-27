@@ -1,8 +1,24 @@
 diff --git a/app/app.pro b/app/app.pro
-index 1c0661b..1f7bfe3 100644
+index 1c0661b..e8d2708 100644
 --- a/app/app.pro
 +++ b/app/app.pro
-@@ -546,9 +546,9 @@ unix:!macx: {
+@@ -192,6 +192,7 @@ SOURCES += \
+     streaming/input/mouse.cpp \
+     streaming/input/reltouch.cpp \
+     streaming/session.cpp \
++    streaming/clipboardsync.cpp \
+     streaming/audio/audio.cpp \
+     streaming/audio/renderers/sdlaud.cpp \
+     gui/computermodel.cpp \
+@@ -229,6 +230,7 @@ HEADERS += \
+     settings/streamingpreferences.h \
+     streaming/input/input.h \
+     streaming/session.h \
++    streaming/clipboardsync.h \
+     streaming/audio/renderers/renderer.h \
+     streaming/audio/renderers/sdl.h \
+     gui/computermodel.h \
+@@ -546,9 +548,9 @@ unix:!macx: {
  }
  win32 {
      RC_ICONS = moonlight.ico
@@ -354,10 +370,10 @@ index b250276..9a5d696 100644
          id: errorDialog
      }
 diff --git a/app/gui/SettingsView.qml b/app/gui/SettingsView.qml
-index c119d15..5a24ca7 100644
+index c119d15..2904bc1 100644
 --- a/app/gui/SettingsView.qml
 +++ b/app/gui/SettingsView.qml
-@@ -874,6 +874,38 @@ Flickable {
+@@ -874,6 +874,63 @@ Flickable {
              }
          }
  
@@ -389,6 +405,31 @@ index c119d15..5a24ca7 100644
 +                    text: qsTr("Send advertised application UUID")
 +                    checked: StreamingPreferences.apolloAppUuid
 +                    onToggled: StreamingPreferences.apolloAppUuid = checked
++                }
++
++                CheckBox {
++                    width: parent.width
++                    text: qsTr("Enable text clipboard synchronization")
++                    checked: StreamingPreferences.apolloClipboardSync
++                    onToggled: {
++                        StreamingPreferences.apolloClipboardSync = checked
++                        if (!checked) StreamingPreferences.apolloClipboardSmartSync = false
++                    }
++                }
++
++                CheckBox {
++                    width: parent.width
++                    text: qsTr("Automatically sync clipboard on focus changes")
++                    enabled: StreamingPreferences.apolloClipboardSync
++                    checked: StreamingPreferences.apolloClipboardSmartSync
++                    onToggled: StreamingPreferences.apolloClipboardSmartSync = checked
++                }
++
++                Label {
++                    width: parent.width
++                    visible: StreamingPreferences.apolloClipboardSync
++                    wrapMode: Text.WordWrap
++                    text: qsTr("Ctrl+Alt+Shift+U sends local text; Ctrl+Alt+Shift+I receives host text. Text only, up to 1 MiB. Host permissions are required. Automatic mode sends changed local text on focus gain and fetches host text on focus loss. Clipboard text may be replaced; avoid copying secrets while enabled.")
 +                }
 +            }
 +        }
@@ -426,14 +467,14 @@ index 9d85640..329d686 100644
  
      Q_INVOKABLE void setAppDirectLaunch(int appIndex, bool directLaunch);
 diff --git a/app/gui/main.qml b/app/gui/main.qml
-index 84e7d9d..03a385d 100644
+index 84e7d9d..a77263e 100644
 --- a/app/gui/main.qml
 +++ b/app/gui/main.qml
 @@ -19,6 +19,7 @@ ApplicationWindow {
      property bool clearOnBack: false
  
      id: window
-+    title: "Moonlight Apollo Preview - Build 1.1"
++    title: "Moonlight Apollo Preview - Build 2"
      width: 1280
      height: 600
  
@@ -476,102 +517,111 @@ index 84e7d9d..03a385d 100644
                  Keys.onDownPressed: {
                      stackView.currentItem.forceActiveFocus(Qt.TabFocus)
 diff --git a/app/languages/qml_ko.qm b/app/languages/qml_ko.qm
-index 825df7b3c36f30f19e1ee61e32841868290cd755..f00d105cbb6c33e9504d6303c6bc08f926b0fcea 100644
+index 825df7b3c36f30f19e1ee61e32841868290cd755..d8e25eaaea457b4a924d0c7efdc8eb3d4008da3b 100644
 GIT binary patch
-delta 3311
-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
-T0Z7yS*I;qolU1AaYJmLzy3q}u
+delta 4156
+zcmZWr3s{t87Cv+NnPIM`AZUUg-h#vt6b&z+2%?C93M490!^{seI?N1nK}cy7wcJuu
+zhs5%-Vrt=zsLYtCq=0fuWw9C(BR5RjN+Z|Qwtdp}d^4iCD-WLM|1Rh9p7*>TS9fub
+z9^q~oY!glg;JpnnrxJjf0`S5Q0Hf2;z6g-G6(IQxaL=B@?;PMAFyi-C;NOnG?>eu2
+zO9{-;$pGv3!+`hkZb>Ql*UA890g&L20H6k<rr^CfGKgA1Z7jrPRscv#AlbhhY@p;o
+zvL*wd^faWD_5uv`hqP}W0Vp29g59YA^C}>#7z1nw1of8tn5+OygL430o)5M~xR3ul
+zRxlIFf5CNSB<v~O46y1TICjSYh~I?T&(C0S2Cwzm<+VZ{wEaER2Jpsz;KIIGfJMik
+zYf(JFD{i<xLjjN#3cb9a0c5*5Qk@#0D4pY%!UtIRHD}^pGX@yPiT<etU`Zh-buzWX
+zIq6q|0epsY@>hQaFmN-+Q1KetbDS+(a6PD=<2a9r<uRO7LsbCAB+j`YTQ5L-FQ-Fr
+z4IrV4({m34zn;%|5Q+)Sy1<neRw1+(xlt?H0YWBmGs~(0#$4fM|BUyd`*YVwCjq2y
+z<*rRm2S_@=t%)cE5DnwDHm}1r%DA6STMN)Hg?sbkRDk}~yyv8^1IRhNuwO?2EN<e3
+z+kz>i6M4~tA^~1p?zL;q^QPJq0GxrmxS{U>q}KB?k8K8s-OkIUf#&FWnxble2{PXL
+zL%1G3m$!|sClBE5T8M?L*}&Vg5Z9MB@+uv@0P6_v@Krod!g#d@5XraJ@y-Ul1dx56
+zXS=j-4ZvC>ucLB2_U<>H`^qDLs2RMUKR^VQUF7{XNC6P}74MHsbhxB}FAO<@j(_C~
+z@8kZYRK8!03?NL$AF*@~z~l}5k;i`lNUP(|7>j;4AK@qdyB&ZH=BIy+`&pOyul%bA
+zKoZYi^&Ot;H{8ZwQ}hTS{0D#S7=+5doxdZg4%z(<-|@GlxSqqW?S}#44gBu79DosV
+z{F|F`Dtxc<@6SPp)4pJ2d#(ZGK4Jp13jlPH%y0(=4DDjZF2wz!UMA+l006ZQGy7;0
+zfX2+s<DCH*@Gg_y<BJH`9x{u9uxG_d3>z^M*}BMU{q`{$p$oq+FdC@^$0deYHv}E8
+zRWO^DKLQ9C%WOM}WL>FZDy|^;GR@4P*0TVG40HZ+FTmJr=2C<|-VgO!zhcI%-V8AA
+z1al*{3#Xxp`C&Wyx24@@ZfTSNqvXtkS+M{!uK5U6)!3^_ACYK3z-ocdOWQ+mzsV=&
+za1OHjp-;ljyU6}!J`3FFP*~@)wu^^7U+VMG_(fRZ9-n)&(T{bqKy)7=PRSDZT}FT7
+zR|=j_!j_aR7cBb`3z*U%sOYD_`IrAyuzM6AVE9jhkCV+f?~??d&ANtTnJ(xWN7?KU
+z^kmBb@)HDi_MX862MVKG8gTutF#0Y!;^hk`*U!OTt`tswfQc9$3KM!#aZEv&T7%@y
+zy)4X&!9<e37q0vr6I8l{t1Ls&zfgE^gdXRAqF8w7YywtVB|LovGd2HH*sK}>u>4)$
+z;Tx`_qy4_47Gr?7ZupMdfsnoSo9_hYW~`j`opRTSWSi@o@Dd`Goan2jc22AB>IpbC
+zDSY4N{a8@$c;7Eu5J5@1Z%_1mOg!KBLADiuJ6ObNw><~&&M=XHvUy^+Xx?`@0B^IR
+z`M0pr@ZUw2_mMPkQ)FrCL1nBEl{m2SQ8}XHckp~@f6>W*?LlQcA*$Oq47t%Px>2Y=
+zB-~<A%rz7quGs(PV4QQgI66m$()_JBbBP`xu0os@h6PA##Y=3<g8@d47poe_W5%D0
+zKkh__o0f?`QKAhSB(9g^#hHoXa~cj-uwC4-x*g!ngA$*VI{+J<62ZRpD8=U_{faTc
+zF{P5AO&EAsr6lBfK7h7c61y7LM`ubFyi5ZMB{`pBi{_4y=rizK*=dQb@)B;8ekZB^
+zk+S(qNzLyVc=lJ4(;S4((BZY4W=g)DkKZM;BsZh<05ON8e18*GUM6Ks3WPFQ+Ak>;
+z*_<i$FS-YyFO@#erlWq$l1`mI2nB4Gbl#C_yvIn*@o%E^?v<{w4nRpRw@J%Z#sU;f
+zm2QiA9bhouYuDvUchU^UK9KP;C*Yf~Q6>$**DaMJ3mkxnGSOZe6eb(|69&+IC=0#U
+zi<NGbrAd=eim%AhmbM{RK9FVjpkMuUS;5#!9LI+;YZG#9W4CNY?jA(kW|!^l_yy-S
+zN_KD*LYAwO{WuB(^LNT_ThXDZP4>r^Xbb<4bM0{`Jlo`aRTO}#Q_h?~M1o$C`@MG+
+zkt>%E;bTRGJLS=L6#&oglBX770Dqo*Nfq8tOpq_-qJ7m*u1dic=zf)(%5sq0LmK7p
+zv_8NKadNu`+3D9N-`UlGf#%AO<)NeLZ_8`GrzFzL&%de%2(0$nh&SXNNAMk2AC&)=
+zdj{wJmi*zhcC0i+i;PaQi)2;KeZofW%zZEtBAYsZw63qc2&B3E;^CGAAa(bS)>Y4K
+zE{ADA8gID&0;KJ^mSP}Hg)J5!Ut~9Sy8_$l@q12Fg7dsxUK}7Mcrp-3%ZA3|_7{qS
+zWk+4jRV~wj)H_bBYHPKJBo49_rL%f9QIbNd)<R5dp_MgTh{ZrgMouFc8m*ZWC`*V+
+zXE3wGqG5^2s@H4v`9x_n5`&54D+^e{7O{Gw%_Dk)o+Wt0tTC+6D@dl^tSn;H#Aq_)
+zn^?2gQ!Y!;mqj7KAr-_Kjm{<F7x@#WH;|66-Pu4oqZ{{sR$Eh!RfnEfMXRfC=;&^-
+zoH7FWd`FY(WP>ZP$wez_a@iwR_{W83U{YpQ$EqwCN`tORfffJ5I0n5=iwP;QJfl);
+zV%46Y@_0jm(Q08$DN4OEpEWsG%P$0{WP1ZUP{p4Gy)p1asT<*|X|1^d3JNxmQ&qJ~
+zDddjG#&2AK)e+TmDeNtK8@q9>_@s;Cx+G=(p8-{>RIHI^m|Nn3ktV7@d@(%)Qm3V9
+zBhD7(a$F$=h5}aa>4J&PL+CV~%zdfHbT;2=pQ%V35d3VONDh~Mn%v(%fcBGi=+6yx
+zS{2p9V}l_Mj9>sA{uqEjD6;5ED+fq*M9l#R6Vg8neel;m&S=o-3?!5-HnJuy%|)pT
+zv-hM9wC61Fb%rmv#aTS;VhncVcKeOS{m9IE$0x`%EWc%ovkQo`t2&}H<B7j9aaN0=
+zKxxsclsa7rF_-97$SAEb*Pt}1u}vh;pt72YN~6^0vt~Od;|`az!7eQuIw%t+1F6k!
+zzYXMa3S|bihu=^M;dXIZh%JfkdK>q2zcH}!8`>!E`I9(5ZS~C^?kvinOW96rFht^S
+z3TR<Q%lf{y_IWwH(Vb0O>rQAccWe80y;Yt1$kk1mc`=60X4`pN%X;^#K#tG#0^l0*
+zY^o<$c}CXd_y)r1CC>;~G`WuM_1@_V`8ZKL?SR(k<_Ud4J1i$Zsk`UurktbzyGY+K
+zw@f`<Uz-g!(wW^5*_lCgps9mqb|wM;5F@Srb@x2M@7FurS(KV5TN|QLHxzvx;RMH9
+zOuEr=I?L#EjW*9RIul1ouQuaoVvC4{Ew)S{|8pb>#X-eti&(RF$}Fs{m{J(e(n%``
+zCsrfXjYyKBouMGJ=_De13bbak)}S{Nr3u9Y<;63I<Ow5?>uNf{G`g1n>OW=ilpOg=
+zt===rd8|dH@g%VrBhXZz9zta?D@gnkYI%0)T%j76Sffs<V%1ZKvdExS6P3YOLdV3+
+zs!XiKOjc;LI+QZKGFQi{?IDW-oOd(Kj7`%S-I?VIr0707J>K>;bu<j29P@U<o#n;(
+zS$%GZZpfmXYD%cVll86MU5~zVnyXx4-iG(}1{Tir<lq67B;}#Vs!*|TdN48acrvMc
+zV5O*^IxS*>u<O|sM5nasDK_D##Hi(umD-Hbiyg2Z(*({A?3<!Ka{b?|j(i;51Krah
+zr8BEB8T8uMFcEZyTHs_C@8~~ipabd~kkEdO``waSA+3|XS5K-LwBYfRq9jFHlf{bk
+zQftlF3Ogq!!1+-31}ANV7fO%z4sqP4&j3|f$i$x{z=w~H{1b=7`(CMwSd&F-Mny#d
+z)uFP`v`A)VQi7e69pGH2?+CI9sT(SjPc93ogi_e(^TRJdPI2&MhtOxAAKIF}tKM?F
+glUyC~#8Id>i)TcZwt+s8eXkMY85C#YMnCR<0me*eh5!Hn
 
-delta 2127
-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
-L4yIQJ<+A?+nCnxo
+delta 2096
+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
 
 diff --git a/app/languages/qml_ko.ts b/app/languages/qml_ko.ts
-index 4e5493c..c223097 100644
+index 4e5493c..8012d49 100644
 --- a/app/languages/qml_ko.ts
 +++ b/app/languages/qml_ko.ts
 @@ -3,6 +3,10 @@
@@ -600,10 +650,22 @@ index 4e5493c..c223097 100644
      <message>
          <location filename="../gui/QuitSegue.qml" line="13"/>
          <source>Quitting %1...</source>
-@@ -666,6 +678,22 @@
+@@ -666,6 +678,34 @@
  </context>
  <context>
      <name>SettingsView</name>
++    <message>
++        <source>Enable text clipboard synchronization</source>
++        <translation>텍스트 클립보드 동기화</translation>
++    </message>
++    <message>
++        <source>Automatically sync clipboard on focus changes</source>
++        <translation>창 포커스 변경 시 자동 동기화</translation>
++    </message>
++    <message>
++        <source>Ctrl+Alt+Shift+U sends local text; Ctrl+Alt+Shift+I receives host text. Text only, up to 1 MiB. Host permissions are required. Automatic mode sends changed local text on focus gain and fetches host text on focus loss. Clipboard text may be replaced; avoid copying secrets while enabled.</source>
++        <translation>Ctrl+Alt+Shift+U: 로컬 텍스트 전송, Ctrl+Alt+Shift+I: 호스트 텍스트 수신. 텍스트만 지원하며 최대 1 MiB입니다. 호스트 권한이 필요합니다. 자동 모드는 창에 진입할 때 변경된 로컬 텍스트를 보내고, 창을 벗어날 때 호스트 텍스트를 가져옵니다. 클립보드가 변경될 수 있으므로 활성화 중에는 비밀 정보를 복사하지 마세요.</translation>
++    </message>
 +    <message>
 +        <source>Apollo (experimental)</source>
 +        <translation>Apollo (실험적 기능)</translation>
@@ -623,7 +685,7 @@ index 4e5493c..c223097 100644
      <message>
          <location filename="../gui/SettingsView.qml" line="13"/>
          <source>Settings</source>
-@@ -1244,6 +1272,14 @@
+@@ -1244,6 +1284,14 @@
  </context>
  <context>
      <name>main</name>
@@ -638,7 +700,7 @@ index 4e5493c..c223097 100644
      <message>
          <location filename="../gui/main.qml" line="444"/>
          <source>Settings</source>
-@@ -1325,4 +1361,11 @@
+@@ -1325,4 +1373,11 @@
          <translation>호스트 PC의 IP 주소를 입력하십시오:</translation>
      </message>
  </context>
@@ -686,72 +748,652 @@ index 2b701d7..73fedb2 100644
          qInfo() << "Removing old log file:" << existingLogNames.at(i);
          QFile(tempDir.filePath(existingLogNames.at(i))).remove();
 diff --git a/app/settings/streamingpreferences.cpp b/app/settings/streamingpreferences.cpp
-index 6d143af..fbaac7a 100644
+index 6d143af..79b40a4 100644
 --- a/app/settings/streamingpreferences.cpp
 +++ b/app/settings/streamingpreferences.cpp
-@@ -26,6 +26,8 @@
+@@ -26,6 +26,10 @@
  #define SER_VIDEOCFG "videocfg"
  #define SER_HDR "hdr"
  #define SER_YUV444 "yuv444"
 +#define SER_APOLLO_VIRTUAL_DISPLAY "apolloVirtualDisplay"
 +#define SER_APOLLO_APP_UUID "apolloAppUuid"
++#define SER_APOLLO_CLIPBOARD_SYNC "apolloClipboardSync"
++#define SER_APOLLO_CLIPBOARD_SMART_SYNC "apolloClipboardSmartSync"
  #define SER_VIDEODEC "videodec"
  #define SER_WINDOWMODE "windowmode"
  #define SER_MDNS "mdns"
-@@ -126,6 +128,8 @@ void StreamingPreferences::reload()
+@@ -126,6 +130,10 @@ void StreamingPreferences::reload()
      height = settings.value(SER_HEIGHT, 1080).toInt();
      fps = settings.value(SER_FPS, 60).toInt();
      enableYUV444 = settings.value(SER_YUV444, false).toBool();
 +    apolloVirtualDisplay = settings.value(SER_APOLLO_VIRTUAL_DISPLAY, false).toBool();
 +    apolloAppUuid = settings.value(SER_APOLLO_APP_UUID, false).toBool();
++    apolloClipboardSync = settings.value(SER_APOLLO_CLIPBOARD_SYNC, false).toBool();
++    apolloClipboardSmartSync = apolloClipboardSync && settings.value(SER_APOLLO_CLIPBOARD_SMART_SYNC, false).toBool();
      bitrateKbps = settings.value(SER_BITRATE, getDefaultBitrate(width, height, fps, enableYUV444)).toInt();
      unlockBitrate = settings.value(SER_UNLOCK_BITRATE, false).toBool();
      autoAdjustBitrate = settings.value(SER_AUTOADJUSTBITRATE, true).toBool();
-@@ -348,6 +352,8 @@ void StreamingPreferences::save()
+@@ -348,6 +356,10 @@ void StreamingPreferences::save()
      settings.setValue(SER_AUDIOCFG, static_cast<int>(audioConfig));
      settings.setValue(SER_HDR, enableHdr);
      settings.setValue(SER_YUV444, enableYUV444);
 +    settings.setValue(SER_APOLLO_VIRTUAL_DISPLAY, apolloVirtualDisplay);
 +    settings.setValue(SER_APOLLO_APP_UUID, apolloAppUuid);
++    settings.setValue(SER_APOLLO_CLIPBOARD_SYNC, apolloClipboardSync);
++    settings.setValue(SER_APOLLO_CLIPBOARD_SMART_SYNC, apolloClipboardSync && apolloClipboardSmartSync);
      settings.setValue(SER_VIDEOCFG, static_cast<int>(videoCodecConfig));
      settings.setValue(SER_VIDEODEC, static_cast<int>(videoDecoderSelection));
      settings.setValue(SER_RENDERER, static_cast<int>(rendererSelection));
 diff --git a/app/settings/streamingpreferences.h b/app/settings/streamingpreferences.h
-index ad611f6..143f603 100644
+index ad611f6..7f7a372 100644
 --- a/app/settings/streamingpreferences.h
 +++ b/app/settings/streamingpreferences.h
-@@ -144,6 +144,8 @@ public:
+@@ -144,6 +144,10 @@ public:
      Q_PROPERTY(VideoCodecConfig videoCodecConfig MEMBER videoCodecConfig NOTIFY videoCodecConfigChanged)
      Q_PROPERTY(bool enableHdr MEMBER enableHdr NOTIFY enableHdrChanged)
      Q_PROPERTY(bool enableYUV444 MEMBER enableYUV444 NOTIFY enableYUV444Changed)
 +    Q_PROPERTY(bool apolloVirtualDisplay MEMBER apolloVirtualDisplay NOTIFY apolloVirtualDisplayChanged)
 +    Q_PROPERTY(bool apolloAppUuid MEMBER apolloAppUuid NOTIFY apolloAppUuidChanged)
++    Q_PROPERTY(bool apolloClipboardSync MEMBER apolloClipboardSync NOTIFY apolloClipboardSyncChanged)
++    Q_PROPERTY(bool apolloClipboardSmartSync MEMBER apolloClipboardSmartSync NOTIFY apolloClipboardSmartSyncChanged)
      Q_PROPERTY(VideoDecoderSelection videoDecoderSelection MEMBER videoDecoderSelection NOTIFY videoDecoderSelectionChanged)
      Q_PROPERTY(RendererSelection rendererSelection MEMBER rendererSelection NOTIFY rendererSelectionChanged)
      Q_PROPERTY(WindowMode windowMode MEMBER windowMode NOTIFY windowModeChanged)
-@@ -193,6 +195,8 @@ public:
+@@ -193,6 +197,10 @@ public:
      VideoCodecConfig videoCodecConfig;
      bool enableHdr;
      bool enableYUV444;
 +    bool apolloVirtualDisplay;
 +    bool apolloAppUuid;
++    bool apolloClipboardSync;
++    bool apolloClipboardSmartSync;
      VideoDecoderSelection videoDecoderSelection;
      WindowMode windowMode;
      WindowMode recommendedFullScreenMode;
-@@ -219,6 +223,8 @@ signals:
+@@ -219,6 +227,10 @@ signals:
      void videoCodecConfigChanged();
      void enableHdrChanged();
      void enableYUV444Changed();
 +    void apolloVirtualDisplayChanged();
 +    void apolloAppUuidChanged();
++    void apolloClipboardSyncChanged();
++    void apolloClipboardSmartSyncChanged();
      void videoDecoderSelectionChanged();
      void uiDisplayModeChanged();
      void windowModeChanged();
+diff --git a/app/streaming/clipboardsync.cpp b/app/streaming/clipboardsync.cpp
+new file mode 100644
+index 0000000..ffd9daa
+--- /dev/null
++++ b/app/streaming/clipboardsync.cpp
+@@ -0,0 +1,405 @@
++#include "clipboardsync.h"
++
++#include "backend/nvcomputer.h"
++#include "backend/identitymanager.h"
++#include "SDL_compat.h"
++
++#include <atomic>
++#include <cstring>
++#include <QCryptographicHash>
++#include <QEventLoop>
++#include <QNetworkAccessManager>
++#include <QNetworkProxy>
++#include <QNetworkReply>
++#include <QNetworkRequest>
++#include <QReadWriteLock>
++#include <utility>
++#include <QRunnable>
++#include <QSslError>
++#include <QSslSocket>
++#include <QThreadPool>
++#include <QTimer>
++#include <QUrlQuery>
++#include <QUuid>
++
++#ifdef Q_OS_WIN32
++#include <windows.h>
++#endif
++
++namespace {
++constexpr int MaxTextBytes = 1024 * 1024;
++constexpr int RequestTimeoutMs = 4000;
++
++quint32 clipboardSequence()
++{
++#ifdef Q_OS_WIN32
++    return GetClipboardSequenceNumber();
++#else
++    return 0;
++#endif
++}
++
++bool validText(const QByteArray& text)
++{
++    // SDL uses NUL-terminated UTF-8. Reject binary or malformed text.
++    return !text.contains('\0') && QString::fromUtf8(text).toUtf8() == text;
++}
++
++QByteArray hashText(const QByteArray& text)
++{
++    return QCryptographicHash::hash(text, QCryptographicHash::Sha256);
++}
++}
++
++struct ClipboardSync::LocalClipboard
++{
++    QByteArray text;
++    QByteArray hash;
++    quint32 sequence = 0;
++    bool tooLarge = false;
++    bool replaceable = false;
++};
++
++struct ClipboardSync::Transfer
++{
++    enum Result {
++        Ok, Empty, TooLarge, Denied, Unsupported, Network, CertificateMismatch,
++        InvalidText, Cancelled
++    };
++
++    // These fields are initialized on the SDL thread and remain immutable
++    // while the worker is running (except for the atomic flags).
++    bool upload = false;
++    bool automatic = false;
++    QByteArray outgoing;
++    QByteArray startHash;
++    quint32 startSequence = 0;
++    bool startReplaceable = false;
++    std::atomic<bool> cancelled{false};
++    std::atomic<bool> done{false};
++
++    // Published by done (release/acquire); read only by the SDL thread.
++    QByteArray incoming;
++    Result result = Network;
++
++};
++
++ClipboardSync::ClipboardSync(NvComputer* computer, bool smartSync)
++    : m_SmartSync(smartSync)
++{
++    {
++        QReadLocker lock(&computer->lock);
++        if (computer->isNvidiaServerSoftware || computer->pairState != NvComputer::PS_PAIRED ||
++                computer->serverCert.isNull() || computer->activeAddress.isNull() ||
++                computer->activeHttpsPort == 0) {
++            return;
++        }
++        m_Target.url.setScheme(QStringLiteral("https"));
++        m_Target.url.setHost(computer->activeAddress.address());
++        m_Target.url.setPort(computer->activeHttpsPort);
++        m_Target.url.setPath(QStringLiteral("/actions/clipboard"));
++        m_Target.certificate = computer->serverCert;
++    }
++
++    // Copy the already-paired client identity on the SDL thread, rather than
++    // accessing the global identity or a mutable host object from a worker.
++    m_Target.ssl = IdentityManager::get()->getSslConfig();
++    m_Target.ssl.setPeerVerifyMode(QSslSocket::VerifyPeer);
++    m_Target.ssl.setCaCertificates(QList<QSslCertificate>{m_Target.certificate});
++
++    QUrlQuery query;
++    query.addQueryItem(QStringLiteral("type"), QStringLiteral("text"));
++    query.addQueryItem(QStringLiteral("uniqueid"), IdentityManager::get()->getUniqueId());
++    query.addQueryItem(QStringLiteral("uuid"), QString::fromLatin1(QUuid::createUuid().toRfc4122().toHex()));
++    m_Target.url.setQuery(query);
++
++    // Smart sync does NOT upload pre-existing local clipboard text at startup.
++    if (m_SmartSync) {
++        m_LastLocalHash = readLocal().hash;
++    }
++}
++
++ClipboardSync::~ClipboardSync()
++{
++    if (m_Transfer) {
++        m_Transfer->cancelled.store(true, std::memory_order_release);
++    }
++}
++
++bool ClipboardSync::isAvailable() const
++{
++    return m_Target.url.isValid() && !m_Target.url.host().isEmpty() &&
++            !m_Target.certificate.isNull();
++}
++
++ClipboardSync::LocalClipboard ClipboardSync::readLocal()
++{
++    LocalClipboard local;
++    if (SDL_HasClipboardText()) {
++        char* text = SDL_GetClipboardText();
++        if (text != nullptr) {
++            const size_t size = std::strlen(text);
++            if (size > MaxTextBytes) {
++                local.tooLarge = true;
++            } else if (size > 0) {
++                local.text = QByteArray(text, static_cast<int>(size));
++                if (validText(local.text)) {
++                    local.hash = hashText(local.text);
++                    local.replaceable = true;
++                } else {
++                    local.text.clear();
++                }
++            }
++            SDL_free(text);
++        }
++    }
++
++#ifdef Q_OS_WIN32
++    // An empty Windows clipboard is safe to populate automatically. Do not
++    // replace a clipboard containing only files, images, or other formats.
++    if (!local.replaceable && !local.tooLarge) {
++        SetLastError(ERROR_SUCCESS);
++        local.replaceable = CountClipboardFormats() == 0 && GetLastError() == ERROR_SUCCESS;
++    }
++#endif
++
++    local.sequence = clipboardSequence();
++    return local;
++}
++
++QString ClipboardSync::request(bool upload, bool automatic)
++{
++    if (!isAvailable()) {
++        return automatic ? QString() : QStringLiteral("Clipboard: compatible paired host required");
++    }
++    if (m_Transfer) {
++        return automatic ? QString() : QStringLiteral("Clipboard: transfer already in progress");
++    }
++
++    const LocalClipboard local = readLocal();
++    if (upload) {
++        if (local.tooLarge) {
++            return automatic ? QString() : QStringLiteral("Clipboard: text exceeds 1 MiB");
++        }
++        if (local.text.isEmpty()) {
++            return automatic ? QString() : QStringLiteral("Clipboard: no local text");
++        }
++        if (automatic && local.hash == m_LastLocalHash) {
++            return {};
++        }
++    } else if (automatic && (!local.replaceable || local.hash != m_LastLocalHash)) {
++        // Never race a locally copied item or overwrite non-text content in smart mode.
++        return {};
++    }
++
++    auto transfer = std::make_shared<Transfer>();
++    transfer->upload = upload;
++    transfer->automatic = automatic;
++    transfer->startHash = local.hash;
++    transfer->startSequence = local.sequence;
++    transfer->startReplaceable = local.replaceable;
++    if (upload) {
++        transfer->outgoing = local.text;
++    }
++    m_Transfer = transfer;
++    const Target target = m_Target;
++
++    // No Session or QObject pointers cross threads. The pool's lambda owns its
++    // state, and the active SDL session polls completed results.
++    QThreadPool::globalInstance()->start(QRunnable::create([target, transfer]() {
++        runTransfer(target, transfer);
++        transfer->done.store(true, std::memory_order_release);
++    }));
++    return {};
++}
++
++QString ClipboardSync::focusChanged(bool focused)
++{
++    if (!m_SmartSync) {
++        return {};
++    }
++    return request(focused, true);
++}
++
++void ClipboardSync::runTransfer(Target target, std::shared_ptr<Transfer> transfer)
++{
++    if (transfer->cancelled.load(std::memory_order_acquire)) {
++        transfer->result = Transfer::Cancelled;
++        return;
++    }
++
++    // A fresh worker-owned NAM and HTTPS connection for each transfer. Never
++    // redirect, proxy, fall back to HTTP, or trust a different server certificate.
++    QNetworkAccessManager manager;
++    manager.setProxy(QNetworkProxy(QNetworkProxy::NoProxy));
++    QUrlQuery query(target.url);
++    query.removeAllQueryItems(QStringLiteral("uuid"));
++    query.addQueryItem(QStringLiteral("uuid"), QString::fromLatin1(QUuid::createUuid().toRfc4122().toHex()));
++    target.url.setQuery(query);
++    QNetworkRequest request(target.url);
++    request.setSslConfiguration(target.ssl);
++    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
++#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
++    request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
++#endif
++    request.setRawHeader("Connection", "close");
++    request.setRawHeader("Accept", "text/plain");
++    request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("text/plain; charset=utf-8"));
++
++    QNetworkReply* reply = transfer->upload ? manager.post(request, transfer->outgoing) : manager.get(request);
++    reply->setReadBufferSize(MaxTextBytes + 1);
++
++    QEventLoop loop;
++    QTimer timeout;
++    QTimer cancelTimer;
++    bool pinned = false;
++    bool certificateMismatch = false;
++    bool tooLarge = false;
++    QByteArray response;
++
++    QObject::connect(reply, &QNetworkReply::sslErrors, &loop, [&](const QList<QSslError>& errors) {
++        // Allow a self-signed/hostname mismatch only for the exact paired certificate.
++        for (const QSslError& error : errors) {
++            if (error.certificate() != target.certificate) {
++                certificateMismatch = true;
++                reply->abort();
++                return;
++            }
++        }
++        reply->ignoreSslErrors(errors);
++    });
++    QObject::connect(reply, &QNetworkReply::encrypted, &loop, [&]() {
++        // Qt emits encrypted after the handshake and before application data.
++        pinned = reply->sslConfiguration().peerCertificate() == target.certificate;
++        if (!pinned) {
++            certificateMismatch = true;
++            reply->abort();
++        } else if (transfer->cancelled.load(std::memory_order_acquire)) {
++            reply->abort();
++        }
++    });
++    auto drain = [&]() {
++        if (tooLarge || !reply->bytesAvailable()) {
++            return;
++        }
++        response += reply->read(MaxTextBytes + 1 - response.size());
++        if (response.size() > MaxTextBytes) {
++            tooLarge = true;
++            reply->abort();
++        }
++    };
++    QObject::connect(reply, &QNetworkReply::readyRead, &loop, drain);
++    QObject::connect(reply, &QNetworkReply::metaDataChanged, &loop, [&]() {
++        if (reply->header(QNetworkRequest::ContentLengthHeader).toLongLong() > MaxTextBytes) {
++            tooLarge = true;
++            reply->abort();
++        }
++    });
++    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
++    QObject::connect(&timeout, &QTimer::timeout, &loop, [&]() { reply->abort(); });
++    QObject::connect(&cancelTimer, &QTimer::timeout, &loop, [&]() {
++        if (transfer->cancelled.load(std::memory_order_acquire)) {
++            reply->abort();
++        }
++    });
++    timeout.setSingleShot(true);
++    timeout.start(RequestTimeoutMs);
++    cancelTimer.start(100);
++    if (!reply->isFinished()) {
++        loop.exec();
++    }
++    drain();
++    timeout.stop();
++    cancelTimer.stop();
++
++    const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
++    if (transfer->cancelled.load(std::memory_order_acquire)) {
++        transfer->result = Transfer::Cancelled;
++    } else if (certificateMismatch || (!pinned && reply->error() == QNetworkReply::NoError)) {
++        transfer->result = Transfer::CertificateMismatch;
++    } else if (tooLarge || code == 413) {
++        transfer->result = Transfer::TooLarge;
++    } else if (code == 401 || code == 403) {
++        transfer->result = Transfer::Denied;
++    } else if (code == 404 || code == 405 || code == 501) {
++        transfer->result = Transfer::Unsupported;
++    } else if (!pinned || reply->error() != QNetworkReply::NoError || code != 200) {
++        transfer->result = Transfer::Network;
++    } else if (transfer->upload) {
++        transfer->result = Transfer::Ok;
++    } else if (response.isEmpty()) {
++        transfer->result = Transfer::Empty;
++    } else if (!validText(response)) {
++        transfer->result = Transfer::InvalidText;
++    } else {
++        transfer->incoming = response;
++        transfer->result = Transfer::Ok;
++    }
++    delete reply;
++}
++
++QString ClipboardSync::poll()
++{
++    if (!m_Transfer || !m_Transfer->done.load(std::memory_order_acquire)) {
++        return {};
++    }
++    auto transfer = std::move(m_Transfer);
++    const bool automatic = transfer->automatic;
++    QString notice;
++    switch (transfer->result) {
++    case Transfer::Ok:
++        if (transfer->upload) {
++            m_LastLocalHash = transfer->startHash;
++            m_LastRemoteHash = transfer->startHash;
++            notice = QStringLiteral("Clipboard: text sent");
++        } else {
++            const QByteArray remoteHash = hashText(transfer->incoming);
++            const LocalClipboard local = readLocal();
++            // A fetch must not overwrite a newer local copy. On Windows also
++            // compare the OS clipboard sequence, including non-text changes.
++            const bool sequenceChanged = transfer->startSequence != 0 &&
++                    local.sequence != 0 && transfer->startSequence != local.sequence;
++            if (sequenceChanged || local.hash != transfer->startHash ||
++                    local.replaceable != transfer->startReplaceable) {
++                notice = QStringLiteral("Clipboard: local copy changed, not overwritten");
++                break;
++            }
++            if (automatic && remoteHash == m_LastRemoteHash) {
++                break;
++            }
++            if (SDL_SetClipboardText(transfer->incoming.constData()) == 0) {
++                m_LastLocalHash = readLocal().hash;
++                m_LastRemoteHash = remoteHash;
++                notice = QStringLiteral("Clipboard: text received");
++            } else {
++                notice = QStringLiteral("Clipboard: could not update local clipboard");
++            }
++        }
++        break;
++    case Transfer::Empty:
++        if (!automatic) notice = QStringLiteral("Clipboard: host returned no text");
++        break;
++    case Transfer::TooLarge:
++        notice = QStringLiteral("Clipboard: text exceeds 1 MiB");
++        break;
++    case Transfer::Denied:
++        notice = QStringLiteral("Clipboard: host denied access (check client permissions)");
++        break;
++    case Transfer::Unsupported:
++        notice = QStringLiteral("Clipboard: host API unavailable");
++        break;
++    case Transfer::CertificateMismatch:
++        notice = QStringLiteral("Clipboard: paired certificate mismatch");
++        break;
++    case Transfer::InvalidText:
++        notice = QStringLiteral("Clipboard: host returned invalid text");
++        break;
++    case Transfer::Network:
++        notice = QStringLiteral("Clipboard: transfer failed or timed out");
++        break;
++    case Transfer::Cancelled:
++        break;
++    }
++
++    return notice;
++}
+diff --git a/app/streaming/clipboardsync.h b/app/streaming/clipboardsync.h
+new file mode 100644
+index 0000000..4ba839c
+--- /dev/null
++++ b/app/streaming/clipboardsync.h
+@@ -0,0 +1,41 @@
++#pragma once
++
++#include <QByteArray>
++#include <QString>
++#include <QSslCertificate>
++#include <QSslConfiguration>
++#include <QUrl>
++#include <memory>
++
++class NvComputer;
++
++// Text-only Apollo clipboard synchronization, scoped to a single active SDL stream.
++class ClipboardSync
++{
++public:
++    explicit ClipboardSync(NvComputer* computer, bool smartSync);
++    ~ClipboardSync();
++
++    bool isAvailable() const;
++    QString request(bool upload, bool automatic = false);
++    QString focusChanged(bool focused);
++    QString poll();
++
++private:
++    struct LocalClipboard;
++    struct Transfer;
++    struct Target {
++        QUrl url;
++        QSslCertificate certificate;
++        QSslConfiguration ssl;
++    };
++
++    static LocalClipboard readLocal();
++    static void runTransfer(Target target, std::shared_ptr<Transfer> transfer);
++
++    Target m_Target;
++    std::shared_ptr<Transfer> m_Transfer;
++    QByteArray m_LastLocalHash;
++    QByteArray m_LastRemoteHash;
++    bool m_SmartSync;
++};
+diff --git a/app/streaming/input/input.cpp b/app/streaming/input/input.cpp
+index 2597f99..494d307 100644
+--- a/app/streaming/input/input.cpp
++++ b/app/streaming/input/input.cpp
+@@ -135,6 +135,16 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
+     m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].scanCode = SDL_SCANCODE_K;
+     m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].enabled = WMUtils::isRunningDesktopEnvironment();
+ 
++    m_SpecialKeyCombos[KeyComboClipboardUpload].keyCombo = KeyComboClipboardUpload;
++    m_SpecialKeyCombos[KeyComboClipboardUpload].keyCode = SDLK_u;
++    m_SpecialKeyCombos[KeyComboClipboardUpload].scanCode = SDL_SCANCODE_U;
++    m_SpecialKeyCombos[KeyComboClipboardUpload].enabled = prefs.apolloClipboardSync;
++
++    m_SpecialKeyCombos[KeyComboClipboardFetch].keyCombo = KeyComboClipboardFetch;
++    m_SpecialKeyCombos[KeyComboClipboardFetch].keyCode = SDLK_i;
++    m_SpecialKeyCombos[KeyComboClipboardFetch].scanCode = SDL_SCANCODE_I;
++    m_SpecialKeyCombos[KeyComboClipboardFetch].enabled = prefs.apolloClipboardSync;
++
+     m_OldIgnoreDevices = SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES);
+     m_OldIgnoreDevicesExcept = SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT);
+ 
+diff --git a/app/streaming/input/input.h b/app/streaming/input/input.h
+index 151c69c..d9e7da1 100644
+--- a/app/streaming/input/input.h
++++ b/app/streaming/input/input.h
+@@ -168,6 +168,8 @@ private:
+         KeyComboTogglePointerRegionLock,
+         KeyComboQuitAndExit,
+         KeyComboToggleKeyboardGrab,
++        KeyComboClipboardUpload,
++        KeyComboClipboardFetch,
+         KeyComboMax
+     };
+ 
+diff --git a/app/streaming/input/keyboard.cpp b/app/streaming/input/keyboard.cpp
+index 29e218d..7cb0cd7 100644
+--- a/app/streaming/input/keyboard.cpp
++++ b/app/streaming/input/keyboard.cpp
+@@ -177,6 +177,12 @@ void SdlInputHandler::performSpecialKeyCombo(KeyCombo combo)
+         updateKeyboardGrabState();
+         break;
+ 
++    case KeyComboClipboardUpload:
++    case KeyComboClipboardFetch:
++        raiseAllKeys();
++        Session::get()->requestClipboardSync(combo == KeyComboClipboardUpload);
++        break;
++
+     default:
+         Q_UNREACHABLE();
+     }
 diff --git a/app/streaming/session.cpp b/app/streaming/session.cpp
-index 40c1e59..98b3255 100644
+index 40c1e59..fde29d8 100644
 --- a/app/streaming/session.cpp
 +++ b/app/streaming/session.cpp
-@@ -1613,7 +1613,10 @@ bool Session::startConnectionAsync()
+@@ -1,4 +1,5 @@
+ #include "session.h"
++#include "clipboardsync.h"
+ #include "settings/streamingpreferences.h"
+ #include "streaming/streamutils.h"
+ #include "backend/richpresencemanager.h"
+@@ -66,6 +67,52 @@ CONNECTION_LISTENER_CALLBACKS Session::k_ConnCallbacks = {
+ Session* Session::s_ActiveSession;
+ QSemaphore Session::s_ActiveSessionSemaphore(1);
+ 
++void Session::showClipboardNotice(const QString& notice)
++{
++    if (notice.isEmpty()) {
++        return;
++    }
++
++    // Preserve connection and gamepad warnings in the shared status overlay.
++    SDL_LogInfo(SDL_LOG_CATEGORY_APPLICATION, "%s", notice.toUtf8().constData());
++    const auto type = Overlay::OverlayStatusUpdate;
++    if (m_OverlayManager.isOverlayEnabled(type) &&
++            (m_ClipboardNotice.isEmpty() ||
++             m_ClipboardNotice != m_OverlayManager.getOverlayText(type))) {
++        return;
++    }
++    m_ClipboardNotice = notice.toUtf8();
++    m_OverlayManager.updateOverlayText(type, m_ClipboardNotice.constData());
++    m_OverlayManager.setOverlayState(type, true);
++    m_ClipboardNoticeDeadline = SDL_GetTicks() + 3000;
++}
++
++void Session::requestClipboardSync(bool upload)
++{
++    if (!m_ClipboardSync) {
++        return;
++    }
++    const QString notice = m_ClipboardSync->request(upload);
++    showClipboardNotice(notice.isEmpty() ? (upload ? QStringLiteral("Clipboard: sending text...")
++                                                   : QStringLiteral("Clipboard: receiving text...")) : notice);
++}
++
++void Session::pollClipboardSync()
++{
++    if (!m_ClipboardSync) {
++        return;
++    }
++    if (!m_ClipboardNotice.isEmpty() && SDL_TICKS_PASSED(SDL_GetTicks(), m_ClipboardNoticeDeadline)) {
++        const auto type = Overlay::OverlayStatusUpdate;
++        if (m_OverlayManager.isOverlayEnabled(type) &&
++                m_ClipboardNotice == m_OverlayManager.getOverlayText(type)) {
++            m_OverlayManager.setOverlayState(type, false);
++        }
++        m_ClipboardNotice.clear();
++    }
++    showClipboardNotice(m_ClipboardSync->poll());
++}
++
+ void Session::clStageStarting(int stage)
+ {
+     // We know this is called on the same thread as LiStartConnection()
+@@ -1613,7 +1660,10 @@ bool Session::startConnectionAsync()
          NvHTTP http(m_Computer);
          http.startApp(m_Computer->currentGameId != 0 ? "resume" : "launch",
                        m_Computer->isNvidiaServerSoftware,
@@ -763,6 +1405,83 @@ index 40c1e59..98b3255 100644
                        enableGameOptimizations,
                        m_Preferences->playAudioOnHost,
                        m_InputHandler->getAttachedGamepadMask(),
+@@ -1960,10 +2010,15 @@ void Session::exec()
+     // Switch to async logging mode when we enter the SDL loop
+     StreamUtils::enterAsyncLoggingMode();
+ 
++    if (m_Preferences->apolloClipboardSync) {
++        m_ClipboardSync = std::make_unique<ClipboardSync>(m_Computer, m_Preferences->apolloClipboardSmartSync);
++    }
++
+     // Hijack this thread to be the SDL main thread. We have to do this
+     // because we want to suspend all Qt processing until the stream is over.
+     SDL_Event event;
+     for (;;) {
++        pollClipboardSync();
+ #if SDL_VERSION_ATLEAST(2, 0, 18) && !defined(STEAM_LINK)
+         // SDL 2.0.18 has a proper wait event implementation that uses platform
+         // support to block on events rather than polling on Windows, macOS, X11,
+@@ -2049,12 +2104,18 @@ void Session::exec()
+                     m_AudioMuted = true;
+                 }
+                 m_InputHandler->notifyFocusLost();
++                if (m_ClipboardSync && event.window.windowID == SDL_GetWindowID(m_Window)) {
++                    showClipboardNotice(m_ClipboardSync->focusChanged(false));
++                }
+                 break;
+             case SDL_WINDOWEVENT_FOCUS_GAINED:
+                 if (m_Preferences->muteOnFocusLoss) {
+                     m_AudioMuted = false;
+                 }
+                 m_InputHandler->notifyFocusGained();
++                if (m_ClipboardSync && event.window.windowID == SDL_GetWindowID(m_Window)) {
++                    showClipboardNotice(m_ClipboardSync->focusChanged(true));
++                }
+                 break;
+             case SDL_WINDOWEVENT_LEAVE:
+                 m_InputHandler->notifyMouseLeave();
+@@ -2308,6 +2369,7 @@ void Session::exec()
+     }
+ 
+ DispatchDeferredCleanup:
++    m_ClipboardSync.reset();
+     // Switch back to synchronous logging mode
+     StreamUtils::exitAsyncLoggingMode();
+ 
+diff --git a/app/streaming/session.h b/app/streaming/session.h
+index 53ac9e0..d9bce3e 100644
+--- a/app/streaming/session.h
++++ b/app/streaming/session.h
+@@ -2,6 +2,7 @@
+ 
+ #include <QSemaphore>
+ #include <QQuickWindow>
++#include <memory>
+ 
+ #include <Limelight.h>
+ #include <opus_multistream.h>
+@@ -11,6 +12,8 @@
+ #include "audio/renderers/renderer.h"
+ #include "video/overlaymanager.h"
+ 
++class ClipboardSync;
++
+ class SupportedVideoFormatList : public QList<int>
+ {
+ public:
+@@ -260,6 +263,12 @@ private:
+     QQuickWindow* m_QtWindow;
+     bool m_UnexpectedTermination;
+     SdlInputHandler* m_InputHandler;
++    std::unique_ptr<ClipboardSync> m_ClipboardSync;
++    QByteArray m_ClipboardNotice;
++    Uint32 m_ClipboardNoticeDeadline = 0;
++    void requestClipboardSync(bool upload);
++    void showClipboardNotice(const QString& notice);
++    void pollClipboardSync();
+     int m_MouseEmulationRefCount;
+     int m_FlushingWindowEventsRef;
+     QStringList m_LaunchWarnings;
 diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
 index f0c7dd3..eadd947 100644
 --- a/scripts/build-arch.bat
