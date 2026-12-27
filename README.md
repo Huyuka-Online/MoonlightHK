@@ -2,7 +2,7 @@
 
 An unofficial, personal streaming client based on Moonlight Qt, bringing selected Artemis-inspired features to modern Moonlight releases.
 
-**Development status:** Experimental Build 2 (Windows x86-64). Build 1 connected successfully; Build 1.1 host app quit was verified by the user. Build 2 is pending Windows build and device testing.  
+**Development status:** Experimental Build 2 (Windows x86-64). Build 1 connected successfully; Build 1.1 host app quit was verified by the user. Build 2 compiled successfully; device testing is pending.  
 **한국어:** [빌드 및 테스트 안내](README_KO.md)
 
 MoonlightHK is maintained by Huyuka-Online with ChatGPT-assisted development. The goal is to retain upstream Moonlight's streaming engine and compatibility while gradually adding useful Apollo-oriented client features.
@@ -16,7 +16,7 @@ MoonlightHK is maintained by Huyuka-Online with ChatGPT-assisted development. Th
 | Apollo application UUID forwarding | Experimental; opt-in |
 | Separate settings, pairing credentials, and caches | Implemented |
 | Korean localization for new settings | Implemented |
-| Windows x86-64 portable build workflow | Build 1 and 1.1 compiled successfully; Build 2 pending |
+| Windows x86-64 portable build workflow | Build 1, 1.1 and 2 compiled successfully |
 | Explicit host app quit action | User-verified in Build 1.1 |
 | Bidirectional plain-text clipboard | Experimental Build 2; opt-in, manual shortcuts and optional focus-based sync |
 
@@ -24,7 +24,7 @@ All Apollo-specific options are disabled by default. Launch options apply to new
 
 ## Downloads and testing
 
-During development, Windows portable builds are published as [GitHub Actions artifacts](https://github.com/Huyuka-Online/MoonlightHK/actions), when the workflow succeeds. Stable releases will be considered after testing.
+During development, Windows portable builds are published as [GitHub Actions artifacts](https://github.com/Huyuka-Online/MoonlightHK/actions), when the workflow succeeds. The package name follows the build number in the patched application window title (for example, `MoonlightHK-Build2-Windows-x64.zip`). The upstream version remains separate. Older artifacts retain their original filenames. Stable releases will be considered after testing.
 
 Extract the complete artifact to a separate folder, then run `Run-Preview.cmd`. Pair with your host again if needed. In Build 1.1, **Quit App** is available in the selected host's app-list toolbar even when no running app ID is reported. Confirming it sends an authenticated quit request to that host; a successful response does not guarantee that the host has completed cleanup.
 
@@ -38,11 +38,11 @@ See [the Korean build and test guide](README_KO.md) for detailed instructions. T
 - [x] Add initial experimental Apollo launch options
 - [ ] Verify Windows portable builds and real-device compatibility
 - [ ] Test experimental clipboard synchronization; evaluate quick menu, resolution scaling, fractional refresh rates, and OTP pairing
-- [ ] Prepare a Windows x86-64 installer with an independent installation identity
+- [ ] Build 3 target: Windows x86-64 EXE installer alongside the portable artifact, with an independent installation identity and in-place upgrades that preserve MoonlightHK settings and pairing
 - [ ] Evaluate native macOS builds (Intel and Apple Silicon)
 - [ ] Explore a separate Android client based on Moonlight Android, including native touch input
 
-Future platform and feature plans are not a guarantee of support.
+Future platform and feature plans are not a guarantee of support. Installer and upgrade behavior must be tested before distribution; in-app automatic updates are a separate possible future feature.
 
 ## Upstream projects and acknowledgements
 

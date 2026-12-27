@@ -29,4 +29,4 @@ finally {
     Remove-Item -LiteralPath $NormalizedPatch -Force
 }
 Invoke-Git -C $SourceRoot diff --check
-Write-Host "Build 1 source ready in $SourceRoot"
+Write-Host "MoonlightHK source ready in $SourceRoot"

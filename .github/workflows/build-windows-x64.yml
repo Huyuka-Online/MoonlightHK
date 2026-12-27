@@ -1,4 +1,4 @@
-name: Moonlight Apollo Preview - Build 1 (Windows x64)
+name: MoonlightHK - Windows x64 portable
 on:
   workflow_dispatch:
   push:
@@ -15,7 +15,6 @@ jobs:
     runs-on: windows-2025
     env:
       QT_VERSION: '6.12.0'
-      CI_VERSION: '6.2.0-build1'
     steps:
       - uses: actions/checkout@v5
       - name: Fetch pinned upstream source and submodules
@@ -38,6 +37,6 @@ jobs:
       - name: Upload portable preview
         uses: actions/upload-artifact@v6
         with:
-          name: Moonlight-Apollo-Preview-Build1-Windows-x64
+          name: MoonlightHK-Build${{ env.PREVIEW_BUILD_NUMBER }}-Windows-x64
           path: upstream/build/deploy-x64-release/
           if-no-files-found: error
