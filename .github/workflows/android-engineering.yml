@@ -41,6 +41,12 @@ jobs:
             "$app/HkTouchRoute.java" "$app/binding/video/HkDecoderOptions.java" \
             platforms/android/HkFeaturePolicyTest.java
           java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.HkFeaturePolicyTest
+      - name: Test app UUID and fractional host refresh policy
+        run: |
+          app="$RUNNER_TEMP/hk-android/app/src/main/java/com/limelight"
+          javac -d "$RUNNER_TEMP/hk-launch-test" \
+            "$app/nvstream/http/HkLaunchPolicy.java" platforms/android/HkLaunchPolicyTest.java
+          java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.nvstream.http.HkLaunchPolicyTest
       - name: Prepare pinned Android SDK and NDK
         run: |
           set +o pipefail

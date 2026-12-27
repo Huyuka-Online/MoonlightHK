@@ -8,7 +8,7 @@ Retain current streaming cores and existing host compatibility.
 | Feature | Qt desktop (Windows x86/x64, macOS, SteamOS/Linux) | Native Android | State / verification |
 |---|---|---|---|
 | Apollo virtual display | Existing opt-in | Existing opt-in | Android previous APK built; verify host behavior |
-| App UUID | Existing opt-in | Deferred | Android requires app list persistence, validated UUID and launch plumbing |
+| App UUID | Existing opt-in | Test 2 opt-in fresh paired app-list lookup | Strict canonical UUID; fallback numeric ID; never resume/GFE; test host |
 | Clipboard | Existing opt-in plain text | Deferred | Android background clipboard restrictions and paired host permissions |
 | Native touch / pen | Already upstream; Test 1 adds native-vs-mouse option | Test 1 opts into native finger forwarding; pen inherited | Test host unsupported fallback, cancel, focus loss, multitouch, trackpad/pen |
 | Resolution scaling | Test 1 negotiates actual even dimensions 50–100% | Existing custom resolutions; separate scaling follow-up | Not independent host display scaling; do not send unverified scaleFactor |
@@ -16,9 +16,9 @@ Retain current streaming cores and existing host compatibility.
 | MediaTek profile | Not applicable to Qt decoders | Test 1 conservative optional subset; retry baseline | Compare stability, video latency, thermals and frame loss |
 | Startup updates | Test 1 restores normal GUI startup notification | Test 1 nonblocking startup notification with matching APK filter | Test 2 needed for end-to-end check; offline silent |
 | Quick menu | Valuable Artemis Qt feature; deferred pending SDL lifecycle / focus integration | Existing ideas for in-stream controls | Do not introduce unsafe thread or overlay conflicts |
-| Fractional refresh | Deferred; inspect negotiated integer FPS, refresh and host capability first | Deferred | Verify 59.94/119.88 without changing protocol unintentionally |
+| Fractional refresh | Test 2 fractional host display request | Same | Apollo parse verified; Common C stream fps integer; full precision deferred |
 | OTP pairing | Deferred; review host and authentication state machine | Deferred | Never bypass pairing, verify TLS and host behavior |
-| Gesture shortcuts, pan/zoom, fit/fill, trackpad sensitivity | Adapt only meaningful desktop features; some upstream equivalents already exist | Deferred beyond initial native route | Check local keyboard gestures and pointer cancellation |
+| Gesture shortcuts, pan/zoom, fit/fill, trackpad sensitivity | Adapt only meaningful desktop features; some upstream equivalents already exist | Test 2 per-axis virtual trackpad sensitivity; other modes deferred | Check local keyboard gestures and pointer cancellation |
 | DeX, foldables, virtual buttons, controller-specific support | Platform-specific SDL input; don't port Java APIs | Deferred per-device | AYN Thor, Samsung and legacy Android real-device tests |
 | MiDaS SBS 3D | Excluded until model redistribution and performance review | Excluded | Do not import model weights/prebuilt fork binaries |
 | Server commands / host permissions | Deferred, protocol and consent review | Deferred | No automatic host commands |
@@ -68,3 +68,7 @@ pairing, keys, application identities, releases and GPL-compatible notices.
 Rust is the target implementation, not an optional feasibility task. Avoid
 a simultaneous all-at-once codec, protocol and UI rewrite; no existing
 working build is retired without real-device confirmation.
+
+## Test 2 staging
+
+Test 2 source adds the next meaningful features while Test 1 runs. Do not update the integration branch until Test 1 has published or been explicitly superseded. Test UUID lookup with missing/invalid UUID, ordinary GFE, resume and expired pairing. Test fractional host display modes only with matching 60/120/240 nominal FPS and real Apollo; this is not full fractional RTSP stream pacing. Test trackpad 50/100/200% and two-finger scrolling. Apollo nvhttp.cpp mode parser accepts decimal FPS and internally multiplies by 1000 (reviewed source blob ef5f6fe885f25f167ef4fc43a1ce5c8e4711b17d).

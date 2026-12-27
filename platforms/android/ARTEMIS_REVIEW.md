@@ -78,3 +78,5 @@ version to newer source. Engineering branches are not release tags.
 ## Test 1
 
 The second patch adds native touch, Qualcomm and MediaTek decoder profiles, and the startup update notification. See [feature matrix](../../docs/FEATURE_PORTS.md) for design and real-device test criteria. The existing first patch and its tests are retained.
+
+Test 2 staging: additional third Artemis-parity.patch adds optional paired app UUID lookup, fractional Apollo host display request and per-axis virtual trackpad sensitivity. Device/compile verification pending.

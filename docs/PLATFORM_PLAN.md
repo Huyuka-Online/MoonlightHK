@@ -77,3 +77,7 @@ See [feature review](FEATURE_PORTS.md) for implemented, deferred and excluded
 items and a test matrix. **Rust migration is the committed next development
 phase once integration and verification are complete**, not a feasibility-only
 study. Preserve the working Qt/Android baseline until parity is demonstrated.
+
+## Test 2 staged candidate (0.5.4)
+
+Adds Android paired app UUID lookup, per-axis relative trackpad sensitivity, and common Qt/Android fractional **host display request** (not full fractional stream precision). Do not promote before Test 1 release; verify both compiled and real devices. Remaining quick menu, OTP, Android clipboard, additional gestures and full FPS precision remain tracked. Rust starts after integration gates, not before.

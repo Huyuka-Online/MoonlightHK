@@ -1,5 +1,11 @@
 # Changelog
 
+## Test 2 — 0.5.4 staged candidate
+
+- Android fresh paired app-list UUID forwarding (opt-in), per-axis virtual trackpad sensitivity.
+- Common Qt and Android optional Apollo fractional host display rate requests, without changing Common C integer stream FPS.
+- Test channel number 2; release pending Test 1 verification.
+
 ## Test 1 — 0.5.3 candidate (2026-12-28)
 
 - Common Qt startup update notification, native touch/pen toggle and negotiated stream resolution scale.

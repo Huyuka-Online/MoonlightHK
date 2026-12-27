@@ -50,6 +50,8 @@ Moonlight behavior using the independent MoonlightHK release feed. New code is
 GPLv3-compatible and original notices remain unchanged. No older fork core,
 prebuilt fork libraries, proprietary assets or model weights are imported.
 
+Test 2 staged changes: Android app UUID forwarding and trackpad sensitivity concepts from original Artemis Android; fractional host display request informed by Artemis Qt and Apollo src/nvhttp.cpp (mode parser accepts fractional rates as millihertz). Current Moonlight Common C integer stream FPS is unchanged. No fork code/core replacement.
+
 The application is distributed under GNU GPL version 3 (LICENSE). Existing
 GPLv3-or-later or more-permissive terms remain applicable to their respective
 material. Third-party licenses apply separately. No warranty is provided

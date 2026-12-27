@@ -32,7 +32,7 @@ index 1c0661b..5310cdf 100644
      CONFIG -= embed_manifest_exe
      QMAKE_LFLAGS += /MANIFEST:embed /MANIFESTINPUT:$${PWD}/Moonlight.exe.manifest
 diff --git a/app/backend/autoupdatechecker.cpp b/app/backend/autoupdatechecker.cpp
-index 83e6871..fbb2801 100644
+index 83e6871..34948b2 100644
 --- a/app/backend/autoupdatechecker.cpp
 +++ b/app/backend/autoupdatechecker.cpp
 @@ -1,218 +1,342 @@
@@ -56,7 +56,7 @@ index 83e6871..fbb2801 100644
 +
 +namespace {
 +// Test channel is explicit; set to zero for a stable build.
-+constexpr int TestBuild = 1;
++constexpr int TestBuild = 2;
 +const QUrl TestReleases(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases?per_page=100"));
 +const QUrl LatestRelease(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases/latest"));
 +const QUrl ReleasesPage(QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases"));
@@ -799,22 +799,33 @@ index 4fdd286..7d22bcd 100644
      bool isAppCollectorGame = false;
      bool hidden = false;
 diff --git a/app/backend/nvhttp.cpp b/app/backend/nvhttp.cpp
-index f447b4f..40a93d5 100644
+index f447b4f..e5cb180 100644
 --- a/app/backend/nvhttp.cpp
 +++ b/app/backend/nvhttp.cpp
-@@ -200,6 +200,8 @@ void
+@@ -200,6 +200,9 @@ void
  NvHTTP::startApp(QString verb,
                   bool isGfe,
                   int appId,
 +                 const QString& appUuid,
 +                 bool requestVirtualDisplay,
++                 int apolloHostRateMilli,
                   PSTREAM_CONFIGURATION streamConfig,
                   bool sops,
                   bool localAudio,
-@@ -212,6 +214,17 @@ NvHTTP::startApp(QString verb,
+@@ -212,6 +215,27 @@ NvHTTP::startApp(QString verb,
      memcpy(&riKeyId, streamConfig->remoteInputAesIv, sizeof(riKeyId));
      riKeyId = qFromBigEndian(riKeyId);
  
++    // Apollo accepts a fractional rate in mode and converts it to millihertz.
++    // Keep Common C's actual stream FPS integer. Only change new host display
++    // requests for a matching nominal FPS, never resume or NVIDIA requests.
++    QString requestedFps = QString::number((streamConfig->fps > 60 && isGfe) ? 0 : streamConfig->fps);
++    if (!isGfe && verb == QStringLiteral("launch") &&
++            (apolloHostRateMilli == 59940 || apolloHostRateMilli == 119880 || apolloHostRateMilli == 239760) &&
++            (apolloHostRateMilli + 500) / 1000 == streamConfig->fps) {
++        requestedFps = QString::number(apolloHostRateMilli / 1000.0, 'f', 3);
++    }
++
 +    QString apolloParameters;
 +    if (!isGfe && verb == QStringLiteral("launch")) {
 +        const QUuid uuid(appUuid);
@@ -829,7 +840,16 @@ index f447b4f..40a93d5 100644
      QString response =
              openConnectionToString(m_BaseUrlHttps,
                                     verb,
-@@ -234,7 +247,7 @@ NvHTTP::startApp(QString verb,
+@@ -222,7 +246,7 @@ NvHTTP::startApp(QString verb,
+                                    // so force it to 0 to ensure the correct resolution is set. We
+                                    // used to use 60 here but that locked the frame rate to 60 FPS
+                                    // on GFE 3.20.3. We don't need this hack for Sunshine.
+-                                   QString::number((streamConfig->fps > 60 && isGfe) ? 0 : streamConfig->fps)+
++                                   requestedFps+
+                                    "&additionalStates=1&sops="+QString::number(sops ? 1 : 0)+
+                                    "&rikey="+QByteArray(streamConfig->remoteInputAesKey, sizeof(streamConfig->remoteInputAesKey)).toHex()+
+                                    "&rikeyid="+QString::number(riKeyId)+
+@@ -234,7 +258,7 @@ NvHTTP::startApp(QString verb,
                                     "&remoteControllersBitmap="+QString::number(gamepadMask)+
                                     "&gcmap="+QString::number(gamepadMask)+
                                     "&gcpersist="+QString::number(persistGameControllersOnDisconnect ? 1 : 0)+
@@ -838,7 +858,7 @@ index f447b4f..40a93d5 100644
                                     LAUNCH_TIMEOUT_MS);
  
      qInfo() << "Launch response:" << response;
-@@ -246,7 +259,7 @@ NvHTTP::startApp(QString verb,
+@@ -246,7 +270,7 @@ NvHTTP::startApp(QString verb,
  }
  
  void
@@ -847,7 +867,7 @@ index f447b4f..40a93d5 100644
  {
      QString response =
              openConnectionToString(m_BaseUrlHttps,
-@@ -258,6 +271,12 @@ NvHTTP::quitApp()
+@@ -258,6 +282,12 @@ NvHTTP::quitApp()
  
      // Throws if the request failed
      verifyResponseStatus(response);
@@ -860,7 +880,7 @@ index f447b4f..40a93d5 100644
  
      // Newer GFE versions will just return success even if quitting fails
      // if we're not the original requester.
-@@ -336,6 +355,12 @@ NvHTTP::getAppList()
+@@ -336,6 +366,12 @@ NvHTTP::getAppList()
                  else if (XML_NAME_EQUALS(name, "ID")) {
                      apps.last().id = xmlReader.readElementText().toInt();
                  }
@@ -874,10 +894,10 @@ index f447b4f..40a93d5 100644
                      apps.last().hdrSupported = xmlReader.readElementText() == "1";
                  }
 diff --git a/app/backend/nvhttp.h b/app/backend/nvhttp.h
-index ea70780..76ccbce 100644
+index ea70780..93116dc 100644
 --- a/app/backend/nvhttp.h
 +++ b/app/backend/nvhttp.h
-@@ -161,10 +161,15 @@ public:
+@@ -161,10 +161,16 @@ public:
      void
      quitApp();
  
@@ -890,6 +910,7 @@ index ea70780..76ccbce 100644
               int appId,
 +             const QString& appUuid,
 +             bool requestVirtualDisplay,
++             int apolloHostRateMilli,
               PSTREAM_CONFIGURATION streamConfig,
               bool sops,
               bool localAudio,
@@ -1010,10 +1031,10 @@ index b250276..9a5d696 100644
          id: errorDialog
      }
 diff --git a/app/gui/SettingsView.qml b/app/gui/SettingsView.qml
-index c119d15..877f142 100644
+index c119d15..293ff5f 100644
 --- a/app/gui/SettingsView.qml
 +++ b/app/gui/SettingsView.qml
-@@ -126,6 +126,29 @@ Flickable {
+@@ -126,6 +126,49 @@ Flickable {
                      wrapMode: Text.Wrap
                  }
  
@@ -1040,10 +1061,30 @@ index c119d15..877f142 100644
 +                    text: qsTr("Changes the negotiated stream resolution, not the host display independently. Adjust bitrate if needed.")
 +                }
 +
++                Label {
++                    width: parent.width
++                    text: qsTr("Apollo fractional host refresh rate (experimental)")
++                    wrapMode: Text.Wrap
++                }
++                ComboBox {
++                    id: hkHostRefreshRate
++                    width: parent.width
++                    property var rates: [0, 59940, 119880, 239760]
++                    model: [qsTr("Off"), "59.94 Hz", "119.88 Hz", "239.76 Hz"]
++                    currentIndex: Math.max(0, rates.indexOf(StreamingPreferences.apolloHostRateMilli))
++                    onActivated: StreamingPreferences.apolloHostRateMilli = rates[currentIndex]
++                }
++                Label {
++                    width: parent.width
++                    wrapMode: Text.Wrap
++                    font.pointSize: 9
++                    text: qsTr("Only changes a matching new Apollo host display request (60/120/240 FPS). Streaming FPS stays integer.")
++                }
++
                  Row {
                      spacing: 5
                      width: parent.width
-@@ -874,6 +897,63 @@ Flickable {
+@@ -874,6 +917,63 @@ Flickable {
              }
          }
  
@@ -1107,7 +1148,7 @@ index c119d15..877f142 100644
          GroupBox {
  
              id: audioSettingsGroupBox
-@@ -1439,6 +1519,15 @@ Flickable {
+@@ -1439,6 +1539,15 @@ Flickable {
                      ToolTip.text: qsTr("When checked, the touchscreen acts like a trackpad. When unchecked, the touchscreen will directly control the mouse pointer.")
                  }
  
@@ -1397,149 +1438,153 @@ index 84e7d9d..fdd6b49 100644
          id: addPcDialog
          property string label: qsTr("Enter the IP address of your host PC:")
 diff --git a/app/languages/qml_ko.qm b/app/languages/qml_ko.qm
-index 825df7b3c36f30f19e1ee61e32841868290cd755..c18d3780a8afe6bda31b3b369e41e59e4f82fb29 100644
+index 825df7b3c36f30f19e1ee61e32841868290cd755..c80ee7127ec63542405509e65403c63edb43d9fe 100644
 GIT binary patch
-delta 8371
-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
+delta 8753
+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
+bFtkr-oK)b7M~&32N2)}<=v=YmSKj{v6n>$p
 
-delta 2161
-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
+delta 2166
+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
 
 diff --git a/app/languages/qml_ko.ts b/app/languages/qml_ko.ts
-index 4e5493c..5179822 100644
+index 4e5493c..7b78855 100644
 --- a/app/languages/qml_ko.ts
 +++ b/app/languages/qml_ko.ts
 @@ -3,6 +3,10 @@
@@ -1603,7 +1648,7 @@ index 4e5493c..5179822 100644
      <message>
          <location filename="../gui/SettingsView.qml" line="13"/>
          <source>Settings</source>
-@@ -1192,6 +1232,18 @@
+@@ -1192,6 +1232,26 @@
          <source>Automatically detect blocked connections (Recommended)</source>
          <translation>차단된 연결 자동 감지 (권장)</translation>
      </message>
@@ -1619,10 +1664,18 @@ index 4e5493c..5179822 100644
 +        <source>Changes the negotiated stream resolution, not the host display independently. Adjust bitrate if needed.</source>
 +        <translation>호스트 화면만 따로 변경하지 않고 스트리밍 요청 해상도를 조정합니다. 필요하면 비트레이트를 조정하세요.</translation>
 +    </message>
++    <message>
++        <source>Apollo fractional host refresh rate (experimental)</source>
++        <translation>Apollo 소수점 호스트 주사율 (실험적)</translation>
++    </message>
++    <message>
++        <source>Only changes a matching new Apollo host display request (60/120/240 FPS). Streaming FPS stays integer.</source>
++        <translation>60/120/240 FPS와 일치하는 새 Apollo 호스트 화면 요청에만 적용합니다. 스트리밍 FPS는 정수로 유지합니다.</translation>
++    </message>
  </context>
  <context>
      <name>StreamSegue</name>
-@@ -1244,6 +1296,50 @@
+@@ -1244,6 +1304,50 @@
  </context>
  <context>
      <name>main</name>
@@ -1673,7 +1726,7 @@ index 4e5493c..5179822 100644
      <message>
          <location filename="../gui/main.qml" line="444"/>
          <source>Settings</source>
-@@ -1324,5 +1420,107 @@
+@@ -1324,5 +1428,107 @@
          <source>Enter the IP address of your host PC:</source>
          <translation>호스트 PC의 IP 주소를 입력하십시오:</translation>
      </message>
@@ -1817,7 +1870,7 @@ index 2b701d7..73fedb2 100644
          qInfo() << "Removing old log file:" << existingLogNames.at(i);
          QFile(tempDir.filePath(existingLogNames.at(i))).remove();
 diff --git a/app/settings/streamingpreferences.cpp b/app/settings/streamingpreferences.cpp
-index 6d143af..f033f7a 100644
+index 6d143af..5ed9cd1 100644
 --- a/app/settings/streamingpreferences.cpp
 +++ b/app/settings/streamingpreferences.cpp
 @@ -26,6 +26,10 @@
@@ -1842,26 +1895,29 @@ index 6d143af..f033f7a 100644
      bitrateKbps = settings.value(SER_BITRATE, getDefaultBitrate(width, height, fps, enableYUV444)).toInt();
      unlockBitrate = settings.value(SER_UNLOCK_BITRATE, false).toBool();
      autoAdjustBitrate = settings.value(SER_AUTOADJUSTBITRATE, true).toBool();
-@@ -137,6 +145,9 @@ void StreamingPreferences::reload()
+@@ -137,6 +145,11 @@ void StreamingPreferences::reload()
      quitAppAfter = settings.value(SER_QUITAPPAFTER, false).toBool();
      absoluteMouseMode = settings.value(SER_ABSMOUSEMODE, false).toBool();
      absoluteTouchMode = settings.value(SER_ABSTOUCHMODE, true).toBool();
 +    nativeTouch = settings.value(QStringLiteral("nativeTouch"), true).toBool();
 +    streamScalePercent = settings.value(QStringLiteral("streamScalePercent"), 100).toInt();
++    apolloHostRateMilli = settings.value(QStringLiteral("apolloHostRateMilli"), 0).toInt();
++    if (apolloHostRateMilli != 59940 && apolloHostRateMilli != 119880 && apolloHostRateMilli != 239760) apolloHostRateMilli = 0;
 +    if (streamScalePercent < 50 || streamScalePercent > 100 || streamScalePercent % 5 != 0) streamScalePercent = 100;
      framePacing = settings.value(SER_FRAMEPACING, false).toBool();
      connectionWarnings = settings.value(SER_CONNWARNINGS, true).toBool();
      configurationWarnings = settings.value(SER_CONFWARNINGS, true).toBool();
-@@ -337,6 +348,8 @@ void StreamingPreferences::save()
+@@ -337,6 +350,9 @@ void StreamingPreferences::save()
      settings.setValue(SER_QUITAPPAFTER, quitAppAfter);
      settings.setValue(SER_ABSMOUSEMODE, absoluteMouseMode);
      settings.setValue(SER_ABSTOUCHMODE, absoluteTouchMode);
 +    settings.setValue(QStringLiteral("nativeTouch"), nativeTouch);
 +    settings.setValue(QStringLiteral("streamScalePercent"), streamScalePercent);
++    settings.setValue(QStringLiteral("apolloHostRateMilli"), apolloHostRateMilli);
      settings.setValue(SER_FRAMEPACING, framePacing);
      settings.setValue(SER_CONNWARNINGS, connectionWarnings);
      settings.setValue(SER_CONFWARNINGS, configurationWarnings);
-@@ -348,6 +361,10 @@ void StreamingPreferences::save()
+@@ -348,6 +364,10 @@ void StreamingPreferences::save()
      settings.setValue(SER_AUDIOCFG, static_cast<int>(audioConfig));
      settings.setValue(SER_HDR, enableHdr);
      settings.setValue(SER_YUV444, enableYUV444);
@@ -1873,19 +1929,20 @@ index 6d143af..f033f7a 100644
      settings.setValue(SER_VIDEODEC, static_cast<int>(videoDecoderSelection));
      settings.setValue(SER_RENDERER, static_cast<int>(rendererSelection));
 diff --git a/app/settings/streamingpreferences.h b/app/settings/streamingpreferences.h
-index ad611f6..27bbebf 100644
+index ad611f6..579f2eb 100644
 --- a/app/settings/streamingpreferences.h
 +++ b/app/settings/streamingpreferences.h
-@@ -133,6 +133,8 @@ public:
+@@ -133,6 +133,9 @@ public:
      Q_PROPERTY(bool quitAppAfter MEMBER quitAppAfter NOTIFY quitAppAfterChanged)
      Q_PROPERTY(bool absoluteMouseMode MEMBER absoluteMouseMode NOTIFY absoluteMouseModeChanged)
      Q_PROPERTY(bool absoluteTouchMode MEMBER absoluteTouchMode NOTIFY absoluteTouchModeChanged)
 +    Q_PROPERTY(bool nativeTouch MEMBER nativeTouch NOTIFY nativeTouchChanged)
 +    Q_PROPERTY(int streamScalePercent MEMBER streamScalePercent NOTIFY streamScalePercentChanged)
++    Q_PROPERTY(int apolloHostRateMilli MEMBER apolloHostRateMilli NOTIFY apolloHostRateMilliChanged)
      Q_PROPERTY(bool framePacing MEMBER framePacing NOTIFY framePacingChanged)
      Q_PROPERTY(bool connectionWarnings MEMBER connectionWarnings NOTIFY connectionWarningsChanged)
      Q_PROPERTY(bool configurationWarnings MEMBER configurationWarnings NOTIFY configurationWarningsChanged)
-@@ -144,6 +146,10 @@ public:
+@@ -144,6 +147,10 @@ public:
      Q_PROPERTY(VideoCodecConfig videoCodecConfig MEMBER videoCodecConfig NOTIFY videoCodecConfigChanged)
      Q_PROPERTY(bool enableHdr MEMBER enableHdr NOTIFY enableHdrChanged)
      Q_PROPERTY(bool enableYUV444 MEMBER enableYUV444 NOTIFY enableYUV444Changed)
@@ -1896,16 +1953,17 @@ index ad611f6..27bbebf 100644
      Q_PROPERTY(VideoDecoderSelection videoDecoderSelection MEMBER videoDecoderSelection NOTIFY videoDecoderSelectionChanged)
      Q_PROPERTY(RendererSelection rendererSelection MEMBER rendererSelection NOTIFY rendererSelectionChanged)
      Q_PROPERTY(WindowMode windowMode MEMBER windowMode NOTIFY windowModeChanged)
-@@ -175,6 +181,8 @@ public:
+@@ -175,6 +182,9 @@ public:
      bool quitAppAfter;
      bool absoluteMouseMode;
      bool absoluteTouchMode;
 +    bool nativeTouch;
 +    int streamScalePercent;
++    int apolloHostRateMilli;
      bool framePacing;
      bool connectionWarnings;
      bool configurationWarnings;
-@@ -193,6 +201,10 @@ public:
+@@ -193,6 +203,10 @@ public:
      VideoCodecConfig videoCodecConfig;
      bool enableHdr;
      bool enableYUV444;
@@ -1916,12 +1974,13 @@ index ad611f6..27bbebf 100644
      VideoDecoderSelection videoDecoderSelection;
      WindowMode windowMode;
      WindowMode recommendedFullScreenMode;
-@@ -215,10 +227,16 @@ signals:
+@@ -215,10 +229,17 @@ signals:
      void quitAppAfterChanged();
      void absoluteMouseModeChanged();
      void absoluteTouchModeChanged();
 +    void nativeTouchChanged();
 +    void streamScalePercentChanged();
++    void apolloHostRateMilliChanged();
      void audioConfigChanged();
      void videoCodecConfigChanged();
      void enableHdrChanged();
@@ -2473,7 +2532,7 @@ index 29e218d..7cb0cd7 100644
          Q_UNREACHABLE();
      }
 diff --git a/app/streaming/session.cpp b/app/streaming/session.cpp
-index 40c1e59..4565967 100644
+index 40c1e59..4f8a10b 100644
 --- a/app/streaming/session.cpp
 +++ b/app/streaming/session.cpp
 @@ -1,4 +1,5 @@
@@ -2550,7 +2609,7 @@ index 40c1e59..4565967 100644
  
      int x, y, width, height;
      getWindowDimensions(x, y, width, height);
-@@ -1613,7 +1668,10 @@ bool Session::startConnectionAsync()
+@@ -1613,7 +1668,11 @@ bool Session::startConnectionAsync()
          NvHTTP http(m_Computer);
          http.startApp(m_Computer->currentGameId != 0 ? "resume" : "launch",
                        m_Computer->isNvidiaServerSoftware,
@@ -2558,11 +2617,12 @@ index 40c1e59..4565967 100644
 +                      m_App.id,
 +                      m_Preferences->apolloAppUuid ? m_App.uuid : QString(),
 +                      m_Preferences->apolloVirtualDisplay,
++                      m_Preferences->apolloHostRateMilli,
 +                      &m_StreamConfig,
                        enableGameOptimizations,
                        m_Preferences->playAudioOnHost,
                        m_InputHandler->getAttachedGamepadMask(),
-@@ -1960,10 +2018,15 @@ void Session::exec()
+@@ -1960,10 +2019,15 @@ void Session::exec()
      // Switch to async logging mode when we enter the SDL loop
      StreamUtils::enterAsyncLoggingMode();
  
@@ -2578,7 +2638,7 @@ index 40c1e59..4565967 100644
  #if SDL_VERSION_ATLEAST(2, 0, 18) && !defined(STEAM_LINK)
          // SDL 2.0.18 has a proper wait event implementation that uses platform
          // support to block on events rather than polling on Windows, macOS, X11,
-@@ -2049,12 +2112,18 @@ void Session::exec()
+@@ -2049,12 +2113,18 @@ void Session::exec()
                      m_AudioMuted = true;
                  }
                  m_InputHandler->notifyFocusLost();
@@ -2597,7 +2657,7 @@ index 40c1e59..4565967 100644
                  break;
              case SDL_WINDOWEVENT_LEAVE:
                  m_InputHandler->notifyMouseLeave();
-@@ -2308,6 +2377,7 @@ void Session::exec()
+@@ -2308,6 +2378,7 @@ void Session::exec()
      }
  
  DispatchDeferredCleanup:
@@ -2640,13 +2700,13 @@ index 53ac9e0..d9bce3e 100644
      int m_FlushingWindowEventsRef;
      QStringList m_LaunchWarnings;
 diff --git a/app/version.txt b/app/version.txt
-index 4ac4fde..c52db98 100644
+index 4ac4fde..167b000 100644
 --- a/app/version.txt
 +++ b/app/version.txt
 @@ -1 +1 @@
 -6.2.0
 \ No newline at end of file
-+0.5.3
++0.5.4
 \ No newline at end of file
 diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
 index f0c7dd3..eadd947 100644
