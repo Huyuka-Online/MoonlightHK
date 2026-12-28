@@ -1,0 +1,52 @@
+name: MoonlightHK - macOS universal engineering packages
+on:
+  workflow_dispatch:
+  push:
+    branches: [macos-integration]
+    paths:
+      - 'platforms/macos/**'
+      - 'platforms/prepare.py'
+      - 'Build1.patch'
+      - '.github/workflows/macos-engineering.yml'
+permissions:
+  contents: read
+concurrency:
+  group: moonlighthk-macos-engineering-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  universal:
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Select Xcode 26 SDK on macOS 15
+        run: |
+          test -d /Applications/Xcode_26.3.app
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+      - name: Prepare isolated macOS source
+        run: python3 platforms/prepare.py macos --output "$RUNNER_TEMP/hk-macos"
+      - name: Validate audit parser and script syntax
+        run: |
+          python3 platforms/macos/verify-app.py --self-test
+          python3 -m py_compile platforms/macos/fetch-deps.py platforms/macos/verify-app.py
+          bash -n platforms/macos/build-local.sh
+          bash -n platforms/macos/package-engineering.sh
+      - name: Install upstream Qt 6.11.2
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06
+        with:
+          version: '6.11.2'
+          cache: true
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
+      - name: Build and validate universal application, DMG and ZIP
+        run: bash platforms/macos/package-engineering.sh "$RUNNER_TEMP/hk-macos" "$RUNNER_TEMP/hk-macos-artifact"
+      - name: Upload engineering artifacts (not a GitHub Release)
+        uses: actions/upload-artifact@b7c566a772e6b6b58ed0dc250532a479d7789f
+        with:
+          name: MoonlightHK-macOS-Universal-Engineering
+          path: ${{ runner.temp }}/hk-macos-artifact/
+          if-no-files-found: error
+          compression-level: 0

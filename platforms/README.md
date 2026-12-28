@@ -1,4 +1,6 @@
-# Build 4 platform preparation (not supported releases)
+# Platform preparation and macOS engineering candidate
+
+The separate `macos-integration` branch prepares Test 5 (0.5.8) for Intel and Apple Silicon. See [macOS engineering build](macos/ENGINEERING.md) for the Universal DMG/ZIP workflow, source provenance and prerequisites. This is an engineering candidate, not a public macOS release. Windows and Android releases are unchanged.
 
 Windows x64 is the only distributed binary for 0.5.1 and 0.5.2. These experiments use fresh,
 separate source trees and do not alter the Windows patch beyond its version.
@@ -26,14 +28,7 @@ authoritative desktop patch and the platform-only identity overlay.
 
 ## macOS
 
-Install Apple Xcode command-line build tools and Qt **6.11.2** (desktop
-macOS; universal) as in the pinned upstream macOS workflow. From the project
-root run `bash platforms/macos/build-local.sh ../MoonlightHK-mac`.
-The script checks both x86_64 and arm64 slices; unsigned local candidate
-only. Intel and Apple Silicon smoke tests, deployment framework licensing, and
-signing/notarization are required before distributing a DMG. No signing key
-is used or committed. Verify the actual minimum deployment target of Qt and
-the bundled libraries, rather than assuming upstream Info.plist alone is enough.
+Install Xcode 26 and Qt **6.11.2** (desktop macOS; Universal). From the project root run `bash platforms/macos/package-engineering.sh ../MoonlightHK-mac ../MoonlightHK-mac-artifacts`. The separate GitHub Actions workflow builds DMG/ZIP and matching application source, checks both architectures for bundled runtime Mach-O files, minimum deployment versions, linkage paths, ad hoc signatures, mounted/extracted packages and SHA-256. No Apple Developer ID or notarization credentials are configured. Device verification and full dependency redistribution audit remain before public release.
 
 ## SteamOS/Linux
 
