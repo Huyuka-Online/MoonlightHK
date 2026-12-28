@@ -66,7 +66,10 @@ with tarfile.open(root/"windows"/f"{pref}-Source.tar.gz") as t:
     assert f"constexpr int TestBuild = {n};" in read("upstream/app/backend/autoupdatechecker.cpp")
 with tarfile.open(root/"android"/"MoonlightHK-Android-source.tar.gz") as t:
     assert f"static final int TEST_BUILD = {n};" in t.extractfile("hk-android/app/src/main/java/com/limelight/HkUpdateChecker.java").read().decode()
-    assert t.extractfile("hk-android/hk-core/src/lib.rs").read().decode() == rust_source
+    # Git on Windows checks out text with CRLF; Android/Linux uses LF.
+    # Normalize ONLY CRLF, preserving every other character and line boundary.
+    android_rust = t.extractfile("hk-android/hk-core/src/lib.rs").read().decode()
+    assert android_rust.replace("\r\n", "\n") == rust_source.replace("\r\n", "\n"), "Cross-platform Rust source differs beyond CRLF/LF"
     assert "nativeParse" in t.extractfile("hk-android/app/src/main/java/com/limelight/HkUpdatePolicy.java").read().decode()
     assert f"versionName \"{v}\"" in t.extractfile("hk-android/app/build.gradle").read().decode()
     assert "MoonlightHK commit: " + __import__("os").environ["GITHUB_SHA"] in t.extractfile("build-provenance/REVISIONS.txt").read().decode()
