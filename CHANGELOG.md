@@ -1,23 +1,30 @@
 # Changelog
 
-## 0.6.0 — regular release candidate (not published)
+## Test 7 / 0.6.1 — Rust migration phase 1 (candidate)
+
+- Shared [Rust update core](hk-core/README.md) replaces duplicated Qt/C++ and Android/Java version parsing, channel eligibility, candidate preference and participation normalization through a narrow C ABI and Android JNI bridge. The original UI, HTTP/installer/signing workflow, settings/pairing, decoder, input and streaming transport remain unchanged.
+- Dependency-free no-std Rust core, pinned toolchain 1.85.1, Rust source/notice packaging and fail-closed native build. CI runs pure Rust tests and existing C++/Java tests against the Rust library; signed APK must contain the bridge for all four supported ABIs. Device tests and native macOS compilation remain pending.
+- Next milestones: settings and configuration types/validation, input and capability policy, protocol/transport migration after parity and performance checks. Material 3/Fluent/Glass/Classic, controller-first navigation and dual-screen/multi-display remain planned. The current stable 0.6.0 is unchanged.
+
+## [0.6.0 — regular stable (published 2026-12-28)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0)
 
 - Android: correct Software Update branding and Korean labels; existing upstream credits remain in NOTICE. Replace compact settings popup with a real sliding navigation drawer; wide layout shows only the permanent category rail.
 - Qt: hide the main browse hamburger while settings are active and hide redundant settings category popup on wide windows. Keep compact navigation accessible. Widen display-mode and system-shortcut combos, restore stored values independently of a hidden category, and remeasure when shown.
 - Implement slot/hotfix version ordering across Qt/Android; source preparation, installer version metadata, on-device Android versionCode and release gate now use the same order. Example 0.6.3, 0.6.31, 0.6.4. The 0.6.0 candidate uses Android versionCode 600000. Preserve same package ID and signing certificate.
-- The integration branch's zero-test candidate generates matching Windows x64 and signed Android CI artifacts only. Stable 0.5.6 and Test 6 (0.5.9) remain public and unchanged; no new regular release without maintainer approval. Physical UI and upgrade regression checks still required. Native macOS compilation remains on hold.
+- The Windows x64 and signed Android candidate packages passed CI and the Linux native compiler check passed. The maintainer approved regular promotion after the final test slot (0.5.9). The [main-branch release job](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52292937673) passed source, certificate and local/remote integrity checks and published v0.6.0 as Latest. Maintainer UI acceptance recorded; upgrade and wider runtime regression checks remain pending; native macOS compilation remains on hold.
 
-## Test 6 (0.5.9) — shared navigation and settings (candidate)
+## [Test 6 (0.5.9) — adaptive shared navigation](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-6)
 
-- Android: compact hamburger browse menu, fixed top bar with Add PC/profile shortcuts, no local client-exit button. Host session termination remains an explicit, confirmed action from the selected host's app page. Portrait has a category menu and wide screens also have a category rail; system bars and cutouts are accounted for.
-- Desktop Qt (Windows, Linux/SteamOS, macOS source): matching hamburger menu and eight settings sections, responsive category rail, theme-aware headings and keyboard/controller focus. Local exit toolbar action removed; normal OS close and existing exit shortcuts remain.
-- All existing preference keys/defaults, host actions, signed Android identity, decoder and touch paths retained. Update-channel settings have a dedicated section. Korean category and menu labels added. Existing upstream advanced options still require further translation polish.
-- macOS native build automatic scheduling disabled; shared source/version sync only. Test 6 requires Windows and Android release CI and device regression checks; no stable promotion.
+- [x] Android: compact hamburger browse menu with dedicated Add PC and profile icons; profile control no longer floats above the navigation bar. Remove local client-exit button; retain confirmed host-session termination. Portrait category menu, wide-window category rail and system-bar/cutout handling.
+- [x] Qt: matching browse menu, responsive settings navigation and the same eight sections across Windows, Linux/SteamOS and macOS sources. Preserve normal desktop window close and existing shortcuts.
+- [x] All 121 Android preference keys, attributes and defaults retained; decoder, native touch, existing profiles and update channel settings preserved. Korean category/menu labels and selected missing video labels added.
+- [x] Windows x64 setup/portable and signed Android APK published after both distribution builds, signature and remote integrity checks. macOS source synchronized and source-preparation CI passed; native builds intentionally manual-only.
+- [ ] Device acceptance: Thor portrait/landscape, category switching, controller focus, saved pairing/settings, Qualcomm/native touch and host-session termination; Qt runtime checks on Windows/Steam Deck. [Linux x64 native compilation passed](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52281809259) (not a distribution package). Full Material 3/Fluent/Glass themes, Rust conversion, x86/Linux packaging and multi-display development remain future milestones.
 
 ## 0.5.8 — [Test 5 (published 2026-12-28)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
 
 - Restore Android application and launcher labels. Final APK metadata, signing certificate, package ID and release file hashes verified. Windows x64 packages passed; current signing policy unchanged.
-- [Separate macOS universal engineering branch](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) prepares native build, DMG and ZIP validation, dependency provenance and ad hoc signatures. Source preparation passed; native runner is queued, no macOS public release.
+- [Separate macOS universal engineering branch](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) prepares native build, DMG and ZIP validation, dependency provenance and ad hoc signatures. Source preparation passed; both native runner jobs were cancelled before compilation. Native builds and public distribution are on hold.
 
 
 ## 0.5.7 — [Test 4 (prerelease, published 2026-12-28)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4)

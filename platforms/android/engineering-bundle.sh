@@ -67,7 +67,11 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
     assert "AndroidManifest.xml" in apk.namelist()
     assert "classes.dex" in apk.namelist()
     abis = {n.split("/")[1] for n in apk.namelist() if n.startswith("lib/") and n.endswith(".so")}
-    assert {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"} <= abis, abis
+    expected_abis = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
+    assert expected_abis <= abis, abis
+    for abi in expected_abis:
+        assert f"lib/{abi}/libhkupdate.so" in apk.namelist(), f"Missing Rust update bridge for {abi}"
+    assert "assets/hk-rust-notices/LICENSE-MIT" in apk.namelist()
     print("APK verified ABIs:", ", ".join(sorted(abis)))
 PY
     aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"

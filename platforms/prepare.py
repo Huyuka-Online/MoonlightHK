@@ -177,6 +177,9 @@ def main():
             prepare_macos(target)
         else:
             prepare_linux(target)
+    run(sys.executable, str(ROOT / "hk-core/copy_source.py"), str(target / "hk-core"))
+    if args.platform == "android":
+        shutil.copytree(target / "hk-core/licenses", target / "app/src/main/assets/hk-rust-notices")
     run("git", "diff", "--check", cwd=target)
     print(f"Prepared {args.platform}: {target}; NOT a verified build or release")
 

@@ -15,6 +15,7 @@ on:
   push:
     branches-ignore: [main, artemis-android-integration, macos-integration]
     paths:
+      - 'hk-core/**'
       - 'platforms/android/**'
       - 'platforms/prepare.py'
       - '.github/workflows/android-engineering.yml'
@@ -44,9 +45,18 @@ jobs:
           javac -d "$RUNNER_TEMP/hk-launch-test" \
             "$app/nvstream/http/HkLaunchPolicy.java" platforms/android/HkLaunchPolicyTest.java
           java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.nvstream.http.HkLaunchPolicyTest
+          # Test actual JNI -> Rust native calls on the host before cross-compiling.
+          rustup toolchain install 1.85.1 --profile minimal
+          cargo +1.85.1 test --manifest-path hk-core/Cargo.toml --locked
+          python3 hk-core/build.py linux x86_64
+          mkdir -p "$RUNNER_TEMP/hk-jni-test"
+          cc -std=c11 -Wall -Wextra -Werror -fPIC -shared -Wl,--no-undefined \
+            -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" -I hk-core/include \
+            "$RUNNER_TEMP/hk-android/app/src/main/jni/hk-update/hk_update_jni.c" \
+            hk-core/target/desktop/libhk_update_core.a -o "$RUNNER_TEMP/hk-jni-test/libhkupdate.so"
           javac -d "$RUNNER_TEMP/hk-launch-test" \
             "$app/HkUpdatePolicy.java" platforms/android/HkUpdatePolicyTest.java
-          java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.HkUpdatePolicyTest
+          java -Djava.library.path="$RUNNER_TEMP/hk-jni-test" -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.HkUpdatePolicyTest
           python3 release/version_policy.py --self-test
           python3 platforms/android/check-noir-test3.py "$RUNNER_TEMP/hk-android"
           python3 platforms/android/verify-certificate.py --self-test

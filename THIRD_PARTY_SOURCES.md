@@ -117,3 +117,8 @@ Test 3 rebuilds with the SHA-256-pinned Moonlight mobile-deps v4 archive, not
 Noir prebuilt libraries. No MiDaS model or 3D runtime is included.
 See [Android engineering bundle](platforms/android/ENGINEERING-ARTIFACT.md)
 for exact sources, coordinates, notices and remaining redistribution review.
+
+## Rust toolchain runtime core (Test 7)
+
+- Pinned Rust source/toolchain: https://github.com/rust-lang/rust/tree/1.85.1 ; associated library dependencies/submodules pinned by that release. Upstream Apache-2.0/MIT and copyright notices: `hk-core/licenses/`.
+- Project-specific Rust library: `hk-core/` (GPL-3.0-only, dependency-free Cargo manifest, `ffi` feature no-std). The two prepared frontend source trees copy the same allowlisted source bytes; distribution source archives include it. No prebuilt project Rust binaries are trusted.

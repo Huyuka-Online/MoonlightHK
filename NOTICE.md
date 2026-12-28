@@ -82,3 +82,7 @@ MoonlightHK radial HK artwork adapts the Moonlight visual motif with project-spe
 
 
 0.6.0 candidate: UI navigation and version/update ordering revisions. Artemis Android/Noir copyright and license remain preserved. The original Vietnamese update label credited ZeronX for localization; retain that attribution here when changing the label to the MoonlightHK release page. No original streaming core replacement.
+
+## Shared Rust update core (Test 7)
+
+Original MoonlightHK `hk-core` source is GPL-3.0-only. The pinned Rust 1.85.1 compiler/runtime core and compiler-builtins have upstream license and copyright notices in `hk-core/licenses/` from https://github.com/rust-lang/rust/tree/1.85.1. Production library uses no Rust std or third-party Cargo crates. Windows and Android distribution bundles retain these notices and corresponding project source.

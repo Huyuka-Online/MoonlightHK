@@ -8,6 +8,7 @@ on:
   push:
     branches: [artemis-android-integration]
     paths:
+      - 'hk-core/**'
       - 'Build1.patch'
       - 'platforms/prepare.py'
       - '.github/workflows/linux-engineering.yml'
@@ -28,7 +29,10 @@ jobs:
       - name: Test portable update policy
         run: |
           python3 release/version_policy.py --self-test
-          g++ -std=c++11 -Wall -Wextra -Werror -I upstream/app/backend release/HkUpdatePolicyTest.cpp -o "$RUNNER_TEMP/hk-update-test"
+          rustup toolchain install 1.85.1 --profile minimal
+          cargo +1.85.1 test --manifest-path hk-core/Cargo.toml --locked
+          python3 upstream/hk-core/build.py linux x86_64
+          g++ -std=c++11 -Wall -Wextra -Werror -I upstream/app/backend -I upstream/hk-core/include release/HkUpdatePolicyTest.cpp upstream/hk-core/target/desktop/libhk_update_core.a -o "$RUNNER_TEMP/hk-update-test"
           "$RUNNER_TEMP/hk-update-test"
 
       - name: Setup environment

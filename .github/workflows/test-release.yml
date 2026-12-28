@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, artemis-android-integration]
     paths:
+      - 'hk-core/**'
       - 'Build1.patch'
       - 'Build-Source-Archive.py'
       - 'Build-Windows-x64.ps1'

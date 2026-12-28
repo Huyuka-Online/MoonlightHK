@@ -135,6 +135,21 @@ Release evidence: [Test 4 prerelease](https://github.com/Huyuka-Online/Moonlight
 - Begin the committed Rust migration after the meaningful feature baseline and regression gates, preserving the current working releases. Plan unified Material 3 / Fluent / Glass / Classic and full gamepad navigation across compatible frontends.
 - Future separate host project SunshineHK: Thor local dual-screen companion panel, then true multi-monitor/multi-stream with host support. Group host-only features and mark ordinary Sunshine compatibility limitations.
 
-## Test 6 UI integration
+## Test 6 shared UI
 
-Shared information architecture, not a shared widget toolkit: Video & display, Audio, Input & touch, Controller, Interface, Host & network, Performance & advanced, Updates & about. Native Android and Qt preserve capability gating and existing preference/storage keys. Full theme redesign and controller-only navigation validation remain separate work.
+Android and Qt use the same information architecture, not the same native widgets. Video & display, Audio, Input & touch, Controller, Interface, Host & network, Performance & advanced, Updates & about. Preserve existing preference defaults and capability checks; no decoder changes. Windows x64 and signed Android prerelease verified; Linux x64 native compilation passed (not a distribution package); physical-device UI/controller regression validation and complete theme system remain pending.
+
+## 0.6.0 Test 6 UI corrections
+
+- Android: localized MoonlightHK Software Update, left sliding category drawer on narrow layouts, permanent rail without duplicate hamburger on wide layouts; existing Artemis credits and preference keys preserved.
+- Qt: hide redundant browse and category menus in settings as appropriate; widen both display-mode and system shortcut combos; initialize stored selection independently of category visibility.
+- Windows x64 and signed Android release CI and Linux native compilation passed; v0.6.0 is published. Actual UI/controller and device upgrade checks remain pending; macOS source only.
+
+The maintainer reported completion and acceptance of the 0.6.0 UI test on 2026-12-28. This is UI acceptance only; separate controller, pairing/settings migration, streaming/decoder and host interoperability tests remain open.
+
+## Test 7 / 0.6.1 — Rust migration phase 1 (candidate)
+
+- Shared [Rust update core](../hk-core/README.md) replaces duplicated Qt/C++ and Android/Java version parsing, channel eligibility, candidate preference and participation normalization through a narrow C ABI and Android JNI bridge. The original UI, HTTP/installer/signing workflow, settings/pairing, decoder, input and streaming transport remain unchanged.
+- Dependency-free no-std Rust core, pinned toolchain 1.85.1, Rust source/notice packaging and fail-closed native build. CI runs pure Rust tests and existing C++/Java tests against the Rust library; signed APK must contain the bridge for all four supported ABIs. Device tests and native macOS compilation remain pending.
+- Next milestones: settings and configuration types/validation, input and capability policy, protocol/transport migration after parity and performance checks. Material 3/Fluent/Glass/Classic, controller-first navigation and dual-screen/multi-display remain planned. The current stable 0.6.0 is unchanged.
+

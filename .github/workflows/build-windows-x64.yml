@@ -15,6 +15,7 @@ on:
   push:
     branches-ignore: [main, artemis-android-integration, macos-integration]
     paths:
+      - 'hk-core/**'
       - 'Build1.patch'
       - 'Prepare-Source.ps1'
       - 'Build-Windows-x64.ps1'
@@ -43,8 +44,14 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - name: Test project version ordering
-        run: python release/version_policy.py --self-test
+      - name: Test project version ordering and Rust core
+        shell: pwsh
+        run: |
+          python release/version_policy.py --self-test
+          rustup toolchain install 1.85.1 --profile minimal
+          if ($LASTEXITCODE -ne 0) { throw "Rust toolchain setup failed" }
+          cargo +1.85.1 test --manifest-path hk-core/Cargo.toml --locked
+          if ($LASTEXITCODE -ne 0) { throw "Rust core tests failed" }
       - name: Fetch pinned upstream source and submodules
         shell: pwsh
         run: ./Prepare-Source.ps1

@@ -8,6 +8,7 @@ on:
         default: false
   push:
     paths:
+      - 'hk-core/**'
       - 'platforms/**'
       - 'Build1.patch'
       - '.github/workflows/platform-readiness.yml'
