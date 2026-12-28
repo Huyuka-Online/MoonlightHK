@@ -98,3 +98,9 @@ The numbered Windows x64 and signed Android releases have passed the release CI;
 - macOS native build automatic scheduling disabled; shared source/version sync only. Test 6 requires Windows and Android release CI and device regression checks; no stable promotion.
 
 Device acceptance: check portrait and landscape, 8 settings sections and switching after rotation; A/B/D-pad navigation, no clipped profile button, update channel persistence, native touch/Qualcomm streaming, and host session quit confirmation. Windows and Steam Deck: narrow/wide layout, keyboard/controller focus and no changes to saved pairing/settings. Theme selection and Rust conversion remain subsequent milestones.
+
+## Versioning policy (after Test 6)
+
+For new releases, use 0.X.0 for regular stable, 0.X.1–0.X.9 for numbered tests, and 0.X.10 or higher for stable hotfixes. See the [version and release policy](docs/RELEASE_VERSION_POLICY.md) for advancement, channel behavior, and hotfix backports. Existing tags remain unchanged.
+
+An urgent stable hotfix is isolated from unverified test features; hotfixes use stable approval and update channels. The next planned regular stable is 0.6.0 only after approval. Once a hotfix exceeds the same-minor test range, advance the next public test cycle rather than downgrade. Native macOS builds remain on hold; synchronize source/version only.
