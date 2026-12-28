@@ -30,4 +30,4 @@ Examples (oldest to newest): 0.6.0, 0.6.1, 0.6.2, 0.6.3, 0.6.31, 0.6.32, 0.6.310
 
 ## Transition from 0.5.x
 
-Published v0.5.6 and Test 6 (0.5.9, tag test-6) remain immutable. The maintainer granted promotion of 0.6.0 under the final-slot rule on 2026-12-28. The version ordering/encoding is implemented and CI-tested. Public v0.6.0 follows the matching Windows/Android release pipeline; physical-device update and UI validation remain pending. Future regular releases following slot 9 have standing approval under the same rule.
+Published v0.5.6 and Test 6 (0.5.9, tag test-6) remain immutable. The maintainer granted promotion of 0.6.0 under the final-slot rule on 2026-12-28. The version ordering/encoding is implemented and CI-tested. [Public v0.6.0](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0) was published after the matching [Windows/Android release pipeline](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52292937673) passed; physical-device update and UI validation remain pending. Future regular releases following slot 9 have standing approval under the same rule.

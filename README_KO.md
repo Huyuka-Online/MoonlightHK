@@ -1,11 +1,11 @@
-# MoonlightHK — [0.5.6 정식 릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6)
+# MoonlightHK — [0.6.0 정식 릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0)
 
-## 0.6.0 — 정식 승격 승인 (배포 CI 진행)
+## 0.6.0 — 정식 공개 완료
 
 - [x] Android: 소프트웨어 업데이트 한국어·MoonlightHK 안내, 출처 유지, 세로/좁은 화면에서 왼쪽 슬라이드 서랍, 넓은 화면에서 중복 햄버거 숨김.
 - [x] Windows x64/Qt: 설정 중 메인 햄버거 숨김, 넓은 설정에서 중복 카테고리 메뉴 숨김, 디스플레이 모드 및 시스템 단축키 캡처 콤보 폭·저장값 초기화 수정.
 - [x] 버전 비교 및 Android versionCode 새 규칙 구현·자동 테스트 통과: 0.6.31 다음은 0.6.4. Android 0.6.0 versionCode 600000, 기존 배포 인증서 및 패키지 ID 검증 완료.
-- [x] [Windows x64 설치형/포터블 및 서명 Android 후보 빌드](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52291120653) 성공. Linux 네이티브 컴파일도 통과했습니다. 슬롯 9 도달에 따라 정식 승격을 승인받았으며, main의 최종 배포 검증 후 공개합니다.
+- [x] [Windows x64 설치형/포터블·서명 Android 정식 배포 CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52292937673)와 Linux 네이티브 컴파일 성공. APK 인증서, 소스 및 로컬/원격 무결성 검증 통과 후 [0.6.0 정식 릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0) 공개 완료.
 - [ ] 실제 기기에서 세로/가로 UI, 한국어 표시, 선택값 보존, 게임패드 포커스, 기존 설치본 업데이트를 확인합니다. 실기 검증 미완료 상태를 공개 기록합니다. macOS는 소스 동기화만 유지.
 
 ## 배포 버전 규칙 (Test 6 이후)
