@@ -1,6 +1,6 @@
 # Platform preparation and macOS engineering candidate
 
-The separate `macos-integration` branch prepares Test 5 (0.5.8) for Intel and Apple Silicon. See [macOS engineering build](macos/ENGINEERING.md) for the Universal DMG/ZIP workflow, source provenance and prerequisites. This is an engineering candidate, not a public macOS release. Windows and Android releases are unchanged.
+The separate `macos-integration` branch prepares Test 5 (0.5.8) for Intel and Apple Silicon. See [macOS engineering build](macos/ENGINEERING.md) for the separate Apple Silicon and Intel DMG/ZIP workflows, source provenance and prerequisites. This is an engineering candidate, not a public macOS release. Windows and Android releases are unchanged.
 
 Windows x64 is the only distributed binary for 0.5.1 and 0.5.2. These experiments use fresh,
 separate source trees and do not alter the Windows patch beyond its version.
@@ -9,7 +9,7 @@ a separate native app, not a conversion of Qt.
 
 | Platform | Preparation | Remaining |
 | --- | --- | --- |
-| macOS Intel + Apple Silicon | Pinned Qt source, independent bundle ID / executable; local Universal compile/deploy script uses upstream Qt 6.11.2 and v19 mac dependencies | Actual Universal compile, native dependency notices, signing/notarization, device tests, DMG |
+| macOS Intel + Apple Silicon | Pinned Qt source, independent bundle ID / executable; native ARM64 and Intel compile/deploy jobs uses upstream Qt 6.11.2 and v19 mac dependencies | Actual native compilation on both runner pools, native dependency notices, signing/notarization, device tests, DMG |
 | SteamOS/Linux x86_64 | Independent executable, desktop identity, metadata, AppImage local wrapper around the pinned upstream recipe | Dependency toolchain, actual AppImage compile, VA-API, Gaming Mode, Wayland/XWayland and package review |
 | Windows x86 | Read-only toolchain/PE-library architecture probe | Custom x86 Qt and complete native dependency build (upstream Qt 6.12/prebuilts do not provide x86), renderer/decoder port, tests |
 | Android | Pinned native source, independent app ID/labels/version, experimental Apollo virtual display and non-root debug build path | Engineering CI build, APK signing/release, native touch behavior, host compatibility, dependency/license review and devices |
@@ -28,7 +28,7 @@ authoritative desktop patch and the platform-only identity overlay.
 
 ## macOS
 
-Install Xcode 26 and Qt **6.11.2** (desktop macOS; Universal). From the project root run `bash platforms/macos/package-engineering.sh ../MoonlightHK-mac ../MoonlightHK-mac-artifacts`. The separate GitHub Actions workflow builds DMG/ZIP and matching application source, checks both architectures for bundled runtime Mach-O files, minimum deployment versions, linkage paths, ad hoc signatures, mounted/extracted packages and SHA-256. No Apple Developer ID or notarization credentials are configured. Device verification and full dependency redistribution audit remain before public release.
+Install Xcode 26 and Qt **6.11.2** (desktop macOS; Universal). From the project root run `bash platforms/macos/package-engineering.sh ../MoonlightHK-mac ../MoonlightHK-mac-artifacts`. The matrix submits independent native ARM64 and Intel x64 jobs to different runner labels, with fail-fast disabled. Each creates its own DMG/ZIP and matching application source, checks the single-architecture main executable and selected runtime Mach-O slices, minimum deployment versions, linkage paths, ad hoc signatures, mounted/extracted packages and SHA-256. A cancelled job before runner execution does not establish a compilation error. No Apple Developer ID or notarization credentials are configured. Device verification and full dependency redistribution audit remain before public release.
 
 ## SteamOS/Linux
 

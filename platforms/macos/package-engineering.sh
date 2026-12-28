@@ -5,12 +5,21 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 source_dir="$(cd "${1:?prepared source directory}" && pwd)"
 out="${2:?artifact directory}"
 [[ "$(uname -s)" == Darwin ]]
+arch="${3:-$(uname -m)}"
+case "$arch" in
+    arm64) package_arch=arm64 ;;
+    x86_64) package_arch=x64 ;;
+    *) echo "Unsupported Mac architecture: $arch"; exit 1 ;;
+esac
+[[ "$(uname -m)" == "$arch" ]] || { echo "Expected native $arch runner"; exit 1; }
+# Capture the exact architecture-aware source before archiving it.
+python3 "$root/platforms/macos/prepare-native.py" "$source_dir"
 [[ ! -e "$out" ]] || { echo "Artifact directory already exists"; exit 1; }
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 version="$(tr -d '\r\n' < "$source_dir/app/version.txt")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-prefix="MoonlightHK-$version-macOS-Universal"
+prefix="MoonlightHK-$version-macOS-$package_arch"
 tmp="$(mktemp -d)"
 mounted=0
 cleanup() {
@@ -27,6 +36,7 @@ mkdir -p "$tmp/build-provenance"
     echo "Qt: $(qmake -query QT_VERSION)"
     xcodebuild -version
     sw_vers
+    echo "Target architecture: $arch"
     uname -m
 } > "$tmp/build-provenance/REVISIONS.txt"
 git -C "$source_dir" diff --binary HEAD > "$tmp/build-provenance/prepared-source.diff"
@@ -35,9 +45,9 @@ cp "$root/Build1.patch" "$root/platforms/prepare.py" "$root/LICENSE" "$root/NOTI
 cp -R "$root/licenses" "$tmp/build-provenance/"
 tar --exclude='.git' -czf "$out/$prefix-Source.tar.gz" -C "$(dirname "$source_dir")" "$(basename "$source_dir")" -C "$tmp" build-provenance
 
-bash "$root/platforms/macos/build-local.sh" "$source_dir"
+bash "$root/platforms/macos/build-local.sh" "$source_dir" "$arch"
 app="$source_dir/hk-build/app/MoonlightHK.app"
-python3 "$root/platforms/macos/verify-app.py" "$app" "$version" | tee "$out/MACH-O-AUDIT.txt"
+python3 "$root/platforms/macos/verify-app.py" "$app" "$version" "$arch" | tee "$out/MACH-O-AUDIT.txt"
 cp "$source_dir/macos-dependencies.json" "$out/MACOS-DEPS.json"
 cp "$tmp/build-provenance/REVISIONS.txt" "$out/BUILD-PROVENANCE.txt"
 
@@ -57,7 +67,7 @@ cp "$root/platforms/macos/ENGINEERING.md" "$out/README.md"
 mkdir -p "$tmp/dmg" "$tmp/mounted" "$tmp/zip-check"
 ditto "$app" "$tmp/dmg/MoonlightHK.app"
 ln -s /Applications "$tmp/dmg/Applications"
-hdiutil create -volname "MoonlightHK $version" -srcfolder "$tmp/dmg" -format UDZO -fs HFS+ "$out/$prefix.dmg"
+hdiutil create -volname "MoonlightHK $version $package_arch" -srcfolder "$tmp/dmg" -format UDZO -fs HFS+ "$out/$prefix.dmg"
 hdiutil verify "$out/$prefix.dmg"
 hdiutil attach "$out/$prefix.dmg" -readonly -nobrowse -mountpoint "$tmp/mounted"
 mounted=1

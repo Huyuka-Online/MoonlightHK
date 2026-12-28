@@ -1,4 +1,4 @@
-name: MoonlightHK - macOS universal engineering packages
+name: MoonlightHK - macOS native ARM64 and Intel engineering packages
 on:
   workflow_dispatch:
   push:
@@ -14,17 +14,36 @@ concurrency:
   group: moonlighthk-macos-engineering-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  universal:
-    runs-on: macos-15
+  native:
+    name: macOS ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+            package: arm64
+          - arch: x86_64
+            runner: macos-15-intel
+            package: x64
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+      - name: Check native runner architecture
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: test "$(uname -m)" = "$TARGET_ARCH"
       - name: Select Xcode 26 SDK on macOS 15
         run: |
-          test -d /Applications/Xcode_26.3.app
-          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
+          xcode=/Applications/Xcode_26.3.app
+          if [[ ! -d "$xcode" ]]; then
+            xcode="$(python3 -c 'import glob,re; paths=glob.glob("/Applications/Xcode_26*.app"); print(max(paths,key=lambda p:tuple(int(n) for n in re.findall(r"[0-9]+",p))) if paths else "")')"
+          fi
+          test -n "$xcode" && test -d "$xcode"
+          sudo xcode-select -s "$xcode/Contents/Developer"
           xcodebuild -version
           xcrun --sdk macosx --show-sdk-version
       - name: Prepare isolated macOS source
@@ -32,7 +51,7 @@ jobs:
       - name: Validate audit parser and script syntax
         run: |
           python3 platforms/macos/verify-app.py --self-test
-          python3 -m py_compile platforms/macos/fetch-deps.py platforms/macos/verify-app.py
+          python3 -m py_compile platforms/macos/fetch-deps.py platforms/macos/verify-app.py platforms/macos/prepare-native.py
           bash -n platforms/macos/build-local.sh
           bash -n platforms/macos/package-engineering.sh
       - name: Install upstream Qt 6.11.2
@@ -41,12 +60,14 @@ jobs:
           version: '6.11.2'
           cache: true
           aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@073e34d7c2ab4ae6961ed7cca690b3abd5ba5a7e'
-      - name: Build and validate universal application, DMG and ZIP
-        run: bash platforms/macos/package-engineering.sh "$RUNNER_TEMP/hk-macos" "$RUNNER_TEMP/hk-macos-artifact"
+      - name: Build and validate native application, DMG and ZIP
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: bash platforms/macos/package-engineering.sh "$RUNNER_TEMP/hk-macos" "$RUNNER_TEMP/hk-macos-artifact" "$TARGET_ARCH"
       - name: Upload engineering artifacts (not a GitHub Release)
         uses: actions/upload-artifact@b7c566a772e6b6b58ed0dc250532a479d7789f
         with:
-          name: MoonlightHK-macOS-Universal-Engineering
+          name: MoonlightHK-macOS-${{ matrix.package }}-Engineering
           path: ${{ runner.temp }}/hk-macos-artifact/
           if-no-files-found: error
           compression-level: 0
