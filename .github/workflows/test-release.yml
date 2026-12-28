@@ -1,12 +1,17 @@
-name: MoonlightHK - numbered test releases
+name: MoonlightHK - verified stable and test releases
 on:
   workflow_dispatch:
   push:
-    branches: [artemis-android-integration]
+    branches: [main, artemis-android-integration]
     paths:
       - 'Build1.patch'
+      - 'Build-Source-Archive.py'
+      - 'Build-Windows-x64.ps1'
+      - 'Prepare-Source.ps1'
+      - 'installer/**'
       - 'platforms/android/**'
       - 'platforms/prepare.py'
+      - 'release/approved-version.txt'
       - 'release/test-build.txt'
       - 'release/publish-test.sh'
       - '.github/workflows/test-release.yml'
@@ -19,18 +24,23 @@ concurrency:
   cancel-in-progress: false
 jobs:
   windows:
-    if: github.ref == 'refs/heads/artemis-android-integration'
-    # Stable release job inside reusable workflow is gated to main and channel 0.
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/artemis-android-integration'
     permissions:
-      contents: write
+      contents: read
     uses: ./.github/workflows/build-windows-x64.yml
   android:
-    if: github.ref == 'refs/heads/artemis-android-integration'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/artemis-android-integration'
     permissions:
       contents: read
     uses: ./.github/workflows/android-engineering.yml
+    with:
+      distribution: true
+    secrets:
+      HK_ANDROID_KEYSTORE_B64: ${{ secrets.HK_ANDROID_KEYSTORE_B64 }}
+      HK_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.HK_ANDROID_KEYSTORE_PASSWORD }}
+
   release:
-    if: github.ref == 'refs/heads/artemis-android-integration'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/artemis-android-integration'
     needs: [windows, android]
     runs-on: ubuntu-latest
     permissions:
@@ -48,8 +58,9 @@ jobs:
         with:
           name: MoonlightHK-Android-Engineering
           path: candidate/android
-      - name: Verify and publish numbered prerelease (never latest)
+      - name: Verify and publish matching release assets
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          HK_ANDROID_CERT_SHA256: ${{ vars.HK_ANDROID_CERT_SHA256 }}
         run: bash release/publish-test.sh

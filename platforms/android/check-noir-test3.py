@@ -22,10 +22,17 @@ assert {"hk_browse_layout","checkbox_ultra_low_latency","mouse_mode_list",
         "checkbox_enable_fullexdisplay","checkbox_smart_clipboard_sync",
         "checkbox_enable_perf_overlay_lite","checkbox_enable_perf_logging"} <= keys
 assert "render_mode_list" not in keys
-assert "TEST_BUILD = 3" in (j/"HkUpdateChecker.java").read_text()
+from pathlib import Path
+import re
+root=Path(__file__).resolve().parents[2]
+number=int((root/"release/test-build.txt").read_text())
+version=re.search(r"^\+(\d+\.\d+\.\d+)$", (root/"Build1.patch").read_text().split("diff --git a/app/version.txt b/app/version.txt",1)[1].split("diff --git",1)[0],re.M).group(1)
+assert f"TEST_BUILD = {number};" in (j/"HkUpdateChecker.java").read_text()
 assert "tryNumber >= 6" in (j/"binding/video/MediaCodecHelper.java").read_text()
 assert "newExtendedLaunch" in (j/"nvstream/http/NvHTTP.java").read_text()
 assert "vendor.qti-ext-output-sw-fence-enable.value" in (j/"binding/video/MediaCodecHelper.java").read_text()
 assert "io.github.huyukaonline.moonlighthk" in (r/"app/build.gradle").read_text()
-assert 'versionName "0.5.5"' in (r/"app/build.gradle").read_text()
-print("Test 3 source, resource and policy invariants passed")
+assert f'versionName "{version}"' in (r/"app/build.gradle").read_text()
+a,b,c=map(int,version.split("."))
+assert f"versionCode = {a*1000000+b*1000+c}" in (r/"app/build.gradle").read_text()
+print("Noir source, version, resource and policy invariants passed")

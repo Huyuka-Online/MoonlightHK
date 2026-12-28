@@ -92,7 +92,7 @@ with tarfile.open(ARCHIVE, "w:gz", compresslevel=6) as out:
         ".github/workflows/platform-readiness.yml", "release/approved-version.txt",
         "release/test-build.txt", ".github/workflows/test-release.yml",
         "release/publish-test.sh", ".github/workflows/linux-engineering.yml",
-        "docs/FEATURE_PORTS.md",
+        "docs/FEATURE_PORTS.md", "docs/ANDROID_SIGNING.md", "release/Initialize-AndroidSigning.ps1",
     ):
         out.add(ROOT / name, arcname=PREFIX + name, recursive=False)
     out.add(ROOT / "licenses", arcname=PREFIX + "licenses")

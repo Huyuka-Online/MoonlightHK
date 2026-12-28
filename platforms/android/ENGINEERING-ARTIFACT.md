@@ -3,9 +3,11 @@ Android is based on original Artemis Android (Moonlight Noir), pinned to
 c5cf27f4dc822db0e863c4691e7a70c74bea977a; its Common C submodule is
 c999436858471dfefa7617af3b7dc03ec1644ce4 (recursive ENet included).
 Desktop remains Moonlight Qt 6.2.0. Earlier Android 12.2 patches remain historical.
-The upstream GPLv3 license and original notices are retained. APK ID
-io.github.huyukaonline.moonlighthk.debug; debug signing is ephemeral between CI runs.
-Back up settings; a reinstall may be required. No production signing claim.
+The upstream GPLv3 license and original notices are retained. Debug APK ID
+io.github.huyukaonline.moonlighthk.debug; debug signing is ephemeral.
+Signed distribution APK ID io.github.huyukaonline.moonlighthk.unofficial;
+shared project certificate is required by the distribution workflow.
+Back up earlier debug settings; migration is not guaranteed.
 
 Build using JDK 21, Android platform 36, NDK 30.0.16248370 and the pinned
 Gradle wrapper: in prepared hk-android, run ./gradlew :app:assembleNonRootDebug.
@@ -26,7 +28,7 @@ JCodec 0.2.5 and AndroidX direct/transitive Maven source coordinates are recorde
 with their original POMs and embedded notices; consult original releases and
 matching Maven sources. APK-METADATA, RUNTIME-DEPENDENCIES,
 Java-dependency-notices.zip and SHA256SUMS identify the exact engineering output.
-Full redistribution audit and production signing remain pending.
+Full redistribution audit remains pending; distribution signing requires the maintainer's fixed certificate.
 
 ## Device validation
 - AYN Thor: compare stock/Noir/HK with H.264/HEVC/AV1, Ultra Low Latency off/on,

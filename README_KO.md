@@ -1,13 +1,17 @@
-# MoonlightHK — 테스트 3 / 0.5.5 개발 후보
+# MoonlightHK — 0.5.6 정식 릴리즈 준비
 
 ## 테스트 3 (0.5.5) — Android 원본 기능 복원
 - [x] Android는 Artemis(Moonlight Noir) 원본 c5cf27f와 고정 Common C c9994368 기반으로 전환. 데스크톱은 Moonlight Qt 6.2.0 유지, Artemis Qt는 기능 참고.
 - [x] 원본 디코더·입력·빠른 메뉴·사용자 지정 해상도/비트레이트·HUD·프로필·보조 화면 제어 경로 보존.
 - [x] 상단 호스트 앱 종료/업데이트/도움말/설정, 자동·세로·가로 선택, 한국어/영어 공통 메뉴.
-- [ ] CI 빌드와 Thor/Sunshine/Apollo/Vibepollo 실기 검증. 디코더가 vendor 키를 실제 적용하는지는 실기에서 확인.
+- [x] Test 3 Windows x64·Android CI/릴리즈, Linux 네이티브 컴파일 성공.
+- [x] 2026-12-28 유지보수자 AYN Thor Qualcomm 옵션 정상 동작 확인. 기능 동작 기준의 테스트 통과이며 모든 기능/지연시간 검증은 아님.
+- [ ] Sunshine/Apollo/Vibepollo, 기타 코덱·장치 및 설정 이행 검증.
+- [ ] [Android 공통 서명 키 초기화](docs/ANDROID_SIGNING.md) 및 0.5.6 통합 릴리즈 CI.
+- [ ] 다음 테스트: 정식/정식 복귀형 테스트/테스트 계속 수신 채널 옵션, Moonlight 원형+민트 HK 공통 아이콘.
 - [ ] OTP 페어링은 보안 검토, AI 3D는 모델 출처 검증 후 재개. 최신 원본 Moonlight Android 수정 사항 선별 이식.
 - [ ] Rust 전환, 통합 테마 및 게임패드 UI, 듀얼스크린/멀티모니터와 가칭 SunshineHK는 이후 로드맵. 기본 호환성 기준은 Sunshine.
-- 테스트 2는 공개되었으나 Thor에서 퀄컴·Artemis 이식 부족이 확인되어 테스트 3에서 개선. 정식 버전은 그대로 유지.
+- 테스트 2는 공개되었으나 Thor에서 퀄컴·Artemis 이식 부족이 확인되어 테스트 3에서 개선. 0.5.6 정식 후보는 통합 CI와 서명 구성 후 공개.
 
 
 2026-12-28 / 정식 기준 0.5.2, 테스트 1 후보

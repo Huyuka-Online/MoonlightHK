@@ -2,13 +2,16 @@
 
 An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for desktop and Moonlight Android for native Android, with selected improvements from Artemis Qt and original Artemis Android. This is not a GitHub-linked fork or an official Moonlight/Artemis release.
 
-**Stable baseline:** 0.5.2 (Windows x64). **Development staging:** Test 3 / 0.5.5 candidate (numbered prerelease; compilation and runtime verification tracked separately).  
+**Stable baseline:** 0.5.2 (Windows x64). **Release staging:** 0.5.6 stable candidate from accepted Test 3 (0.5.5); publication requires successful combined CI and permanent Android signing.  
 
 ### Test 3 — Android feature restoration (0.5.5)
-- [ ] CI compilation and release verification; real-device testing is separate.
+- [x] Test 3 Windows x64/Android CI and numbered release passed; Linux native compilation passed.
 - [x] Pinned original Artemis Android/Noir base with its pinned Common C; retained original decoder and input options, quick menu, profiles, external-screen control, HUD/logging, custom video modes.
 - [x] Common Android toolbar (host Quit App, update, help, settings), auto/portrait/landscape layout and Korean/English labels; native menus and mobile grid retained.
-- [ ] Verify Thor Qualcomm latency, ordinary Sunshine/Apollo compatibility, migration, controller focus and other restored features on hardware.
+- [x] Maintainer reported Qualcomm features operate on AYN Thor (2026-12-28). This is functional acceptance, not measured latency or complete device certification.
+- [ ] Verify ordinary Sunshine/Apollo compatibility, migration, controller focus, other restored features and decoder metrics.
+- [ ] Configure the [shared Android distribution signing key](docs/ANDROID_SIGNING.md), complete 0.5.6 combined release CI.
+- [ ] Next test: stable / test-until-stable / continuous test update preferences; unified Moonlight + mint HK logo across platforms.
 - [ ] Restore OTP pairing only after security review; AI 3D remains excluded until model provenance is verified. Selectively port newer Moonlight Android fixes.
 - [ ] Rust conversion, common theme system (Material 3 / Fluent / Glass / Classic), full controller UI and multi-display SunshineHK integration remain subsequent milestones.
 - Test 2 (0.5.4) was published, but Thor testing found incomplete Qualcomm and Artemis feature integration. Test 3 is a corrective prerelease, not stable.

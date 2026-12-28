@@ -96,3 +96,13 @@ local companion panel first; independent multi-stream later requires a
 compatible host. SunshineHK (working title) is a separate future project;
 standard Sunshine is the compatibility baseline and host-exclusive functions
 will be grouped and explicitly marked as not guaranteed with other hosts.
+
+## 0.5.6 promotion and next development
+
+Test 3 Windows/Android release and Linux native compilation completed. Maintainer
+reported Qualcomm features working on AYN Thor on 2026-12-28; accepted for
+promotion, not complete device/codec verification. Prepare a fixed signing
+identity for stable and test Android builds. Next Test 4: user-selectable
+stable / return to stable / continuous test update preferences and common
+HK-on-Moonlight icon, followed by remaining meaningful desktop/Android ports.
+Then begin the committed Rust conversion while keeping the working release.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.6 — stable release candidate
+
+- Promote the Test 3 baseline after the maintainer reported working Qualcomm options on AYN Thor (2026-12-28); broader hardware checks remain pending.
+- Windows x64 and Android share one verified release gate. Android distribution APK uses a permanent project certificate and distinct release package ID; previous CI debug installations may require settings migration/re-pairing.
+- Stable channel 0, numeric version 0.5.6. Test tags remain immutable. Runtime channel selection and unified HK icon are next-test work.
+
 ## Test 3 — 0.5.5 candidate
 
 - Android rebased on pinned Artemis/Noir with original decoder, input, custom sizing, quick menu, HUD, profiles and external screen features.

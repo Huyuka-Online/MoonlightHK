@@ -138,8 +138,13 @@ def prepare_android(source, version):
     if version != "0.5.5":
         replace_once(gradle, 'versionName "0.5.5"', f'versionName "{version}"')
         replace_once(gradle, "versionCode = 5005", f"versionCode = {version_code}")
-    if int((ROOT / "release/test-build.txt").read_text()) != 3:
-        raise RuntimeError("Review version-specific Noir overlay before next numbered test")
+    number = int((ROOT / "release/test-build.txt").read_text())
+    if not 0 <= number <= 999999999:
+        raise RuntimeError("Invalid test channel")
+    checker = main / "java/com/limelight/HkUpdateChecker.java"
+    replace_once(checker, "static final int TEST_BUILD = 3;", f"static final int TEST_BUILD = {number};")
+    # Preserve the tested non-minified Java behavior for signed distributions.
+    replace_once(gradle, "minifyEnabled true", "minifyEnabled false")
     # Keep the original license and surviving dependency notices. The Gradle
     # task obtains only the SHA-256-pinned Moonlight mobile-deps v4 binaries.
 

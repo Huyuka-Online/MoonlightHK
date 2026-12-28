@@ -1,14 +1,28 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
 set -euo pipefail
-[[ "$GITHUB_REF" == refs/heads/artemis-android-integration ]]
+case "$GITHUB_REF" in
+  refs/heads/main) branch=main; prerelease=false ;;
+  refs/heads/artemis-android-integration) branch=artemis-android-integration; prerelease=true ;;
+  *) exit 1 ;;
+esac
 number=$(tr -d '[:space:]' < release/test-build.txt)
-[[ "$number" =~ ^[1-9][0-9]{0,8}$ ]]
-tag="test-$number"
+[[ "$number" =~ ^(0|[1-9][0-9]{0,8})$ ]]
 version=$(sed -n '/^diff --git a\/app\/version.txt b\/app\/version.txt$/,/^diff --git /s/^+\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' Build1.patch)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+if [[ "$prerelease" == true ]]; then
+    [[ "$number" != 0 ]]
+    tag="test-$number"
+    title="MoonlightHK Test $number"
+else
+    [[ "$number" == 0 ]]
+    [[ "$(tr -d '[:space:]' < release/approved-version.txt)" == "$version" ]] ||
+        { echo "Stable $version not approved; no release published"; exit 0; }
+    tag="v$version"
+    title="MoonlightHK $version"
+fi
 head_is_current() {
-  [[ "$(gh api "repos/$GH_REPO/git/ref/heads/artemis-android-integration" --jq .object.sha)" == "$GITHUB_SHA" ]]
+  [[ "$(gh api "repos/$GH_REPO/git/ref/heads/$branch" --jq .object.sha)" == "$GITHUB_SHA" ]]
 }
 head_is_current || { echo "Branch advanced; skip stale test release"; exit 0; }
 if gh release view "$tag" >/dev/null 2>&1 ||
@@ -22,11 +36,15 @@ fi
 test -s "candidate/windows/MoonlightHK-$version-Windows-x64-Setup.exe"
 test -s "candidate/windows/MoonlightHK-$version-Windows-x64-Portable.zip"
 test -s "candidate/windows/MoonlightHK-$version-Source.tar.gz"
-test -s candidate/android/MoonlightHK-Android-Engineering-debug.apk
+test -s candidate/android/MoonlightHK-Android.apk
 test -s candidate/android/MoonlightHK-Android-source.tar.gz
 test -s candidate/android/MoonlightHK-Android-dependency-sources.tar.gz
 test -s candidate/android/Java-dependency-notices.zip
 grep -F "versionName='$version'" candidate/android/APK-METADATA.txt
+grep -F "package: name='io.github.huyukaonline.moonlighthk.unofficial'" candidate/android/APK-METADATA.txt
+expected_cert="${HK_ANDROID_CERT_SHA256,,}"
+[[ "$expected_cert" =~ ^[a-f0-9]{64}$ ]]
+grep -Fx "Signer #1 certificate SHA-256 digest: $expected_cert" candidate/android/APK-METADATA.txt
 python3 - "$version" "$number" <<'PY'
 import sys, tarfile, zipfile
 from pathlib import Path
@@ -50,39 +68,40 @@ with (root/"windows"/f"{pref}-Windows-x64-Setup.exe").open("rb") as f:
 PY
 mkdir dist-test
 cp candidate/windows/MoonlightHK-"$version"-* dist-test/
-cp candidate/android/MoonlightHK-Android-Engineering-debug.apk "dist-test/MoonlightHK-$version-Android-Debug.apk"
+cp candidate/android/MoonlightHK-Android.apk "dist-test/MoonlightHK-$version-Android.apk"
 # Include the FULL verified Android engineering bundle, not just the APK.
 (cd candidate/android; zip -q -0 -r "../../dist-test/MoonlightHK-$version-Android-Engineering.zip" .)
 (cd dist-test; sha256sum ./* > SHA256SUMS.txt; sha256sum -c SHA256SUMS.txt)
 notes=$(mktemp)
 cat > "$notes" <<NOTES
-## MoonlightHK Test $number ($version) / 테스트 $number
+## $title ($version)
 
-Test 3 switches the Android base to pinned original Artemis Android (Noir).
-It restores the original input, vendor decoder and presentation features,
-adds common update / host Quit App actions and auto / portrait / landscape
-browsing. Device verification remains pending. AI 3D/model and OTP pairing
-are excluded; Windows x64 changes are version/channel only.
+Based on the Test 3 original Artemis Android (Noir) integration.
+The maintainer reported working Qualcomm options on AYN Thor; other device,
+codec, feature and host regressions still require testing. AI 3D/model and
+OTP pairing remain excluded. See the changelog for current changes.
 
-Experimental prerelease; not a stable update. Windows x64 installer is unsigned.
-Android APK is debug-signed and may require uninstall/reinstall between CI runs;
-back up settings first. Windows test installer shares the MoonlightHK installation
-identity; use the portable archive for isolated testing.
+Windows x64 installer is unsigned. Android uses a fixed MoonlightHK
+distribution certificate and package ID. Earlier CI debug APKs are separate
+installations; export/back up settings and pair again if required.
+Stable and future test APKs share the distribution identity and certificate.
 
 - Windows x64 Setup and Portable, matching source.
-- Android Debug APK (four ABIs), full engineering ZIP with matching app and
+- Signed Android APK (four ABIs), full engineering ZIP with matching app and
   dependency sources, notices, signature metadata and hashes.
 - Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included
-  in this prerelease unless separately verified and packaged in a later test.
+  in this release unless separately verified and packaged in a later test.
 - Test-channel update checks are notification-only; download manually.
 - See [feature review and testing](https://github.com/$GH_REPO/blob/$GITHUB_SHA/docs/FEATURE_PORTS.md).
 - GPLv3; third-party license terms and copyright notices are preserved.
-  Debug/unsigned engineering distribution is not production signing approval.
+  Windows remains unsigned; Android uses the project distribution certificate.
 NOTES
 cd dist-test
 head_is_current || { echo "Branch advanced; skip stale test release"; exit 0; }
-gh release create "$tag" ./* --draft --prerelease --target "$GITHUB_SHA" \
-  --title "MoonlightHK Test $number" --notes-file "$notes"
+flags=(--draft)
+if [[ "$prerelease" == true ]]; then flags+=(--prerelease); fi
+gh release create "$tag" ./* "${flags[@]}" --target "$GITHUB_SHA" \
+  --title "$title" --notes-file "$notes"
 release_id=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$tag\" and .draft == true) | .id")
 [[ "$release_id" =~ ^[0-9]+$ ]]
 for file in *; do
@@ -98,6 +117,8 @@ for file in *; do
 done
 head_is_current || { echo "Branch advanced; leave draft"; exit 0; }
 [[ "$(gh api "repos/$GH_REPO/releases/$release_id" --jq .draft)" == true ]]
-gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=false -F prerelease=true -f make_latest=false --jq .html_url
-[[ "$(gh api "repos/$GH_REPO/releases/$release_id" --jq '.draft == false and .prerelease == true')" == true ]]
-echo "Published $tag, separately from stable releases."
+latest=true
+if [[ "$prerelease" == true ]]; then latest=false; fi
+gh api --method PATCH "repos/$GH_REPO/releases/$release_id" -F draft=false -F prerelease="$prerelease" -f make_latest="$latest" --jq .html_url
+[[ "$(gh api "repos/$GH_REPO/releases/$release_id" --jq ".draft == false and .prerelease == $prerelease")" == true ]]
+echo "Published $tag (prerelease=$prerelease)."

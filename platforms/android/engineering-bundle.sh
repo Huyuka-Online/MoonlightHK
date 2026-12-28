@@ -43,9 +43,19 @@ case "$mode" in
     ;;
   finish)
     test -s "$output_dir/MoonlightHK-Android-source.tar.gz"
-    apk="$source_dir/app/build/outputs/apk/nonRoot/debug/app-nonRoot-debug.apk"
+    if [[ "${HK_DISTRIBUTION:-false}" == true ]]; then
+        apk="$source_dir/app/build/outputs/apk/nonRoot/release/app-nonRoot-release-signed.apk"
+        artifact="MoonlightHK-Android.apk"
+        package="io.github.huyukaonline.moonlighthk.unofficial"
+        configuration="nonRootReleaseRuntimeClasspath"
+    else
+        apk="$source_dir/app/build/outputs/apk/nonRoot/debug/app-nonRoot-debug.apk"
+        artifact="MoonlightHK-Android-Engineering-debug.apk"
+        package="io.github.huyukaonline.moonlighthk.debug"
+        configuration="nonRootDebugRuntimeClasspath"
+    fi
     test -s "$apk"
-    cp "$apk" "$output_dir/MoonlightHK-Android-Engineering-debug.apk"
+    cp "$apk" "$output_dir/$artifact"
     # Check the generated archive, expected native ABIs and application identity.
     python3 - "$apk" <<'PY'
 import sys, zipfile
@@ -60,8 +70,15 @@ PY
     aapt="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
     test -x "$aapt"
     "$aapt" dump badging "$apk" > "$output_dir/APK-METADATA.txt"
-    grep -F "package: name='io.github.huyukaonline.moonlighthk.debug'" "$output_dir/APK-METADATA.txt"
+    grep -F "package: name='$package'" "$output_dir/APK-METADATA.txt"
     "$(dirname "$aapt")/apksigner" verify --print-certs "$apk" >> "$output_dir/APK-METADATA.txt"
+
+    if [[ "${HK_DISTRIBUTION:-false}" == true ]]; then
+        expected="${HK_ANDROID_CERT_SHA256,,}"
+        [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
+        grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$output_dir/APK-METADATA.txt"
+        [[ "$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$output_dir/APK-METADATA.txt")" == 1 ]]
+    fi
 
     # Preserve corresponding native dependency source and original build scripts.
     # The v4 native archive is pinned by SHA-256 in upstream app/build.gradle.
@@ -97,7 +114,7 @@ PY
     # and POM metadata bundled in Gradle's downloaded Java dependencies.
     (
         cd "$source_dir"
-        ./gradlew --offline --no-daemon :app:dependencies --configuration nonRootDebugRuntimeClasspath
+        ./gradlew --offline --no-daemon :app:dependencies --configuration "$configuration"
     ) > "$output_dir/RUNTIME-DEPENDENCIES.txt"
     python3 "$root/platforms/android/collect-gradle-notices.py" \
         "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" "$output_dir/Java-dependency-notices.zip"
