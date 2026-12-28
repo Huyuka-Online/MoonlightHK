@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   workflow_call:
   push:
-    branches-ignore: [main, artemis-android-integration]
+    branches-ignore: [main, artemis-android-integration, macos-integration]
     paths:
       - 'Build1.patch'
       - 'Prepare-Source.ps1'

@@ -1,13 +1,6 @@
 name: MoonlightHK - macOS native ARM64 and Intel engineering packages
 on:
   workflow_dispatch:
-  push:
-    branches: [macos-integration]
-    paths:
-      - 'platforms/macos/**'
-      - 'platforms/prepare.py'
-      - 'Build1.patch'
-      - '.github/workflows/macos-engineering.yml'
 permissions:
   contents: read
 concurrency:

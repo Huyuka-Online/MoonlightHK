@@ -1,18 +1,25 @@
 # Changelog
 
-## 0.5.8 — Test 5 (prerelease)
+## Test 6 (0.5.9) — shared navigation and settings (candidate)
 
-- Restore the Android application and launcher label (MoonlightHK). Keep the common certificate and package ID unchanged. Check the final APK label in CI.
-- No changes to the Windows signing policy; both platforms advance to the next test version.
+- Android: compact hamburger browse menu, fixed top bar with Add PC/profile shortcuts, no local client-exit button. Host session termination remains an explicit, confirmed action from the selected host's app page. Portrait has a category menu and wide screens also have a category rail; system bars and cutouts are accounted for.
+- Desktop Qt (Windows, Linux/SteamOS, macOS source): matching hamburger menu and eight settings sections, responsive category rail, theme-aware headings and keyboard/controller focus. Local exit toolbar action removed; normal OS close and existing exit shortcuts remain.
+- All existing preference keys/defaults, host actions, signed Android identity, decoder and touch paths retained. Update-channel settings have a dedicated section. Korean category and menu labels added. Existing upstream advanced options still require further translation polish.
+- macOS native build automatic scheduling disabled; shared source/version sync only. Test 6 requires Windows and Android release CI and device regression checks; no stable promotion.
+
+## 0.5.8 — [Test 5 (published 2026-12-28)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
+
+- Restore Android application and launcher labels. Final APK metadata, signing certificate, package ID and release file hashes verified. Windows x64 packages passed; current signing policy unchanged.
+- [Separate macOS universal engineering branch](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) prepares native build, DMG and ZIP validation, dependency provenance and ad hoc signatures. Source preparation passed; native runner is queued, no macOS public release.
 
 
-## 0.5.7 — Test 4 (prerelease)
+## 0.5.7 — [Test 4 (prerelease, published 2026-12-28)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4)
 
 - Unified original HK radial-brand artwork in Qt, Windows installer and Android adaptive/legacy launcher.
 - Persistent stable-only, temporary-test and continuous-test update preferences, checked at startup; no equal-version or lower-version offers, no Android debug APK migration.
 - Qt portable relative touch axis sensitivity, shortcut guide toggle (Ctrl+Alt+Shift+Backslash / Select+L1+R1+Y) and explicit client exit.
 - Android explicit client exit and browse-only gamepad A/B handling, preserved Noir decoder paths and native portrait/landscape layout.
-- Update policy unit tests in C++ and Java. Real-device testing and full interactive cross-platform UI remain pending.
+- Update policy unit tests in C++ and Java. Windows x64 and signed Android release plus Linux native compilation succeeded. Real-device testing and full interactive cross-platform UI remain pending.
 
 
 ## 0.5.6 — stable (2026-12-28; published)

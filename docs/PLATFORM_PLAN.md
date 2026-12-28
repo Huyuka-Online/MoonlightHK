@@ -85,3 +85,16 @@ Adds Android paired app UUID lookup, per-axis relative trackpad sensitivity, and
 ### Verified Test 1 milestones
 
 Test 1 release published as test-1, separately from stable v0.5.x, after Windows x64 and Android build and remote digest/size checks. Linux native x86_64 ELF compile passed (no AppImage). macOS source preparation and Windows x86 syntax/toolchain probe passed; macOS binary and 32-bit Windows toolchain still pending. Test 2 Android APK/source bundle CI passed.
+
+## Current decision after Test 5 (0.5.8)
+
+The numbered Windows x64 and signed Android releases have passed the release CI; Linux x64 native compiler check passed. Real-device regression checks remain. The independent macOS ARM64 and Intel jobs were [cancelled before runner execution](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52268256804); hold native Mac builds and distribution until a viable Mac environment is available. For each future build, synchronize the shared source, version and macOS platform overlay, retain both native packaging scripts, and run source preparation without requiring a macOS runner. Windows x86 toolchain feasibility and Linux/SteamOS packaging remain separate tasks. Meaningful Artemis parity and regression validation precede the committed Rust conversion; gamepad-first UI and themes, followed by local dual-screen/host multi-display integration, remain roadmap milestones.
+
+## Test 6 (0.5.9) — shared navigation and settings (candidate)
+
+- Android: compact hamburger browse menu, fixed top bar with Add PC/profile shortcuts, no local client-exit button. Host session termination remains an explicit, confirmed action from the selected host's app page. Portrait has a category menu and wide screens also have a category rail; system bars and cutouts are accounted for.
+- Desktop Qt (Windows, Linux/SteamOS, macOS source): matching hamburger menu and eight settings sections, responsive category rail, theme-aware headings and keyboard/controller focus. Local exit toolbar action removed; normal OS close and existing exit shortcuts remain.
+- All existing preference keys/defaults, host actions, signed Android identity, decoder and touch paths retained. Update-channel settings have a dedicated section. Korean category and menu labels added. Existing upstream advanced options still require further translation polish.
+- macOS native build automatic scheduling disabled; shared source/version sync only. Test 6 requires Windows and Android release CI and device regression checks; no stable promotion.
+
+Device acceptance: check portrait and landscape, 8 settings sections and switching after rotation; A/B/D-pad navigation, no clipped profile button, update channel persistence, native touch/Qualcomm streaming, and host session quit confirmation. Windows and Steam Deck: narrow/wide layout, keyboard/controller focus and no changes to saved pairing/settings. Theme selection and Rust conversion remain subsequent milestones.
