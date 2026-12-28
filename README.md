@@ -2,7 +2,9 @@
 
 An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for desktop and Moonlight Android for native Android, with selected improvements from Artemis Qt and original Artemis Android. This is not a GitHub-linked fork or an official Moonlight/Artemis release.
 
-**Latest stable:** [0.5.6 (Windows x64 and signed Android)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6) — published 2026-12-28 after combined CI and remote integrity checks. **Latest prerelease:** [Test 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5) — verified Windows x64 and signed Android; Android app label corrected. The stable branch remains at 0.5.6.  
+**Latest stable:** [0.5.6 (Windows x64 and signed Android)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6) — published 2026-12-28 after combined CI and remote integrity checks. **Latest prerelease:** [Test 6 (0.5.9)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-6) — verified Windows x64 and signed Android; shared adaptive navigation. The stable branch remains at 0.5.6.  
+
+**0.6.0 regular release candidate (not published):** [Windows x64 installer/portable and signed Android CI artifacts](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52291120653) passed compilation and packaging; APK package ID, versionCode 600000 and pinned signing certificate verified. Six Test 6 UI feedback items and slot/hotfix ordering are implemented on the integration branch. Real-device UI and upgrade checks and maintainer approval are still required. The public stable and test releases remain unchanged.
 
 ## Test 6 (0.5.9) — shared navigation and settings (candidate)
 
