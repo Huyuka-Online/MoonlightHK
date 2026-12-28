@@ -121,3 +121,8 @@ Then begin the committed Rust conversion while keeping the working release.
 Artemis parity is not claimed: Android-specific decoder flags, profiles, external screen and quick menu remain on Android. The Qt HUD is a non-modal guide sharing the status surface (connection warnings take precedence), not the full Artemis quick menu. Native touch and existing protocol paths are preserved; OTP and AI model remain excluded. MediaTek latency and all device/host combinations still need verification.
 
 Release evidence: [Test 4 prerelease](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4), [combined workflow](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52249801058), [Linux compiler check](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52249800942). The default branch continues to build 0.5.6; Test 4 source is under its immutable tag. 
+
+
+## Test 5 (0.5.8) and macOS preparation
+
+[Published prerelease](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5): Android application and launcher label fixed; Windows x64 and Android CI, shared Android certificate and release hash checks passed. [macOS Universal engineering](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) is a separate branch with preparation verified and [compile waiting for a runner](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52252883386). No validated DMG or public macOS release yet.

@@ -1,5 +1,10 @@
 # MoonlightHK — [0.5.6 정식 릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6)
 
+## [테스트 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
+- [x] Android 앱과 런처 이름 MoonlightHK 복구. 최종 APK 이름, 공통 인증서, 패키지 ID 및 배포 파일 해시 검사 통과. Windows 서명 정책 유지.
+- [x] [macOS Universal 엔지니어링 준비](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md): Intel/Apple Silicon 공통 DMG/ZIP 패키징·검증 스크립트 구현, 소스 준비 검사 통과, [Mac 러너 대기](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52252883386). 임시 서명만 사용, Developer ID·공증 및 실기 검증 미완료.
+
+
 ## [테스트 4 (0.5.7) — 통합 업데이트·로고·입력](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4)
 - [x] 정식만 / 차기 정식까지 테스트 참가 / 테스트 계속 수신 설정, 시작 시 업데이트 확인, 해당 플랫폼의 상위 버전만 선택, 공통 서명 유지.
 - [x] Moonlight 원형 모티브와 민트 HK 공통 로고 (Qt, 설치 프로그램, Android 적응형 아이콘).
@@ -23,7 +28,7 @@
 - 테스트 2는 공개되었으나 Thor에서 퀄컴·Artemis 이식 부족이 확인되어 테스트 3에서 개선. 0.5.6 정식 릴리즈로 승격 완료.
 
 
-2026-12-28 / 정식 기준 0.5.6 · 프리릴리즈 Test 4 (0.5.7)
+2026-12-28 / 정식 기준 0.5.6 · 프리릴리즈 Test 5 (0.5.8)
 
 ## 테스트 2 변경 사항 (이전 프리릴리즈)
 

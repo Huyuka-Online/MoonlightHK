@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.8 — [Test 5 (published 2026-12-28)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
+
+- Restore Android application and launcher labels. Final APK metadata, signing certificate, package ID and release file hashes verified. Windows x64 packages passed; current signing policy unchanged.
+- [Separate macOS universal engineering branch](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) prepares native build, DMG and ZIP validation, dependency provenance and ad hoc signatures. Source preparation passed; native runner is queued, no macOS public release.
+
+
 ## 0.5.7 — [Test 4 (prerelease, published 2026-12-28)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4)
 
 - Unified original HK radial-brand artwork in Qt, Windows installer and Android adaptive/legacy launcher.

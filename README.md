@@ -2,7 +2,11 @@
 
 An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for desktop and Moonlight Android for native Android, with selected improvements from Artemis Qt and original Artemis Android. This is not a GitHub-linked fork or an official Moonlight/Artemis release.
 
-**Latest stable:** [0.5.6 (Windows x64 and signed Android)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6) — published 2026-12-28 after combined CI and remote integrity checks. **Latest prerelease:** [Test 4 (0.5.7)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4) — Windows x64 and signed Android; Linux native compilation passed. The stable branch remains at 0.5.6.  
+**Latest stable:** [0.5.6 (Windows x64 and signed Android)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6) — published 2026-12-28 after combined CI and remote integrity checks. **Latest prerelease:** [Test 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5) — verified Windows x64 and signed Android; Android app label corrected. The stable branch remains at 0.5.6.  
+
+### [Test 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
+- [x] Restored Android application and launcher name MoonlightHK; verified final signed APK label, certificate, package ID and release checksums. Windows remains unsigned.
+- [x] Separate [macOS Universal engineering workflow](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) prepares Intel and Apple Silicon DMG/ZIP; source preparation passed and [native runner is queued](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52252883386). Ad hoc only, no Developer ID/notarization; public packaging, dependency and runtime checks remain pending.
 
 ### [Test 4 — shared update, branding and input refinements (0.5.7)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4)
 - [x] Source implementation: stable only / test until next newer stable / continuous tests, startup checks, exact matching release assets, strict anti-downgrade policy, shared signing identity.
