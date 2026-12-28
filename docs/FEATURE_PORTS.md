@@ -112,7 +112,8 @@ Then begin the committed Rust conversion while keeping the working release.
 - [x] Source implementation: stable only / test until next newer stable / continuous tests, startup checks, exact matching release assets, strict anti-downgrade policy, shared signing identity.
 - [x] Original Moonlight-inspired radial HK icon (mint), matching Qt desktop, installer and Android adaptive launcher artwork.
 - [x] Qt: independent X/Y relative touch sensitivity (50–200%), optional in-stream shortcut guide with keyboard/gamepad toggle, explicit client exit; Android: separate client exit and browse A/B mapping.
-- [x] Windows x64 and signed Android build, release asset digests and Linux x64 native compile passed; Test 4 published as a prerelease.\n- [ ] Real-device update/migration, controller focus, icon visibility and HUD checks. macOS compile is queued; x86 and Linux packaging remain pending.
+- [x] Windows x64 and signed Android build, release asset digests and Linux x64 native compile passed; Test 4 published as a prerelease.
+- [ ] Real-device update/migration, controller focus, icon visibility and HUD checks. macOS compile is queued; x86 and Linux packaging remain pending.
 - [ ] Full interactive gamepad menu, M3/Fluent/Glass themes, remaining portable Artemis and newer Moonlight fixes, verified Windows x86/Linux/SteamOS/macOS packages, Rust migration and SunshineHK multi-display.
 - The first opt-in from 0.5.6 is a manual Test 4 installation. Only strictly newer numeric versions are offered; temporary testers automatically return to stable after installing a newer stable. Android installs via the OS from Releases; installed Windows x64 can download and verify an interactive installer.
 
