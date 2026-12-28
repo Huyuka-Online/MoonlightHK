@@ -76,7 +76,10 @@ notes=$(mktemp)
 cat > "$notes" <<NOTES
 ## $title ($version)
 
-Based on the Test 3 original Artemis Android (Noir) integration.
+Based on the accepted 0.5.6 original Artemis Android (Noir) integration.
+Test 4 adds a unified mint HK launcher/installer icon, selectable stable /
+temporary test / continuous test update channels, Android browse gamepad
+A/B mapping and client exit, and Qt trackpad sensitivity and shortcut guide.
 The maintainer reported working Qualcomm options on AYN Thor; other device,
 codec, feature and host regressions still require testing. AI 3D/model and
 OTP pairing remain excluded. See the changelog for current changes.
@@ -91,7 +94,10 @@ Stable and future test APKs share the distribution identity and certificate.
   dependency sources, notices, signature metadata and hashes.
 - Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included
   in this release unless separately verified and packaged in a later test.
-- Test-channel update checks are notification-only; download manually.
+- Update channels only offer strictly newer versions. Temporary test participation
+  ends when a newer stable is installed. Installed Windows x64 supports
+  verified interactive installer downloads; Android and portable packages use
+  the release page. 0.5.6 users must manually opt in to this first test.
 - See [feature review and testing](https://github.com/$GH_REPO/blob/$GITHUB_SHA/docs/FEATURE_PORTS.md).
 - GPLv3; third-party license terms and copyright notices are preserved.
   Windows remains unsigned; Android uses the project distribution certificate.

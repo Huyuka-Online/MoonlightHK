@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.7 — Test 4 (prerelease)
+
+- Unified original HK radial-brand artwork in Qt, Windows installer and Android adaptive/legacy launcher.
+- Persistent stable-only, temporary-test and continuous-test update preferences, checked at startup; no equal-version or lower-version offers, no Android debug APK migration.
+- Qt portable relative touch axis sensitivity, shortcut guide toggle (Ctrl+Alt+Shift+Backslash / Select+L1+R1+Y) and explicit client exit.
+- Android explicit client exit and browse-only gamepad A/B handling, preserved Noir decoder paths and native portrait/landscape layout.
+- Update policy unit tests in C++ and Java. Real-device testing and full interactive cross-platform UI remain pending.
+
+
 ## 0.5.6 — stable (2026-12-28; published)
 
 - Promote the Test 3 baseline after the maintainer reported working Qualcomm options on AYN Thor (2026-12-28); broader hardware checks remain pending.

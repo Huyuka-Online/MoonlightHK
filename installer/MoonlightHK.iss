@@ -27,6 +27,7 @@ UsePreviousAppDir=yes
 CloseApplications=yes
 RestartApplications=no
 UninstallDisplayIcon={app}\Moonlight.exe
+SetupIconFile=..\upstream\app\moonlighthk.ico
 OutputDir={#OutputPath}
 OutputBaseFilename=MoonlightHK-{#AppVersion}-Windows-x64-Setup
 Compression=lzma2

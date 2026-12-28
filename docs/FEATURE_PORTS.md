@@ -105,3 +105,16 @@ promotion, not complete device/codec verification. Fixed Android signing identit
 stable / return to stable / continuous test update preferences and common
 HK-on-Moonlight icon, followed by remaining meaningful desktop/Android ports.
 Then begin the committed Rust conversion while keeping the working release.
+
+
+## Test 4 (0.5.7) implementation
+
+- [x] Source implementation: stable only / test until next newer stable / continuous tests, startup checks, exact matching release assets, strict anti-downgrade policy, shared signing identity.
+- [x] Original Moonlight-inspired radial HK icon (mint), matching Qt desktop, installer and Android adaptive launcher artwork.
+- [x] Qt: independent X/Y relative touch sensitivity (50–200%), optional in-stream shortcut guide with keyboard/gamepad toggle, explicit client exit; Android: separate client exit and browse A/B mapping.
+- [ ] Combined build and real-device update/migration, controller focus, icon visibility and HUD checks; Test 4 is not a stable release.
+- [ ] Full interactive gamepad menu, M3/Fluent/Glass themes, remaining portable Artemis and newer Moonlight fixes, verified Windows x86/Linux/SteamOS/macOS packages, Rust migration and SunshineHK multi-display.
+- The first opt-in from 0.5.6 is a manual Test 4 installation. Only strictly newer numeric versions are offered; temporary testers automatically return to stable after installing a newer stable. Android installs via the OS from Releases; installed Windows x64 can download and verify an interactive installer.
+
+
+Artemis parity is not claimed: Android-specific decoder flags, profiles, external screen and quick menu remain on Android. The Qt HUD is a non-modal guide sharing the status surface (connection warnings take precedence), not the full Artemis quick menu. Native touch and existing protocol paths are preserved; OTP and AI model remain excluded. MediaTek latency and all device/host combinations still need verification.

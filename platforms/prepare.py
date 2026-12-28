@@ -119,6 +119,9 @@ def prepare_android(source, version):
     patch = ROOT / "platforms/android/Artemis-noir-test3.patch"
     run("git", "apply", "--check", str(patch), cwd=source)
     run("git", "apply", str(patch), cwd=source)
+    test4_patch = ROOT / "platforms/android/Artemis-noir-test4.patch"
+    run("git", "apply", "--check", str(test4_patch), cwd=source)
+    run("git", "apply", str(test4_patch), cwd=source)
     main = source / "app/src/main"
     # Do not redistribute binaries or model weights whose exact sources have
     # not been established, or fork-branded launcher/store artwork.

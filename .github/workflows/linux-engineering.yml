@@ -25,6 +25,11 @@ jobs:
       - name: Prepare independent Qt Linux tree
         run: python3 platforms/prepare.py linux --output "$GITHUB_WORKSPACE/upstream"
 
+      - name: Test portable update policy
+        run: |
+          g++ -std=c++11 -Wall -Wextra -Werror -I upstream/app/backend release/HkUpdatePolicyTest.cpp -o "$RUNNER_TEMP/hk-update-test"
+          "$RUNNER_TEMP/hk-update-test"
+
       - name: Setup environment
         run: |
           wget -qO - https://packages.lunarg.com/lunarg-signing-key-pub.asc | sudo apt-key add -

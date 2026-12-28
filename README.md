@@ -4,6 +4,14 @@ An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for
 
 **Latest stable:** [0.5.6 (Windows x64 and signed Android)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6) — published 2026-12-28 after combined CI and remote integrity checks. **Next milestone:** Test 4.  
 
+### Test 4 — shared update, branding and input refinements (0.5.7)
+- [x] Source implementation: stable only / test until next newer stable / continuous tests, startup checks, exact matching release assets, strict anti-downgrade policy, shared signing identity.
+- [x] Original Moonlight-inspired radial HK icon (mint), matching Qt desktop, installer and Android adaptive launcher artwork.
+- [x] Qt: independent X/Y relative touch sensitivity (50–200%), optional in-stream shortcut guide with keyboard/gamepad toggle, explicit client exit; Android: separate client exit and browse A/B mapping.
+- [ ] Combined build and real-device update/migration, controller focus, icon visibility and HUD checks; Test 4 is not a stable release.
+- [ ] Full interactive gamepad menu, M3/Fluent/Glass themes, remaining portable Artemis and newer Moonlight fixes, verified Windows x86/Linux/SteamOS/macOS packages, Rust migration and SunshineHK multi-display.
+- The first opt-in from 0.5.6 is a manual Test 4 installation. Only strictly newer numeric versions are offered; temporary testers automatically return to stable after installing a newer stable. Android installs via the OS from Releases; installed Windows x64 can download and verify an interactive installer.
+
 ### Test 3 — Android feature restoration (0.5.5)
 - [x] Test 3 Windows x64/Android CI and numbered release passed; Linux native compilation passed.
 - [x] Pinned original Artemis Android/Noir base with its pinned Common C; retained original decoder and input options, quick menu, profiles, external-screen control, HUD/logging, custom video modes.
@@ -11,7 +19,7 @@ An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for
 - [x] Maintainer reported Qualcomm features operate on AYN Thor (2026-12-28). This is functional acceptance, not measured latency or complete device certification.
 - [ ] Verify ordinary Sunshine/Apollo compatibility, migration, controller focus, other restored features and decoder metrics.
 - [x] Shared Android distribution signing key configured; 0.5.6 Windows x64 and signed Android builds, certificate and remote asset checks passed; stable release published.
-- [ ] Next test: stable / test-until-stable / continuous test update preferences; unified Moonlight + mint HK logo across platforms.
+- [x] Test 4 source adds update channel selection and unified HK artwork (see above).
 - [ ] Restore OTP pairing only after security review; AI 3D remains excluded until model provenance is verified. Selectively port newer Moonlight Android fixes.
 - [ ] Rust conversion, common theme system (Material 3 / Fluent / Glass / Classic), full controller UI and multi-display SunshineHK integration remain subsequent milestones.
 - Test 2 (0.5.4) was published, but Thor testing found incomplete Qualcomm and Artemis feature integration. Test 3 was the corrective prerelease; its accepted baseline is now promoted to stable 0.5.6.
