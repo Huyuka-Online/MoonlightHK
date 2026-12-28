@@ -2,7 +2,15 @@
 
 An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for desktop and Moonlight Android for native Android, with selected improvements from Artemis Qt and original Artemis Android. This is not a GitHub-linked fork or an official Moonlight/Artemis release.
 
-**Latest stable:** [0.5.6 (Windows x64 and signed Android)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6) — published 2026-12-28 after combined CI and remote integrity checks. **Latest prerelease:** [Test 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5) — verified Windows x64 and signed Android; Android app label corrected. The stable branch remains at 0.5.6.  
+**Latest stable:** [0.5.6 (Windows x64 and signed Android)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6) — published 2026-12-28 after combined CI and remote integrity checks. **Latest prerelease:** [Test 6 (0.5.9)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-6) — verified Windows x64 and signed Android; shared adaptive navigation. The stable branch remains at 0.5.6.  
+
+## [Test 6 (0.5.9) — adaptive shared navigation](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-6)
+
+- [x] Android: compact hamburger browse menu with dedicated Add PC and profile icons; profile control no longer floats above the navigation bar. Remove local client-exit button; retain confirmed host-session termination. Portrait category menu, wide-window category rail and system-bar/cutout handling.
+- [x] Qt: matching browse menu, responsive settings navigation and the same eight sections across Windows, Linux/SteamOS and macOS sources. Preserve normal desktop window close and existing shortcuts.
+- [x] All 121 Android preference keys, attributes and defaults retained; decoder, native touch, existing profiles and update channel settings preserved. Korean category/menu labels and selected missing video labels added.
+- [x] Windows x64 setup/portable and signed Android APK published after both distribution builds, signature and remote integrity checks. macOS source synchronized and source-preparation CI passed; native builds intentionally manual-only.
+- [ ] Device acceptance: Thor portrait/landscape, category switching, controller focus, saved pairing/settings, Qualcomm/native touch and host-session termination; Qt runtime checks on Windows/Steam Deck. Linux native CI tracked separately. Full Material 3/Fluent/Glass themes, Rust conversion, x86/Linux packaging and multi-display development remain future milestones.
 
 ### [Test 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
 - [x] Restored Android application and launcher name MoonlightHK; verified final signed APK label, certificate, package ID and release checksums. Windows remains unsigned.

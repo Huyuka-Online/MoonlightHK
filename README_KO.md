@@ -1,5 +1,13 @@
 # MoonlightHK — [0.5.6 정식 릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6)
 
+## [테스트 6 (0.5.9) — 통합 UI](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-6)
+
+- [x] Android 상단 햄버거 메뉴, PC 추가 및 프로필 아이콘, 세션 종료와 무관한 앱 종료 버튼 제거. 세로형은 카테고리 메뉴, 넓은 화면은 좌측 카테고리 목록 사용.
+- [x] Android와 Qt PC의 8개 설정 분류 통일: 영상 및 디스플레이 / 오디오 / 입력 및 터치 / 게임패드 / 화면 및 UI / 호스트 및 네트워크 / 성능 및 고급 / 업데이트 및 정보.
+- [x] Android의 기존 121개 설정 키·속성·기본값 보존, 퀄컴/네이티브 터치 코드 유지. 신규 항목 및 일부 영상 설정 제목 한국어 지원.
+- [x] Windows x64 설치판/포터블, 공통 키 서명 Android APK 공개 및 배포 파일 검사 통과. Mac 공통 소스/버전 동기화와 소스 검증 통과, 실제 Mac 빌드는 보류.
+- [ ] Thor 가로/세로, 게임패드 포커스, 설정/페어링 보존과 스트리밍 회귀 테스트. Windows/Steam Deck 실기 테스트. 전체 테마 개편, Rust 전환, x86/Linux 배포, 멀티디스플레이는 후속 작업.
+
 ## [테스트 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
 - [x] Android 앱과 런처 이름 MoonlightHK 복구. 최종 APK 이름, 공통 인증서, 패키지 ID 및 배포 파일 해시 검사 통과. Windows 서명 정책 유지.
 - [x] [macOS 아키텍처별 엔지니어링 준비](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md): Intel/Apple Silicon 분리 빌드 및 소스 준비 검사 통과. [두 Mac 러너 모두 컴파일 시작 전 취소](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52268256804)되어 실제 빌드·배포는 보류. 앞으로 새 빌드마다 공통 소스·버전 및 macOS 전용 설정을 동기화하고 소스 검사는 유지. 임시 서명만 구성, Developer ID·공증·실기 검증 미완료.

@@ -1,9 +1,17 @@
 # Changelog
 
+## [Test 6 (0.5.9) — adaptive shared navigation](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-6)
+
+- [x] Android: compact hamburger browse menu with dedicated Add PC and profile icons; profile control no longer floats above the navigation bar. Remove local client-exit button; retain confirmed host-session termination. Portrait category menu, wide-window category rail and system-bar/cutout handling.
+- [x] Qt: matching browse menu, responsive settings navigation and the same eight sections across Windows, Linux/SteamOS and macOS sources. Preserve normal desktop window close and existing shortcuts.
+- [x] All 121 Android preference keys, attributes and defaults retained; decoder, native touch, existing profiles and update channel settings preserved. Korean category/menu labels and selected missing video labels added.
+- [x] Windows x64 setup/portable and signed Android APK published after both distribution builds, signature and remote integrity checks. macOS source synchronized and source-preparation CI passed; native builds intentionally manual-only.
+- [ ] Device acceptance: Thor portrait/landscape, category switching, controller focus, saved pairing/settings, Qualcomm/native touch and host-session termination; Qt runtime checks on Windows/Steam Deck. Linux native CI tracked separately. Full Material 3/Fluent/Glass themes, Rust conversion, x86/Linux packaging and multi-display development remain future milestones.
+
 ## 0.5.8 — [Test 5 (published 2026-12-28)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
 
 - Restore Android application and launcher labels. Final APK metadata, signing certificate, package ID and release file hashes verified. Windows x64 packages passed; current signing policy unchanged.
-- [Separate macOS universal engineering branch](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) prepares native build, DMG and ZIP validation, dependency provenance and ad hoc signatures. Source preparation passed; native runner is queued, no macOS public release.
+- [Separate macOS universal engineering branch](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) prepares native build, DMG and ZIP validation, dependency provenance and ad hoc signatures. Source preparation passed; both native runner jobs were cancelled before compilation. Native builds and public distribution are on hold.
 
 
 ## 0.5.7 — [Test 4 (prerelease, published 2026-12-28)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4)

@@ -134,3 +134,7 @@ Release evidence: [Test 4 prerelease](https://github.com/Huyuka-Online/Moonlight
 - Package Linux/SteamOS and work through the Windows x86 native toolchain blocker independently. macOS native output is on hold; update macOS-specific source preparation with each new build.
 - Begin the committed Rust migration after the meaningful feature baseline and regression gates, preserving the current working releases. Plan unified Material 3 / Fluent / Glass / Classic and full gamepad navigation across compatible frontends.
 - Future separate host project SunshineHK: Thor local dual-screen companion panel, then true multi-monitor/multi-stream with host support. Group host-only features and mark ordinary Sunshine compatibility limitations.
+
+## Test 6 shared UI
+
+Android and Qt use the same information architecture, not the same native widgets. Video & display, Audio, Input & touch, Controller, Interface, Host & network, Performance & advanced, Updates & about. Preserve existing preference defaults and capability checks; no decoder changes. Windows x64 and signed Android prerelease verified; physical-device UI/controller regression validation and complete theme system remain pending.
