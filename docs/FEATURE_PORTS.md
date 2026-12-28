@@ -107,17 +107,34 @@ HK-on-Moonlight icon, followed by remaining meaningful desktop/Android ports.
 Then begin the committed Rust conversion while keeping the working release.
 
 
-## Test 4 (0.5.7) implementation
+## Test 4 (0.5.7) implementation — published on the integration branch
 
 - [x] Source implementation: stable only / test until next newer stable / continuous tests, startup checks, exact matching release assets, strict anti-downgrade policy, shared signing identity.
 - [x] Original Moonlight-inspired radial HK icon (mint), matching Qt desktop, installer and Android adaptive launcher artwork.
 - [x] Qt: independent X/Y relative touch sensitivity (50–200%), optional in-stream shortcut guide with keyboard/gamepad toggle, explicit client exit; Android: separate client exit and browse A/B mapping.
-- [ ] Combined build and real-device update/migration, controller focus, icon visibility and HUD checks; Test 4 is not a stable release.
+- [x] Windows x64 and signed Android build, release asset digests and Linux x64 native compile passed; Test 4 published as a prerelease.
+- [ ] Real-device update/migration, controller focus, icon visibility and HUD checks. macOS native compilation is on hold while source synchronization continues; x86 and Linux packaging remain pending.
 - [ ] Full interactive gamepad menu, M3/Fluent/Glass themes, remaining portable Artemis and newer Moonlight fixes, verified Windows x86/Linux/SteamOS/macOS packages, Rust migration and SunshineHK multi-display.
 - The first opt-in from 0.5.6 is a manual Test 4 installation. Only strictly newer numeric versions are offered; temporary testers automatically return to stable after installing a newer stable. Android installs via the OS from Releases; installed Windows x64 can download and verify an interactive installer.
 
 
 Artemis parity is not claimed: Android-specific decoder flags, profiles, external screen and quick menu remain on Android. The Qt HUD is a non-modal guide sharing the status surface (connection warnings take precedence), not the full Artemis quick menu. Native touch and existing protocol paths are preserved; OTP and AI model remain excluded. MediaTek latency and all device/host combinations still need verification.
 
-## Test 5 (0.5.8)
-Android application/launcher label correction; validate the exact final APK label, identity and certificate in CI. Windows code signing remains unchanged. macOS engineering is prepared separately and is not a release dependency.
+Release evidence: [Test 4 prerelease](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4), [combined workflow](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52249801058), [Linux compiler check](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52249800942). The default branch continues to build 0.5.6; Test 4 source is under its immutable tag. 
+
+
+## Test 5 (0.5.8) and macOS preparation
+
+[Published prerelease](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5): Android application and launcher label fixed; Windows x64 and Android CI, shared Android certificate and release hash checks passed. [macOS native engineering](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) is a separate branch with preparation verified; [both independent ARM64 and Intel runner jobs were cancelled before execution](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52268256804). Maintainer decision: hold native macOS compilation and distribution, synchronize the shared source, version, identity and updater overlay with each future build, and keep source-only preparation checks. No validated DMG or public macOS release yet.
+
+## Next work after Test 5
+
+- Validate Test 5 on real Windows/Android devices, upgrade/settings/pairing persistence, update channel selection and startup notifications, touch/decoder features, controller focus and standard Sunshine compatibility. Do not claim full parity from CI alone.
+- Complete valuable cross-platform Artemis feature integration: full interactive controller/keyboard quick menu with safe lifecycle, input/gesture and meaningful profile/clipboard parity where platform capabilities allow; selectively import current Moonlight fixes. OTP and MiDaS stay deferred pending security/model provenance review.
+- Package Linux/SteamOS and work through the Windows x86 native toolchain blocker independently. macOS native output is on hold; update macOS-specific source preparation with each new build.
+- Begin the committed Rust migration after the meaningful feature baseline and regression gates, preserving the current working releases. Plan unified Material 3 / Fluent / Glass / Classic and full gamepad navigation across compatible frontends.
+- Future separate host project SunshineHK: Thor local dual-screen companion panel, then true multi-monitor/multi-stream with host support. Group host-only features and mark ordinary Sunshine compatibility limitations.
+
+## Test 6 UI integration
+
+Shared information architecture, not a shared widget toolkit: Video & display, Audio, Input & touch, Controller, Interface, Host & network, Performance & advanced, Updates & about. Native Android and Qt preserve capability gating and existing preference/storage keys. Full theme redesign and controller-only navigation validation remain separate work.

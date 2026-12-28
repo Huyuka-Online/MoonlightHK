@@ -18,8 +18,10 @@ for path in (res/"layout/activity_pc_view.xml", res/"layout-land/activity_pc_vie
              res/"layout/activity_app_view.xml"):
     xml=ET.parse(path)
     ids={x.attrib.get("{http://schemas.android.com/apk/res/android}id") for x in xml.iter()}
-    assert {"@+id/hkUpdateButton", "@+id/settingsButton", "@+id/hkExitButton"} <= ids, path
-    if path.name=="activity_app_view.xml": assert "@+id/hkQuitButton" in ids
+    assert "@+id/hkMenuButton" in ids, path
+    assert "@+id/hkExitButton" not in ids, path
+    assert not list(xml.iter("HorizontalScrollView")), path
+    if path.name=="activity_app_view.xml": assert "@+id/hkBackButton" in ids
     assert "@+id/profilesButton" in ids
 xml=ET.parse(res/"xml/preferences.xml")
 keys={x.attrib.get("{http://schemas.android.com/apk/res/android}key") for x in xml.iter()}
@@ -27,6 +29,19 @@ assert {"hk_browse_layout","checkbox_ultra_low_latency","mouse_mode_list",
         "checkbox_enable_fullexdisplay","checkbox_smart_clipboard_sync",
         "checkbox_enable_perf_overlay_lite","checkbox_enable_perf_logging","hk_update_channel"} <= keys
 assert "render_mode_list" not in keys
+category_keys={x.attrib.get(ns+"key") for x in xml.getroot()}
+assert None not in category_keys and len(category_keys)==len(xml.getroot())
+settings=(j/"preferences/StreamSettings.java").read_text()
+assert all('"' + key + '"' in settings for key in category_keys)
+assert "pref.setVisible(visible.contains(pref.getKey()))" in settings
+assert "getListView().scrollToPosition(0)" in settings
+assert "hk_settings_section" in settings
+assert "hkSettingsMenu" in settings and "hkSettingsRail" in settings
+ui=(j/"HkUi.java").read_text()
+assert "R.string.hk_end_session" in ui and "quitHost.run()" in ui
+assert "confirmExit" not in ui
+assert "this::confirmHkHostQuit" in (j/"AppView.java").read_text()
+assert "hk_update_channel" in keys
 from pathlib import Path
 import re
 root=Path(__file__).resolve().parents[2]
