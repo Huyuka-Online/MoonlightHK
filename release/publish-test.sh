@@ -44,7 +44,7 @@ grep -F "versionName='$version'" candidate/android/APK-METADATA.txt
 grep -F "package: name='io.github.huyukaonline.moonlighthk.unofficial'" candidate/android/APK-METADATA.txt
 expected_cert="${HK_ANDROID_CERT_SHA256,,}"
 [[ "$expected_cert" =~ ^[a-f0-9]{64}$ ]]
-grep -Fx "Signer #1 certificate SHA-256 digest: $expected_cert" candidate/android/APK-METADATA.txt
+python3 platforms/android/verify-certificate.py candidate/android/APK-METADATA.txt "$expected_cert"
 python3 - "$version" "$number" <<'PY'
 import sys, tarfile, zipfile
 from pathlib import Path

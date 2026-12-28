@@ -76,8 +76,7 @@ PY
     if [[ "${HK_DISTRIBUTION:-false}" == true ]]; then
         expected="${HK_ANDROID_CERT_SHA256,,}"
         [[ "$expected" =~ ^[a-f0-9]{64}$ ]]
-        grep -Fx "Signer #1 certificate SHA-256 digest: $expected" "$output_dir/APK-METADATA.txt"
-        [[ "$(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' "$output_dir/APK-METADATA.txt")" == 1 ]]
+        python3 "$root/platforms/android/verify-certificate.py" "$output_dir/APK-METADATA.txt" "$expected"
     fi
 
     # Preserve corresponding native dependency source and original build scripts.
