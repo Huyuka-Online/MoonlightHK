@@ -10,14 +10,21 @@ $alias = 'moonlighthk'
 Get-Command gh,keytool -ErrorAction Stop | Out-Null
 function Invoke-Checked([string]$App, [string[]]$Arguments) {
     & $App @Arguments
-    if ($LASTEXITCODE -ne 0) { throw "$App failed ($LASTEXITCODE)." }
+    if ($LASTEXITCODE -ne 0) { throw "$App $($Arguments -join ' ') failed (exit code $LASTEXITCODE)." }
 }
-Invoke-Checked gh @('auth','status')
+Write-Host "Checking GitHub CLI authentication..."
+Invoke-Checked gh @('auth','status','--hostname','github.com')
 New-Item -ItemType Directory -Force -Path $KeyDirectory | Out-Null
 $keystore = Join-Path $KeyDirectory "MoonlightHK.p12"
 # Refuse to replace an already established certificate without matching backup.
-$secretList = @(Invoke-Checked gh @('secret','list','--repo',$repo,'--json','name','--jq','.[].name'))
-$variableList = @(Invoke-Checked gh @('variable','list','--repo',$repo,'--json','name,value','--jq','.[] | select(.name=="HK_ANDROID_CERT_SHA256") | .value'))
+# Parse JSON in PowerShell rather than passing quote-sensitive jq expressions
+# through Windows PowerShell 5.1's legacy native argument quoting.
+Write-Host "Checking existing repository signing secrets..."
+$secretJson = (Invoke-Checked gh @('secret','list','--repo',$repo,'--json','name')) -join "`n"
+$secretList = @($secretJson | ConvertFrom-Json | ForEach-Object { $_.name })
+Write-Host "Checking the pinned signing certificate..."
+$variableJson = (Invoke-Checked gh @('variable','list','--repo',$repo,'--json','name,value')) -join "`n"
+$variableList = @($variableJson | ConvertFrom-Json | Where-Object { $_.name -eq 'HK_ANDROID_CERT_SHA256' } | ForEach-Object { $_.value })
 if (!(Test-Path -LiteralPath $keystore) -and
     (($secretList -contains 'HK_ANDROID_KEYSTORE_B64') -or $variableList.Count -gt 0)) {
     throw 'Signing configuration already exists. Restore the original keystore instead of generating a new certificate.'
