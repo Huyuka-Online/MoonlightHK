@@ -30,9 +30,9 @@ A successful build is not release approval. Verify the actual payload:
 
 ## Version allocation (required for new releases)
 
-- [ ] Confirm channel and version range in [version and release policy](RELEASE_VERSION_POLICY.md): regular stable patch 0, test patch 1–9, stable hotfix patch ≥10; no reused tags or lower updates.
-- [ ] Stable hotfix originates from the approved stable line; only necessary reviewed fixes are backported and then synchronized into the test/platform sources.
-- [ ] Confirm matching application version, global test number, channel, strictly increasing Android versionCode and existing signing identity on the released artifacts.
+- [ ] Confirm channel and version range in [version and release policy](RELEASE_VERSION_POLICY.md): regular stable patch 0, test slot 1–9, stable hotfix TH (test slot T and positive revision H); compare project-specific version tuples, not raw patch numbers; no reused tags or lower updates.
+- [ ] Stable hotfix continues from the current test source; verify the full integrated build and obtain stable approval, then retain the fix in the test/platform sources.
+- [ ] Confirm matching application version, global test number, channel, project-specific version ordering, strictly increasing Android versionCode and existing signing identity on the released artifacts; verify hotfix-to-next-test upgrade (e.g. 0.6.31 to 0.6.4).
 - [ ] Confirm stable/hotfix approval marker, or numbered prerelease status for a test; never mark a test Latest.
 
 ## 0.5.0 audit

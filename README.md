@@ -103,7 +103,7 @@ See [the Korean build and test guide](README_KO.md) for detailed instructions. T
 
 ### Test releases
 
-For new releases, use 0.X.0 for regular stable, 0.X.1–0.X.9 for numbered tests, and 0.X.10 or higher for stable hotfixes. See the [version and release policy](docs/RELEASE_VERSION_POLICY.md) for advancement, channel behavior, and hotfix backports. Existing tags remain unchanged.
+For new releases, use 0.X.0 for regular stable, 0.X.1–0.X.9 for numbered tests, and a test-slot suffix for hotfixes (0.6.3 → 0.6.31 → 0.6.4). See the [version and release policy](docs/RELEASE_VERSION_POLICY.md) for project-specific ordering, channel behavior, and hotfix continuation. Existing tags remain unchanged.
 
 Stable releases retain vMAJOR.MINOR.PATCH and the stable updater's latest-release feed.
 Experimental releases use test-1, test-2, … and the title **MoonlightHK Test N**;

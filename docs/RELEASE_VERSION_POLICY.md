@@ -1,24 +1,29 @@
 # Version and release policy
 
-Maintainer decision following Test 6 (0.5.9), 2026-12-28. Apply this policy to newly published versions; do not rename, delete, reclassify, or replace historical releases and tags.
+Maintainer decision following Test 6 (0.5.9), 2026-12-28. Apply to newly published releases. Existing release tags and artifacts remain immutable.
 
 | Application version | Channel | GitHub release |
 | --- | --- | --- |
 | 0.X.0 | Regular stable | v0.X.0, approved stable, marked Latest |
 | 0.X.1 through 0.X.9 | Numbered public test | test-N (monotonically increasing global test number), prerelease, never Latest |
-| 0.X.10 and above | Stable hotfix | v0.X.10, v0.X.11, etc., approved stable, marked Latest |
+| 0.X.TH | Stable hotfix continued from test T with hotfix revision H | v0.X.TH, approved stable, marked Latest |
 
-All components (Windows, Android, and other platform sources) use the same application version for a release. Test numbers are independent of the third version component and never reset or reuse a published tag. Test and stable Android distribution packages retain the same package ID and permanent signing certificate.
+In the final component, T is a single digit 1–9 (the originating test slot); H is a positive decimal hotfix revision with no leading zero. For example, 0.6.3 is a test, 0.6.31 is its first hotfix, 0.6.32 is its second hotfix, and 0.6.310 is its tenth hotfix. Additional public test development then advances to 0.6.4 (not 0.7.x solely because a hotfix occurred). Hotfixes use the **current test source as their baseline**, not an independent older stable-source backport. Apply the fix, validate the resulting integrated build and obtain approval before publishing it as a stable hotfix. Retain the corrections when continuing test development.
 
-## Progression and hotfix handling
+All platforms share the application version of the release. The global test number N is distinct from T and never reuses an existing tag. Android stable and test distributions retain the same package ID and permanent signing certificate.
 
-- A normal cycle begins with an approved stable 0.X.0. Subsequent public test builds are 0.X.1–0.X.9; a successful tested feature cycle can be promoted to the next minor stable 0.(X+1).0 after maintainer approval and all release gates.
-- If the stable line needs an urgent fix during testing, branch from the actual current stable source, backport only the required correction and reviewed dependencies, and release the next free hotfix version: 0.X.10, 0.X.11, etc. Do not promote unrelated, unverified test features merely to fix stable. Merge/port the correction back into the development line and shared platform sources.
-- Compare the version components numerically, not lexicographically. 0.X.10 is higher than 0.X.9 and any same-minor test version. Preserve the rule that newly distributed tests must be newer than the current stable: once a hotfix closes the same-minor public test range, do not publish a lower-numbered test in that cycle. Continue internal validation until the next approved minor stable and its test cycle. This avoids downgrade/update dead ends.
-- Regular releases and hotfixes use the stable channel and require release/approved-version.txt approval and release/test-build.txt = 0. Tests use a positive, unused global test number, release/test-build.txt > 0, and GitHub prerelease status. Existing CI approval, signature, artifact integrity and source gates remain mandatory.
-- Stable-only users receive regular stable and stable hotfixes. Temporarily enrolled test users return to stable when a strictly newer stable/hotfix is installed under the existing update policy. Continuous-test users remain on the numbered test channel; do not silently switch their channel or downgrade.
-- Android currently computes versionCode as major × 1,000,000 + minor × 1,000 + patch. Reserve patch 10–999 for hotfixes in this encoding; revisit the encoding before any component would overflow its allocated range. Keep versionCode strictly increasing.
+## Project-specific version ordering
+
+The display version is not ordinary SemVer precedence. Parse the first two components numerically. Interpret the third component as (test slot, hotfix revision): 0 becomes (0,0), a single nonzero digit T becomes (T,0), and a multi-digit component TH becomes (T,H). Reject ambiguous zero or leading-zero revisions. Compare the tuple (major, minor, test slot, hotfix revision) lexicographically as integers.
+
+Examples (oldest to newest): 0.6.0, 0.6.1, 0.6.2, 0.6.3, 0.6.31, 0.6.32, 0.6.310, 0.6.4, 0.6.41, 0.6.5, 0.7.0. A hotfix of an earlier slot is not an upgrade from a later slot. Continue the current test slot rather than issue out-of-order fixes.
+
+- Stable and hotfix releases require explicit approval in release/approved-version.txt and release/test-build.txt = 0. Numbered tests use release/test-build.txt > 0, unused test tags, and prerelease status. All existing build, signature, source and integrity gates remain mandatory.
+- Stable-only users receive newer stable and hotfix releases. Temporary testers return to stable on installation of a newer stable/hotfix; continuous-test users remain on their selected test channel. The ordering logic and channel filter are independent.
+- Update the Qt and Android update-checker parsers and comparators, all relevant release/installer checks and Android versionCode generator together **before the first 0.6.x distribution**. Do not compare the final component as a single integer or rely on generic SemVer comparisons. Confirm installation and retained settings on both platforms.
+- Planned Android versionCode encoding: major × 100,000,000 + minor × 100,000 + test slot × 10,000 + hotfix revision. Validate minor 0–999, revision 0–9999 and the Android versionCode limit; reject overflow or invalid suffixes. Example: 0.6.3=630000, 0.6.31=630001, 0.6.32=630002, 0.6.4=640000. It stays strictly increasing across the new scheme and the existing 0.5.x codes. Changing the version label alone is not sufficient.
+- Test cases must cover 0.6.31 < 0.6.4, 0.6.39 < 0.6.310 < 0.6.4, 0.6.4 > 0.6.31, 0.7.0 > 0.6.99, no downgrade/equal-version offers, channel selection, Android migration from the existing 0.5.9 versionCode 5009, and transition from hotfix to later test. Use the same ordering in CI and release gating. Keep the existing published clients and release assets intact.
 
 ## Transition from 0.5.x
 
-The existing stable v0.5.6 and Test 6 (0.5.9, tag test-6) are historical exceptions to the new naming rule and remain immutable. The next planned regular stable would be 0.6.0 if approved. If a stable hotfix is necessary first, use 0.5.10 (then 0.5.11 if needed), not a new 0.5.6 or a reclassified test. No new build or stable promotion is authorized by this policy document alone.
+Current published stable v0.5.6 and Test 6 (0.5.9, tag test-6) remain unchanged. The next regular stable is planned as 0.6.0 only with maintainer approval. A hotfix continued from 0.5.9, if requested, would be 0.5.91, but must not be distributed until its update and installation compatibility is verified; the new ordering/encoding must be in place before any same-minor test continuation. This document defines the intended policy; existing binaries and CI are not yet changed, and this is not approval to start a new build or promote a stable release.
