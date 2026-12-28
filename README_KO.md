@@ -5,7 +5,7 @@
 - [x] Android 상단 햄버거 메뉴, PC 추가 및 프로필 아이콘, 세션 종료와 무관한 앱 종료 버튼 제거. 세로형은 카테고리 메뉴, 넓은 화면은 좌측 카테고리 목록 사용.
 - [x] Android와 Qt PC의 8개 설정 분류 통일: 영상 및 디스플레이 / 오디오 / 입력 및 터치 / 게임패드 / 화면 및 UI / 호스트 및 네트워크 / 성능 및 고급 / 업데이트 및 정보.
 - [x] Android의 기존 121개 설정 키·속성·기본값 보존, 퀄컴/네이티브 터치 코드 유지. 신규 항목 및 일부 영상 설정 제목 한국어 지원.
-- [x] Windows x64 설치판/포터블, 공통 키 서명 Android APK 공개 및 배포 파일 검사 통과. Mac 공통 소스/버전 동기화와 소스 검증 통과, 실제 Mac 빌드는 보류.
+- [x] Windows x64 설치판/포터블, 공통 키 서명 Android APK 공개 및 배포 파일 검사 통과. Mac 공통 소스/버전 동기화와 소스 검증 통과, 실제 Mac 빌드는 보류. [Linux x64 네이티브 컴파일](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52281809259)도 통과(배포 패키지 아님).
 - [ ] Thor 가로/세로, 게임패드 포커스, 설정/페어링 보존과 스트리밍 회귀 테스트. Windows/Steam Deck 실기 테스트. 전체 테마 개편, Rust 전환, x86/Linux 배포, 멀티디스플레이는 후속 작업.
 
 ## [테스트 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)

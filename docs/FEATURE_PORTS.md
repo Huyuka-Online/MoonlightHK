@@ -137,4 +137,4 @@ Release evidence: [Test 4 prerelease](https://github.com/Huyuka-Online/Moonlight
 
 ## Test 6 shared UI
 
-Android and Qt use the same information architecture, not the same native widgets. Video & display, Audio, Input & touch, Controller, Interface, Host & network, Performance & advanced, Updates & about. Preserve existing preference defaults and capability checks; no decoder changes. Windows x64 and signed Android prerelease verified; physical-device UI/controller regression validation and complete theme system remain pending.
+Android and Qt use the same information architecture, not the same native widgets. Video & display, Audio, Input & touch, Controller, Interface, Host & network, Performance & advanced, Updates & about. Preserve existing preference defaults and capability checks; no decoder changes. Windows x64 and signed Android prerelease verified; Linux x64 native compilation passed (not a distribution package); physical-device UI/controller regression validation and complete theme system remain pending.
