@@ -1,5 +1,13 @@
 # MoonlightHK — [0.5.6 정식 릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6)
 
+## [테스트 4 (0.5.7) — 통합 업데이트·로고·입력](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4)
+- [x] 정식만 / 차기 정식까지 테스트 참가 / 테스트 계속 수신 설정, 시작 시 업데이트 확인, 해당 플랫폼의 상위 버전만 선택, 공통 서명 유지.
+- [x] Moonlight 원형 모티브와 민트 HK 공통 로고 (Qt, 설치 프로그램, Android 적응형 아이콘).
+- [x] Qt 터치패드 가로·세로 감도(50–200%), 단축키 안내 HUD 및 키보드·패드 토글, 앱 종료. Android 호스트 종료와 분리한 앱 종료 및 탐색 화면 A/B 매핑.
+- [x] Windows x64·공통 서명 Android CI, 파일 해시 검증 및 Linux x64 네이티브 컴파일 성공. Test 4 프리릴리즈 공개.\n- [ ] 실기 업데이트/설정 유지, 게임패드 포커스, 아이콘/HUD 확인. macOS 컴파일 대기 및 x86/Linux 배포 패키지 미완료. 정식 브랜치는 0.5.6 유지.
+- [ ] 완전한 게임패드 메뉴, M3/Fluent/Glass 테마, 남은 Artemis 및 최신 Moonlight 선별 이식, Windows x86/Linux/SteamOS/macOS 패키지, Rust 전환, SunshineHK 멀티디스플레이.
+- 0.5.6에서 첫 테스트 참가는 Test 4를 수동 설치합니다. 설치판보다 높은 버전만 알리고, 정식 복귀형은 더 높은 정식판 설치 후 자동으로 정식 채널로 복귀합니다. Android/포터블은 릴리즈 페이지, Windows x64 설치판은 검증된 대화형 업데이트를 사용합니다.
+
 ## 테스트 3 (0.5.5) — Android 원본 기능 복원
 - [x] Android는 Artemis(Moonlight Noir) 원본 c5cf27f와 고정 Common C c9994368 기반으로 전환. 데스크톱은 Moonlight Qt 6.2.0 유지, Artemis Qt는 기능 참고.
 - [x] 원본 디코더·입력·빠른 메뉴·사용자 지정 해상도/비트레이트·HUD·프로필·보조 화면 제어 경로 보존.
@@ -8,13 +16,13 @@
 - [x] 2026-12-28 유지보수자 AYN Thor Qualcomm 옵션 정상 동작 확인. 기능 동작 기준의 테스트 통과이며 모든 기능/지연시간 검증은 아님.
 - [ ] Sunshine/Apollo/Vibepollo, 기타 코덱·장치 및 설정 이행 검증.
 - [x] Android 공통 서명 키 등록 및 인증서 검증, Windows x64/Android 통합 CI 및 파일별 해시 확인 후 0.5.6 정식 공개.
-- [ ] 다음 테스트: 정식/정식 복귀형 테스트/테스트 계속 수신 채널 옵션, Moonlight 원형+민트 HK 공통 아이콘.
+- [x] Test 4에 업데이트 채널 옵션과 공통 HK 아이콘 소스 반영.
 - [ ] OTP 페어링은 보안 검토, AI 3D는 모델 출처 검증 후 재개. 최신 원본 Moonlight Android 수정 사항 선별 이식.
 - [ ] Rust 전환, 통합 테마 및 게임패드 UI, 듀얼스크린/멀티모니터와 가칭 SunshineHK는 이후 로드맵. 기본 호환성 기준은 Sunshine.
 - 테스트 2는 공개되었으나 Thor에서 퀄컴·Artemis 이식 부족이 확인되어 테스트 3에서 개선. 0.5.6 정식 릴리즈로 승격 완료.
 
 
-2026-12-28 / 정식 기준 0.5.6 · 다음 개발 Test 4
+2026-12-28 / 정식 기준 0.5.6 · 프리릴리즈 Test 4 (0.5.7)
 
 ## 테스트 2 변경 사항 (이전 프리릴리즈)
 
