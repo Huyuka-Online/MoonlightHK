@@ -21,39 +21,27 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - name: Prepare pinned native Android source and Artemis reference overlay
+      - name: Prepare pinned Artemis Android source and Test 3 overlay
         run: python3 platforms/prepare.py android --output "$RUNNER_TEMP/hk-android"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
-          java-version: '25'
-      - name: Test virtual display policy
+          java-version: '21'
+      - name: Test host launch policy and prepared-source invariants
         run: |
+          app="$RUNNER_TEMP/hk-android/app/src/main/java/com/limelight"
           mkdir -p "$RUNNER_TEMP/hk-launch-test"
-          javac -d "$RUNNER_TEMP/hk-launch-test" \
-            "$RUNNER_TEMP/hk-android/app/src/main/java/com/limelight/nvstream/http/ApolloLaunchOptions.java" \
-            platforms/android/ApolloLaunchOptionsTest.java
-          java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.nvstream.http.ApolloLaunchOptionsTest
-      - name: Test native touch and decoder policy
-        run: |
-          app="$RUNNER_TEMP/hk-android/app/src/main/java/com/limelight"
-          javac -d "$RUNNER_TEMP/hk-launch-test" \
-            "$app/HkTouchRoute.java" "$app/binding/video/HkDecoderOptions.java" \
-            platforms/android/HkFeaturePolicyTest.java
-          java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.HkFeaturePolicyTest
-      - name: Test app UUID and fractional host refresh policy
-        run: |
-          app="$RUNNER_TEMP/hk-android/app/src/main/java/com/limelight"
           javac -d "$RUNNER_TEMP/hk-launch-test" \
             "$app/nvstream/http/HkLaunchPolicy.java" platforms/android/HkLaunchPolicyTest.java
           java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.nvstream.http.HkLaunchPolicyTest
+          python3 platforms/android/check-noir-test3.py "$RUNNER_TEMP/hk-android"
       - name: Prepare pinned Android SDK and NDK
         run: |
           set +o pipefail
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           set -o pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "ndk;30.0.16248370"
-          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;30.0.16248370"
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
       - name: Capture exact prepared source and modification notices
         run: bash platforms/android/engineering-bundle.sh source "$RUNNER_TEMP/hk-android" "$RUNNER_TEMP/hk-android-artifact"
       - name: Compile engineering debug APK

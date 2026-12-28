@@ -108,3 +108,12 @@ is not corresponding source for an Android APK. See
 ## Test 1 feature provenance
 
 The second Android patch adapts input gesture routing and selected vendor MediaCodec parameters from the supplied Artemis Android revision. The upstream Android native core remains pinned and intact. Desktop resolution scaling is informed by Artemis Qt; desktop native touch is already implemented by Moonlight Qt. See docs/FEATURE_PORTS.md and NOTICE.md. Android debug test bundles include the exact prepared source, native dependency sources, Java dependency source references/snapshots and notices. Further dependency distribution audit and production signing remain pending.
+
+## Test 3 Android source change
+Test 3 uses original Artemis Android c5cf27f and its pinned native core c9994368
+rather than the historical Moonlight Android 12.2 overlay. The binary matching
+source, original license and recursive dependencies must accompany the APK.
+Test 3 rebuilds with the SHA-256-pinned Moonlight mobile-deps v4 archive, not
+Noir prebuilt libraries. No MiDaS model or 3D runtime is included.
+See [Android engineering bundle](platforms/android/ENGINEERING-ARTIFACT.md)
+for exact sources, coordinates, notices and remaining redistribution review.

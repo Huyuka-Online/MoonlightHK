@@ -1,5 +1,13 @@
 # Changelog
 
+## Test 3 — 0.5.5 candidate
+
+- Android rebased on pinned Artemis/Noir with original decoder, input, custom sizing, quick menu, HUD, profiles and external screen features.
+- Unified host Quit App / update / help / settings affordances and browse orientation preference, Korean and English labels.
+- Keep old package identity; migrate compatible preferences; bound decoder fallback, paired clipboard and explicit host-command confirmation.
+- MiDaS AI 3D and OTP UI excluded pending provenance/security review. Windows x64 version/channel bump only. Compilation and device verification distinct.
+
+
 ## Test 2 — 0.5.4 staged candidate
 
 - Android fresh paired app-list UUID forwarding (opt-in), per-axis virtual trackpad sensitivity.

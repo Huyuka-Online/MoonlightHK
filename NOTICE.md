@@ -63,3 +63,15 @@ review before broad distribution. Names identify origins and compatibility.
 
 Matching application source: https://github.com/Huyuka-Online/MoonlightHK/releases
 See THIRD_PARTY_SOURCES.md for dependency sources and build instructions.
+
+## Test 3 modification notice (Android)
+The original Artemis Android (formerly Moonlight Noir) revision listed above is
+the Android application source base, including its pinned Common C fork and
+recursive ENet. Moonlight Android 12.2 is retained as an earlier integration and
+mobile dependency/build reference. Test 3 patches the original code for bounded
+decoder retries, diagnostic logging, paired certificate checking, clipboard
+bounds, explicit command confirmation, host quit and update actions,
+portrait/landscape selection, identity and configuration migration.
+Original contributors and license terms are unchanged; original prebuilt
+native libraries, model weights, optional AI 3D dependencies and branded
+launcher/store assets are not redistributed. See platforms/android/ENGINEERING-ARTIFACT.md.

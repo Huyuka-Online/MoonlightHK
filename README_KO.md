@@ -1,4 +1,14 @@
-# MoonlightHK — 테스트 2 / 0.5.4 개발 후보
+# MoonlightHK — 테스트 3 / 0.5.5 개발 후보
+
+## 테스트 3 (0.5.5) — Android 원본 기능 복원
+- [x] Android는 Artemis(Moonlight Noir) 원본 c5cf27f와 고정 Common C c9994368 기반으로 전환. 데스크톱은 Moonlight Qt 6.2.0 유지, Artemis Qt는 기능 참고.
+- [x] 원본 디코더·입력·빠른 메뉴·사용자 지정 해상도/비트레이트·HUD·프로필·보조 화면 제어 경로 보존.
+- [x] 상단 호스트 앱 종료/업데이트/도움말/설정, 자동·세로·가로 선택, 한국어/영어 공통 메뉴.
+- [ ] CI 빌드와 Thor/Sunshine/Apollo/Vibepollo 실기 검증. 디코더가 vendor 키를 실제 적용하는지는 실기에서 확인.
+- [ ] OTP 페어링은 보안 검토, AI 3D는 모델 출처 검증 후 재개. 최신 원본 Moonlight Android 수정 사항 선별 이식.
+- [ ] Rust 전환, 통합 테마 및 게임패드 UI, 듀얼스크린/멀티모니터와 가칭 SunshineHK는 이후 로드맵. 기본 호환성 기준은 Sunshine.
+- 테스트 2는 공개되었으나 Thor에서 퀄컴·Artemis 이식 부족이 확인되어 테스트 3에서 개선. 정식 버전은 그대로 유지.
+
 
 2026-12-28 / 정식 기준 0.5.2, 테스트 1 후보
 
@@ -89,4 +99,4 @@ Windows x64 업데이트 검증이 남아 있습니다. macOS Intel/Apple Silico
 
 ## 원본 소스와 라이선스
 
-Moonlight Qt 6.2.0, Artemis Qt, 원본 Artemis Android 및 실제 Android 빌드 기반인 Moonlight Android 12.2와 Moonlight Common C의 정확한 출처를 [README](README.md), [SOURCE_INFO.txt](SOURCE_INFO.txt), [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)에 보존합니다. 원본 [GPL-3.0](LICENSE)과 각 의존성의 [라이선스](licenses/README.md)를 준수해야 합니다. 배포 전에 구성 파일과 의존성의 실제 라이선스 및 출처를 검토하세요. 비공식 독립 파생 프로젝트이며 GitHub 포크 네트워크로 연결된 저장소는 아닙니다. [NOTICE.md](NOTICE.md)에 원본 저작권 및 수정 이력을, [배포 체크리스트](docs/RELEASE_CHECKLIST.md)에 실제 배포 전 확인 항목을, [SECURITY.md](SECURITY.md)에 보안 신고 방법을 정리했습니다.
+Moonlight Qt 6.2.0, Artemis Qt, 원본 Artemis Android 및 테스트 1/2의 Android 빌드 기반인 Moonlight Android 12.2와 Moonlight Common C의 정확한 출처를 [README](README.md), [SOURCE_INFO.txt](SOURCE_INFO.txt), [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)에 보존합니다. 원본 [GPL-3.0](LICENSE)과 각 의존성의 [라이선스](licenses/README.md)를 준수해야 합니다. 배포 전에 구성 파일과 의존성의 실제 라이선스 및 출처를 검토하세요. 비공식 독립 파생 프로젝트이며 GitHub 포크 네트워크로 연결된 저장소는 아닙니다. [NOTICE.md](NOTICE.md)에 원본 저작권 및 수정 이력을, [배포 체크리스트](docs/RELEASE_CHECKLIST.md)에 실제 배포 전 확인 항목을, [SECURITY.md](SECURITY.md)에 보안 신고 방법을 정리했습니다.

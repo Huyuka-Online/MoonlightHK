@@ -27,11 +27,11 @@ case "$mode" in
     mkdir -p "$tmp/build-provenance"
     {
         echo "MoonlightHK commit: $(git -C "$root" rev-parse HEAD)"
-        echo "Moonlight Android commit: $(git -C "$source_dir" rev-parse HEAD)"
+        echo "Artemis Android commit: $(git -C "$source_dir" rev-parse HEAD)"
         git -C "$source_dir" submodule status --recursive
         git -C "$source_dir" status --short
     } > "$tmp/build-provenance/REVISIONS.txt"
-    git -C "$source_dir" diff --binary HEAD > "$tmp/build-provenance/prepared-source.diff"
+    git -C "$source_dir" diff HEAD > "$tmp/build-provenance/prepared-source.diff"
     cp "$root/NOTICE.md" "$root/THIRD_PARTY_SOURCES.md" "$root/Build1.patch" "$tmp/build-provenance/"
     mkdir -p "$tmp/build-provenance/platforms"
     cp "$root/platforms/prepare.py" "$tmp/build-provenance/platforms/"
@@ -74,14 +74,22 @@ PY
         git -C "$deps" rev-parse HEAD
         git -C "$deps" submodule status --recursive
     } > "$tmp/dependency-sources/NATIVE-REVISIONS.txt"
-    checkout_exact https://github.com/google/desugar_jdk_libs.git \
-        73170c345e6a762fc6a1f0301bb15218850023ef "$tmp/dependency-sources/desugar_jdk_libs"
     checkout_exact https://github.com/cgutman/ShieldControllerExtensions.git \
         48356a2263839949fdfdf0795b3d8cc38edeef9b "$tmp/dependency-sources/ShieldControllerExtensions"
     checkout_exact https://github.com/jmdns/jmdns.git \
         2570b99a40ccaa3d3ef8352c20f25cca0ca3d477 "$tmp/dependency-sources/jmdns"
     checkout_exact https://github.com/lysine-dev/okhttp.git \
-        be5151ac3b63d3db405b9dbb62632c36cc6a657e "$tmp/dependency-sources/okhttp"
+        4984568367caaf359b82c452bd28b5e192824d1c "$tmp/dependency-sources/okhttp"
+    checkout_exact https://github.com/bcgit/bc-java.git \
+        228211ecb973fe87fdd0fc4ab16ba0446ec1a29c "$tmp/dependency-sources/bc-java"
+    checkout_exact https://github.com/google/gson.git \
+        257bee9eff81889893ca02a6925aa1b620378e9e "$tmp/dependency-sources/gson"
+    checkout_exact https://github.com/ByteHamster/SearchPreference.git \
+        0c5669a6423292f1653abd9259a4040dad96f84e "$tmp/dependency-sources/SearchPreference"
+    checkout_exact https://github.com/PhilJay/MPAndroidChart.git \
+        0c2ac2d9cc169af2d5a8226d128fe90762f80a52 "$tmp/dependency-sources/MPAndroidChart"
+    checkout_exact https://github.com/material-components/material-components-android.git \
+        84c0e6d6d493fcf176d2099683245b78afbeb78d "$tmp/dependency-sources/material"
     cp "$root/platforms/android/ENGINEERING-ARTIFACT.md" "$tmp/dependency-sources/"
     tar --exclude='.git' -czf "$output_dir/MoonlightHK-Android-dependency-sources.tar.gz" -C "$tmp" dependency-sources
 

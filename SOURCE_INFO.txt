@@ -1,4 +1,4 @@
-Unofficial MoonlightHK, Test 2 / 0.5.4 staged candidate; stable baseline 0.5.2
+Unofficial MoonlightHK, Test 3 / 0.5.5 candidate; stable baseline 0.5.2
 Base: Moonlight Qt 6.2.0
 Original source: https://github.com/moonlight-stream/moonlight-qt
 Pinned revision: de2467e433821664cdd2224aad8c89a625be1ad9
@@ -26,3 +26,7 @@ Original Artemis Android reference: https://github.com/ClassicOldSong/moonlight-
 Native Android base: https://github.com/moonlight-stream/moonlight-android/tree/ac389578b6f2bfca107f21e6756355f48f56d81b
 Android patch order: Artemis-virtual-display.patch then Artemis-input-decoder.patch, then Artemis-parity.patch.
 Test releases: test-N prerelease, separate from stable vMAJOR.MINOR.PATCH.
+
+Test 3 Android base: https://github.com/ClassicOldSong/moonlight-android/tree/c5cf27f4dc822db0e863c4691e7a70c74bea977a
+Common C: https://github.com/ClassicOldSong/moonlight-common-c/tree/c999436858471dfefa7617af3b7dc03ec1644ce4
+Current Android patch: platforms/android/Artemis-noir-test3.patch; older Android patches are historical.

@@ -8,8 +8,9 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 QT_REPO = "https://github.com/moonlight-stream/moonlight-qt.git"
 QT_REV = "de2467e433821664cdd2224aad8c89a625be1ad9"
-ANDROID_REPO = "https://github.com/moonlight-stream/moonlight-android.git"
-ANDROID_REV = "ac389578b6f2bfca107f21e6756355f48f56d81b"
+ANDROID_REPO = "https://github.com/ClassicOldSong/moonlight-android.git"
+ANDROID_REV = "c5cf27f4dc822db0e863c4691e7a70c74bea977a"
+ANDROID_CORE_REV = "c999436858471dfefa7617af3b7dc03ec1644ce4"
 ANDROID_ID = "io.github.huyukaonline.moonlighthk"
 DESKTOP_ID = "io.github.huyukaonline.MoonlightHK"
 
@@ -28,6 +29,7 @@ def clone_pinned(repo, revision, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     run("git", "init", str(target))
     run("git", "config", "core.autocrlf", "false", cwd=target)
+    run("git", "config", "core.whitespace", "cr-at-eol", cwd=target)
     run("git", "remote", "add", "origin", repo, cwd=target)
     run("git", "fetch", "--depth", "1", "origin", revision, cwd=target)
     run("git", "checkout", "--detach", "FETCH_HEAD", cwd=target)
@@ -109,25 +111,37 @@ def prepare_linux(source):
 
 
 def prepare_android(source, version):
-    # Keep the newer upstream Android streaming core. Only apply the reviewed
-    # Artemis-informed protocol overlay; never replace it with the fork snapshot.
-    for name in ("Artemis-virtual-display.patch", "Artemis-input-decoder.patch", "Artemis-parity.patch"):
-        patch = ROOT / "platforms/android" / name
-        run("git", "apply", "--check", str(patch), cwd=source)
-        run("git", "apply", str(patch), cwd=source)
+    # Test 3 changes the Android base, not the desktop Qt base. Check the
+    # exact recursively pinned fork core rather than guessing from the ZIP.
+    core = source / "app/src/main/jni/moonlight-core/moonlight-common-c"
+    if output("git", "rev-parse", "HEAD", cwd=core) != ANDROID_CORE_REV:
+        raise RuntimeError("Unexpected Artemis Android native core")
+    patch = ROOT / "platforms/android/Artemis-noir-test3.patch"
+    run("git", "apply", "--check", str(patch), cwd=source)
+    run("git", "apply", str(patch), cwd=source)
+    main = source / "app/src/main"
+    # Do not redistribute binaries or model weights whose exact sources have
+    # not been established, or fork-branded launcher/store artwork.
+    for directory in (main / "jni/moonlight-core/libopus",
+                      main / "jni/moonlight-core/openssl", source / "store-assets"):
+        shutil.rmtree(directory)
+    for file in (main / "assets/midas-midas-v2-w8a8.tflite",
+                 main / "java/com/limelight/utils/Stereo3DRenderer.java",
+                 main / "java/com/limelight/utils/ReflectivePaddingInt8Minimal.java",
+                 main / "res/drawable-xhdpi/atv_banner.png"):
+        file.unlink()
+    for icon in (main / "res").glob("mipmap-*/ic_launcher*.png"):
+        icon.unlink()
     gradle = source / "app/build.gradle"
-    major, minor, patch = map(int, version.split("."))
-    if minor >= 1000 or patch >= 1000:
-        raise RuntimeError("Android version-code components exceed reserved range")
-    version_code = max(1, major * 1000000 + minor * 1000 + patch)
-    replace_once(gradle, 'applicationId "com.limelight.root"', f'applicationId "{ANDROID_ID}.root"')
-    replace_once(gradle, 'applicationId "com.limelight"', f'applicationId "{ANDROID_ID}"')
-    replace_once(gradle, 'versionName "12.2"', f'versionName "{version}"')
-    replace_once(gradle, 'versionCode = 315', f'versionCode = {version_code}')
-    for suffix in (" (Debug)", " (Root Debug)", "", " (Root)"):
-        replace_once(gradle, f'"Moonlight{suffix}"', f'"MoonlightHK{suffix}"')
-    # Keep com.limelight namespace/JNI symbols, upstream release ".unofficial"
-    # suffix, and signature separation. Experimental touch and decoder options default off.
+    major, minor, patch_version = map(int, version.split("."))
+    version_code = major * 1000000 + minor * 1000 + patch_version
+    if version != "0.5.5":
+        replace_once(gradle, 'versionName "0.5.5"', f'versionName "{version}"')
+        replace_once(gradle, "versionCode = 5005", f"versionCode = {version_code}")
+    if int((ROOT / "release/test-build.txt").read_text()) != 3:
+        raise RuntimeError("Review version-specific Noir overlay before next numbered test")
+    # Keep the original license and surviving dependency notices. The Gradle
+    # task obtains only the SHA-256-pinned Moonlight mobile-deps v4 binaries.
 
 
 def main():

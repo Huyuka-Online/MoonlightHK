@@ -58,6 +58,12 @@ notes=$(mktemp)
 cat > "$notes" <<NOTES
 ## MoonlightHK Test $number ($version) / 테스트 $number
 
+Test 3 switches the Android base to pinned original Artemis Android (Noir).
+It restores the original input, vendor decoder and presentation features,
+adds common update / host Quit App actions and auto / portrait / landscape
+browsing. Device verification remains pending. AI 3D/model and OTP pairing
+are excluded; Windows x64 changes are version/channel only.
+
 Experimental prerelease; not a stable update. Windows x64 installer is unsigned.
 Android APK is debug-signed and may require uninstall/reinstall between CI runs;
 back up settings first. Windows test installer shares the MoonlightHK installation

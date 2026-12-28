@@ -2,10 +2,20 @@
 
 An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for desktop and Moonlight Android for native Android, with selected improvements from Artemis Qt and original Artemis Android. This is not a GitHub-linked fork or an official Moonlight/Artemis release.
 
-**Stable baseline:** 0.5.2 (Windows x64). **Development staging:** Test 2 / 0.5.4 candidate (numbered prerelease; compilation and runtime verification tracked separately).  
+**Stable baseline:** 0.5.2 (Windows x64). **Development staging:** Test 3 / 0.5.5 candidate (numbered prerelease; compilation and runtime verification tracked separately).  
+
+### Test 3 — Android feature restoration (0.5.5)
+- [ ] CI compilation and release verification; real-device testing is separate.
+- [x] Pinned original Artemis Android/Noir base with its pinned Common C; retained original decoder and input options, quick menu, profiles, external-screen control, HUD/logging, custom video modes.
+- [x] Common Android toolbar (host Quit App, update, help, settings), auto/portrait/landscape layout and Korean/English labels; native menus and mobile grid retained.
+- [ ] Verify Thor Qualcomm latency, ordinary Sunshine/Apollo compatibility, migration, controller focus and other restored features on hardware.
+- [ ] Restore OTP pairing only after security review; AI 3D remains excluded until model provenance is verified. Selectively port newer Moonlight Android fixes.
+- [ ] Rust conversion, common theme system (Material 3 / Fluent / Glass / Classic), full controller UI and multi-display SunshineHK integration remain subsequent milestones.
+- Test 2 (0.5.4) was published, but Thor testing found incomplete Qualcomm and Artemis feature integration. Test 3 is a corrective prerelease, not stable.
+
 **Help / 도움말:** [MoonlightHK user guide](docs/HELP.md) · [한국어 빌드 및 테스트 안내](README_KO.md)
 
-Maintained by Huyuka-Online with ChatGPT-assisted development. MoonlightHK retains upstream Moonlight's streaming engine and compatibility while integrating selected improvements from the three reference source snapshots: Moonlight Qt, Artemis Qt, and original Artemis Android. Native Android additionally builds from pinned Moonlight Android 12.2.
+Maintained by Huyuka-Online with ChatGPT-assisted development. MoonlightHK retains upstream Moonlight's streaming engine and compatibility while integrating selected improvements from the three reference source snapshots: Moonlight Qt, Artemis Qt, and original Artemis Android. Test 3 Android builds from pinned original Artemis Android; Moonlight Android 12.2 was the Test 1/2 base.
 
 ## Current build
 
@@ -97,7 +107,7 @@ MoonlightHK would not exist without the work of the original developers. Credit 
 - Moonlight Qt — [v6.2.0](https://github.com/moonlight-stream/moonlight-qt/releases/tag/v6.2.0), pinned at [`de2467e`](https://github.com/moonlight-stream/moonlight-qt/commit/de2467e433821664cdd2224aad8c89a625be1ad9)
 - Artemis Qt — 0.6.7 development build, reference revision [`afe2de7`](https://github.com/wjbeckett/artemis/commit/afe2de7f2b24a2f6161f5672e8aa38450fa793ef)
 - Original Artemis Android (Moonlight Noir) — [c5cf27f](https://github.com/ClassicOldSong/moonlight-android/tree/c5cf27f4dc822db0e863c4691e7a70c74bea977a), native input and decoder reference.
-- Native Android build base: Moonlight Android 12.2, [ac38957](https://github.com/moonlight-stream/moonlight-android/tree/ac389578b6f2bfca107f21e6756355f48f56d81b).
+- Historical Test 1/2 Android build base: Moonlight Android 12.2, [ac38957](https://github.com/moonlight-stream/moonlight-android/tree/ac389578b6f2bfca107f21e6756355f48f56d81b).
 
 
 The build scripts obtain the pinned Moonlight source and its original submodules, then apply the current cumulative [Build1.patch](Build1.patch). The bundled `Modified_Source_Snapshot.zip` is the original Build 1 reference snapshot; the cumulative patch is authoritative for subsequent builds. Artemis Qt is a reference for selected enhancements; its complete streaming core is not substituted for the current Moonlight core.

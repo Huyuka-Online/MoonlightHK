@@ -56,7 +56,7 @@ index 83e6871..34948b2 100644
 +
 +namespace {
 +// Test channel is explicit; set to zero for a stable build.
-+constexpr int TestBuild = 2;
++constexpr int TestBuild = 3;
 +const QUrl TestReleases(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases?per_page=100"));
 +const QUrl LatestRelease(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases/latest"));
 +const QUrl ReleasesPage(QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases"));
@@ -2706,7 +2706,7 @@ index 4ac4fde..167b000 100644
 @@ -1 +1 @@
 -6.2.0
 \ No newline at end of file
-+0.5.4
++0.5.5
 \ No newline at end of file
 diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
 index f0c7dd3..eadd947 100644

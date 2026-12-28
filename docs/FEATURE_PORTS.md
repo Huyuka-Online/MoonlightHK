@@ -76,3 +76,23 @@ Test 2 source adds the next meaningful features while Test 1 runs. Do not update
 ### Review cautions
 
 Original Artemis Qt OTP reference logs PIN, salt and OTP hash and sends its initial OTP request over HTTP; do not transplant that implementation without a separate threat-model, protocol and log-redaction review. Quick menu uses a separate QQuickView and SDL dispatch; port only with lifecycle and focus parity checks. Android clipboard must preserve paired HTTPS, explicit consent, bounds and Android foreground access rather than blindly copying fork automatic sync.
+
+## Test 3 — original Artemis Android baseline
+Supersedes the selective Test 1/2 Android feature table (desktop rows remain).
+The original Artemis codepaths are retained, not certified working:
+custom resolution/bitrate/FPS, decoder ultra-low-latency and frame pacing,
+all mouse modes/native touch/pan/zoom/rotation, virtual pads and keyboard,
+profiles, controller/DeX features, external-screen controller, quick menu,
+HUD/logs, plain text clipboard and host commands. Test 3 adds common host quit,
+manual/startup updates and portrait/landscape browsing. MiDaS AI 3D and OTP
+UI intentionally excluded. No real concurrent multi-monitor stream yet.
+Test normal Sunshine first; virtual display and other extensions should be
+optional. Compare on Thor with original Noir; logs report requested codec
+formats and fallback attempts, not proof of firmware acceptance.
+Newer Moonlight Android 12.2 fixes must be ported selectively and regression
+tested. Rust remains committed after feature/device parity; unified
+Material 3/Fluent/glass/Classic design and gamepad-only UI follow. Dual-screen
+local companion panel first; independent multi-stream later requires a
+compatible host. SunshineHK (working title) is a separate future project;
+standard Sunshine is the compatibility baseline and host-exclusive functions
+will be grouped and explicitly marked as not guaranteed with other hosts.
