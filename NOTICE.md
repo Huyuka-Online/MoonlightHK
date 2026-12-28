@@ -10,6 +10,9 @@ projects, contributors and third-party authors retain their copyrights.
   and the recursively pinned upstream submodules.
 - [Artemis Qt](https://github.com/wjbeckett/artemis), reference revision
   afe2de7f2b24a2f6161f5672e8aa38450fa793ef.
+- [Artemis Android](https://github.com/ClassicOldSong/moonlight-android),
+  reference revision c5cf27f4dc822db0e863c4691e7a70c74bea977a. See
+  platforms/android/ARTEMIS_REVIEW.md and the verbatim reference license.
 - [Apollo](https://github.com/ClassicOldSong/Apollo),
   [Sunshine](https://github.com/LizardByte/Sunshine) and
   [Vibepollo](https://github.com/Nonary/Vibepollo): host compatibility and
@@ -31,6 +34,24 @@ Build1.patch records the exact changed files and modifications; see
 CHANGELOG.md and SOURCE_INFO.txt. Original copyright and license notices,
 including upstream additional permissions, are preserved.
 
+Experimental Android source preparation (2026-12-28): independent
+Moonlight Android 12.2 baseline with a new opt-in virtual-display request
+informed by Artemis Android; the pinned upstream native core is unchanged.
+This overlay was verified in the previous engineering APK; production release
+approval remains pending.
+
+Test 1 candidate (2026-12-28; 0.5.3): selected original Artemis Android
+Game.java / MediaCodecHelper.java input and MediaCodec parameter concepts,
+independently adapted to pinned newer Moonlight Android in
+platforms/android/Artemis-input-decoder.patch. The Qt resolution scaling concept
+is informed by Artemis Qt session/preferences; native touch/pen is existing
+Moonlight Qt protocol support, now selectable. Startup checks restore original
+Moonlight behavior using the independent MoonlightHK release feed. New code is
+GPLv3-compatible and original notices remain unchanged. No older fork core,
+prebuilt fork libraries, proprietary assets or model weights are imported.
+
+Test 2 staged changes: Android app UUID forwarding and trackpad sensitivity concepts from original Artemis Android; fractional host display request informed by Artemis Qt and Apollo src/nvhttp.cpp (mode parser accepts fractional rates as millihertz). Current Moonlight Common C integer stream FPS is unchanged. No fork code/core replacement.
+
 The application is distributed under GNU GPL version 3 (LICENSE). Existing
 GPLv3-or-later or more-permissive terms remain applicable to their respective
 material. Third-party licenses apply separately. No warranty is provided
@@ -42,3 +63,15 @@ review before broad distribution. Names identify origins and compatibility.
 
 Matching application source: https://github.com/Huyuka-Online/MoonlightHK/releases
 See THIRD_PARTY_SOURCES.md for dependency sources and build instructions.
+
+## Test 3 modification notice (Android)
+The original Artemis Android (formerly Moonlight Noir) revision listed above is
+the Android application source base, including its pinned Common C fork and
+recursive ENet. Moonlight Android 12.2 is retained as an earlier integration and
+mobile dependency/build reference. Test 3 patches the original code for bounded
+decoder retries, diagnostic logging, paired certificate checking, clipboard
+bounds, explicit command confirmation, host quit and update actions,
+portrait/landscape selection, identity and configuration migration.
+Original contributors and license terms are unchanged; original prebuilt
+native libraries, model weights, optional AI 3D dependencies and branded
+launcher/store assets are not redistributed. See platforms/android/ENGINEERING-ARTIFACT.md.

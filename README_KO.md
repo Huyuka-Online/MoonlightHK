@@ -1,6 +1,38 @@
-# MoonlightHK — Build 5 / 0.5.2
+# MoonlightHK — 0.5.6 정식 릴리즈 준비
 
-2026-12-28 / Windows x64 실험판
+## 테스트 3 (0.5.5) — Android 원본 기능 복원
+- [x] Android는 Artemis(Moonlight Noir) 원본 c5cf27f와 고정 Common C c9994368 기반으로 전환. 데스크톱은 Moonlight Qt 6.2.0 유지, Artemis Qt는 기능 참고.
+- [x] 원본 디코더·입력·빠른 메뉴·사용자 지정 해상도/비트레이트·HUD·프로필·보조 화면 제어 경로 보존.
+- [x] 상단 호스트 앱 종료/업데이트/도움말/설정, 자동·세로·가로 선택, 한국어/영어 공통 메뉴.
+- [x] Test 3 Windows x64·Android CI/릴리즈, Linux 네이티브 컴파일 성공.
+- [x] 2026-12-28 유지보수자 AYN Thor Qualcomm 옵션 정상 동작 확인. 기능 동작 기준의 테스트 통과이며 모든 기능/지연시간 검증은 아님.
+- [ ] Sunshine/Apollo/Vibepollo, 기타 코덱·장치 및 설정 이행 검증.
+- [ ] [Android 공통 서명 키 초기화](docs/ANDROID_SIGNING.md) 및 0.5.6 통합 릴리즈 CI.
+- [ ] 다음 테스트: 정식/정식 복귀형 테스트/테스트 계속 수신 채널 옵션, Moonlight 원형+민트 HK 공통 아이콘.
+- [ ] OTP 페어링은 보안 검토, AI 3D는 모델 출처 검증 후 재개. 최신 원본 Moonlight Android 수정 사항 선별 이식.
+- [ ] Rust 전환, 통합 테마 및 게임패드 UI, 듀얼스크린/멀티모니터와 가칭 SunshineHK는 이후 로드맵. 기본 호환성 기준은 Sunshine.
+- 테스트 2는 공개되었으나 Thor에서 퀄컴·Artemis 이식 부족이 확인되어 테스트 3에서 개선. 0.5.6 정식 후보는 통합 CI와 서명 구성 후 공개.
+
+
+2026-12-28 / 정식 기준 0.5.2, 테스트 1 후보
+
+## 테스트 2 후보 변경 사항
+
+- Android에서 새 실행 시 페어링된 호스트의 앱 목록에서 UUID를 검증하고 선택적으로 전송합니다. 숫자 ID와 기존 실행/재개 방식은 보존합니다.
+- Android 가상 트랙패드의 가로·세로 감도 조절 (50–200%, 기본 100%).
+- Qt/Android에서 59.94, 119.88, 239.76Hz Apollo 호스트 화면 요청을 추가합니다. 선택한 60/120/240 스트리밍 FPS와 일치할 때 새 실행에서만 적용하며, Common C의 스트리밍 FPS는 정수로 유지합니다. 완전한 소수점 스트리밍 정밀도는 별도 작업입니다.
+- [테스트 1 프리릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-1)는 Windows x64·Android와 해시 검증을 마치고 게시했습니다. Linux 네이티브 x64 컴파일도 성공했습니다. 테스트 2 Android APK 빌드가 성공했으며 Windows x64 검증과 후속 프리릴리즈를 준비합니다. 테스트 1 태그와 정식 릴리즈는 변경하지 않습니다.
+
+## 테스트 1 변경 사항
+
+- 공통 Qt: 시작 시 업데이트 확인 및 알림, 네이티브 터치·펜 사용 여부, 50–100% 스트리밍 요청 해상도 배율.
+- 별도 Android: 호스트 지원 시 네이티브 멀티터치, Qualcomm 펜스 및 MediaTek 디코더 실험 옵션. 모두 기본 OFF, 디코더 설정 실패 시 순정 설정 재시도.
+- Android 메인 화면 시작 시 해당 채널의 Android APK가 있는 새 릴리즈를 알립니다.
+- 정식 v0.5.2와 테스트 test-1, test-2 등을 분리합니다. 테스트 업데이트는 자동 설치하지 않습니다. 테스트 1의 알림 확인은 테스트 2부터 가능합니다.
+- 테스트 1 설치형은 기존 MoonlightHK 설치 ID를 공유합니다. 별도 실험은 포터블을 권장합니다. Android 디버그 서명은 CI마다 달라질 수 있어 재설치가 필요할 수 있습니다.
+- Windows x86, macOS, SteamOS/Linux는 소스/빌드 준비 및 엔지니어링 검증을 구분하며, 실제 지원 여부를 빌드 성공과 실기 테스트 후 결정합니다.
+
+[기능 비교 및 상세 로드맵](docs/FEATURE_PORTS.md) · [플랫폼 계획](docs/PLATFORM_PLAN.md)
 
 ## Build 5 변경 사항
 
@@ -71,4 +103,4 @@ Windows x64 업데이트 검증이 남아 있습니다. macOS Intel/Apple Silico
 
 ## 원본 소스와 라이선스
 
-Moonlight Qt 6.2.0, Moonlight Common C 및 Artemis Qt에 대한 정확한 출처를 [README](README.md), [SOURCE_INFO.txt](SOURCE_INFO.txt), [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)에 보존합니다. 원본 [GPL-3.0](LICENSE)과 각 의존성의 [라이선스](licenses/README.md)를 준수해야 합니다. 배포 전에 구성 파일과 의존성의 실제 라이선스 및 출처를 검토하세요. 비공식 독립 파생 프로젝트이며 GitHub 포크 네트워크로 연결된 저장소는 아닙니다. [NOTICE.md](NOTICE.md)에 원본 저작권 및 수정 이력을, [배포 체크리스트](docs/RELEASE_CHECKLIST.md)에 실제 배포 전 확인 항목을, [SECURITY.md](SECURITY.md)에 보안 신고 방법을 정리했습니다.
+Moonlight Qt 6.2.0, Artemis Qt, 원본 Artemis Android 및 테스트 1/2의 Android 빌드 기반인 Moonlight Android 12.2와 Moonlight Common C의 정확한 출처를 [README](README.md), [SOURCE_INFO.txt](SOURCE_INFO.txt), [THIRD_PARTY_SOURCES.md](THIRD_PARTY_SOURCES.md)에 보존합니다. 원본 [GPL-3.0](LICENSE)과 각 의존성의 [라이선스](licenses/README.md)를 준수해야 합니다. 배포 전에 구성 파일과 의존성의 실제 라이선스 및 출처를 검토하세요. 비공식 독립 파생 프로젝트이며 GitHub 포크 네트워크로 연결된 저장소는 아닙니다. [NOTICE.md](NOTICE.md)에 원본 저작권 및 수정 이력을, [배포 체크리스트](docs/RELEASE_CHECKLIST.md)에 실제 배포 전 확인 항목을, [SECURITY.md](SECURITY.md)에 보안 신고 방법을 정리했습니다.

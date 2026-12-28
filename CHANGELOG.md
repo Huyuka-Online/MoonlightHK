@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.5.6 — stable release candidate
+
+- Promote the Test 3 baseline after the maintainer reported working Qualcomm options on AYN Thor (2026-12-28); broader hardware checks remain pending.
+- Windows x64 and Android share one verified release gate. Android distribution APK uses a permanent project certificate and distinct release package ID; previous CI debug installations may require settings migration/re-pairing.
+- Stable channel 0, numeric version 0.5.6. Test tags remain immutable. Runtime channel selection and unified HK icon are next-test work.
+
+## Test 3 — 0.5.5 candidate
+
+- Android rebased on pinned Artemis/Noir with original decoder, input, custom sizing, quick menu, HUD, profiles and external screen features.
+- Unified host Quit App / update / help / settings affordances and browse orientation preference, Korean and English labels.
+- Keep old package identity; migrate compatible preferences; bound decoder fallback, paired clipboard and explicit host-command confirmation.
+- MiDaS AI 3D and OTP UI excluded pending provenance/security review. Windows x64 version/channel bump only. Compilation and device verification distinct.
+
+
+## Test 2 — 0.5.4 staged candidate
+
+- Android fresh paired app-list UUID forwarding (opt-in), per-axis virtual trackpad sensitivity.
+- Common Qt and Android optional Apollo fractional host display rate requests, without changing Common C integer stream FPS.
+- Test channel number 2; release pending Test 1 verification.
+
+## Test 1 — 0.5.3 candidate (2026-12-28)
+
+- Common Qt startup update notification, native touch/pen toggle and negotiated stream resolution scale.
+- Native Android optional touch forwarding, Qualcomm fence and MediaTek decoder-profile attempts, startup update notification. The virtual-display overlay is retained.
+- Numbered test-channel prereleases; stable versioned releases remain immutable.
+- Expanded three-source provenance, platform build checks, feature parity and committed Rust migration roadmap.
+- Engineering candidate: compilation and runtime verification are tracked separately; no claim of real-device latency improvement.
+
 ## 0.5.2 — Build 5 (2026-12-28)
 
 - Add an independent bilingual [MoonlightHK user guide](docs/HELP.md) for setup, updating, Apollo options, troubleshooting, hardware decoding and gamepads.

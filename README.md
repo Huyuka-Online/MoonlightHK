@@ -1,11 +1,24 @@
 # MoonlightHK
 
-An unofficial, independent patch-based downstream of Moonlight Qt (GPL-3.0), with selected Apollo compatibility features informed by Artemis Qt. This is not a GitHub-linked fork or an official Moonlight/Artemis release.
+An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for desktop and Moonlight Android for native Android, with selected improvements from Artemis Qt and original Artemis Android. This is not a GitHub-linked fork or an official Moonlight/Artemis release.
 
-**Development status:** Build 5 / **0.5.2** (Windows x64 help and community-link maintenance release).  
+**Stable baseline:** 0.5.2 (Windows x64). **Release staging:** 0.5.6 stable candidate from accepted Test 3 (0.5.5); publication requires successful combined CI and permanent Android signing.  
+
+### Test 3 — Android feature restoration (0.5.5)
+- [x] Test 3 Windows x64/Android CI and numbered release passed; Linux native compilation passed.
+- [x] Pinned original Artemis Android/Noir base with its pinned Common C; retained original decoder and input options, quick menu, profiles, external-screen control, HUD/logging, custom video modes.
+- [x] Common Android toolbar (host Quit App, update, help, settings), auto/portrait/landscape layout and Korean/English labels; native menus and mobile grid retained.
+- [x] Maintainer reported Qualcomm features operate on AYN Thor (2026-12-28). This is functional acceptance, not measured latency or complete device certification.
+- [ ] Verify ordinary Sunshine/Apollo compatibility, migration, controller focus, other restored features and decoder metrics.
+- [ ] Configure the [shared Android distribution signing key](docs/ANDROID_SIGNING.md), complete 0.5.6 combined release CI.
+- [ ] Next test: stable / test-until-stable / continuous test update preferences; unified Moonlight + mint HK logo across platforms.
+- [ ] Restore OTP pairing only after security review; AI 3D remains excluded until model provenance is verified. Selectively port newer Moonlight Android fixes.
+- [ ] Rust conversion, common theme system (Material 3 / Fluent / Glass / Classic), full controller UI and multi-display SunshineHK integration remain subsequent milestones.
+- Test 2 (0.5.4) was published, but Thor testing found incomplete Qualcomm and Artemis feature integration. Test 3 is a corrective prerelease, not stable.
+
 **Help / 도움말:** [MoonlightHK user guide](docs/HELP.md) · [한국어 빌드 및 테스트 안내](README_KO.md)
 
-Maintained by Huyuka-Online with ChatGPT-assisted development. MoonlightHK retains upstream Moonlight's streaming engine and compatibility while integrating selected improvements from Moonlight Qt and Artemis Qt after review.
+Maintained by Huyuka-Online with ChatGPT-assisted development. MoonlightHK retains upstream Moonlight's streaming engine and compatibility while integrating selected improvements from the three reference source snapshots: Moonlight Qt, Artemis Qt, and original Artemis Android. Test 3 Android builds from pinned original Artemis Android; Moonlight Android 12.2 was the Test 1/2 base.
 
 ## Current build
 
@@ -27,7 +40,7 @@ All Apollo-specific options are disabled by default. Launch options apply to new
 
 ## Downloads and testing
 
-Windows builds are generated in [GitHub Actions](https://github.com/Huyuka-Online/MoonlightHK/actions) and assembled as separate [GitHub Release](https://github.com/Huyuka-Online/MoonlightHK/releases) assets. Reviewed versions listed in `release/approved-version.txt` are published from current main only after a successful build and both local and remote SHA-256/size checks. Other versions stay draft; published tags are never overwritten. See [release checklist](docs/RELEASE_CHECKLIST.md). The single application version source is the patched `app/version.txt` (0.5.2 for Build 5). Asset names follow it:
+Windows builds are generated in [GitHub Actions](https://github.com/Huyuka-Online/MoonlightHK/actions) and assembled as separate [GitHub Release](https://github.com/Huyuka-Online/MoonlightHK/releases) assets. Reviewed versions listed in `release/approved-version.txt` are published from current main only after a successful build and both local and remote SHA-256/size checks. Other versions stay draft; published tags are never overwritten. See [release checklist](docs/RELEASE_CHECKLIST.md). The application version source is the patched `app/version.txt` (0.5.2 for stable Build 5; 0.5.3 for Test 1; 0.5.4 for Test 2). Historical stable asset names:
 
 - `MoonlightHK-0.5.2-Windows-x64-Setup.exe` — interactive per-user installer
 - `MoonlightHK-0.5.2-Windows-x64-Portable.zip` — standalone portable client
@@ -40,26 +53,43 @@ Extract the complete artifact to a separate folder, then run `Run-Preview.cmd`. 
 
 Build 2 adds manual clipboard send (**Ctrl+Alt+Shift+U**) and receive (**Ctrl+Alt+Shift+I**), plus optional focus-based synchronization. Only UTF-8 plain text up to 1 MiB is supported. The host must permit clipboard read/write for the paired client and active stream. Transfers are HTTPS with the paired host certificate; text is not logged or persisted by the client feature. Automatic sync can replace clipboard text; enable only if desired and avoid copying secrets. The existing Ctrl+Alt+Shift+V text-typing shortcut remains unchanged.
 
-See [the Korean build and test guide](README_KO.md) for detailed instructions. The visible product name and version are **MoonlightHK 0.5.2**; the pre-existing MoonlightHK settings namespace is deliberately retained.
+See [the Korean build and test guide](README_KO.md) for detailed instructions. The stable product name and version are **MoonlightHK 0.5.2**; Test 1 identifies itself separately; the pre-existing MoonlightHK settings namespace is deliberately retained.
 
-## Roadmap
+## Roadmap / current status
 
-- [x] Establish a Moonlight Qt 6.2.0-based build system
-- [x] Add initial experimental Apollo launch options
-- [x] Verify Windows portable builds and initial real-device compatibility
-- [x] Complete Build 2 / experimental clipboard synchronization milestone
-- [x] Complete Build 3 / 0.5.0 Windows installer and in-app updater implementation; maintainer sign-off
-- [ ] Evaluate quick menu, resolution scaling, fractional refresh rates, and OTP pairing
-- [ ] Verify cross-version installer update and preservation of settings/pairing (0.5.0 to 0.5.1)
-- [x] Prepare Build 4 / 0.5.1 Windows version-only patch and independent release automation
-- [x] Add experimental source preparation for macOS, SteamOS/Linux and native Android, plus a Windows x86 toolchain probe
-- [x] Validate source preparation jobs and the Windows x86 toolchain probe in CI
-- [x] Build 5 / 0.5.2: project help and community-link cleanup
-- [ ] Validate experimental native builds and real devices
-- [ ] Evaluate native macOS builds (Intel and Apple Silicon)
-- [ ] Explore a separate Android client based on Moonlight Android, including native touch input
+- [x] Moonlight Qt 6.2.0 desktop base, separate identity, initial Apollo launch options and explicit app quit.
+- [x] Experimental clipboard sync; 0.5.0 installer and manual in-app stable updater (maintainer-approved baseline).
+- [x] Windows x64 0.5.1 version-only update test release; 0.5.2 help/community maintenance.
+- [x] Independent platform preparation / Windows x86 probe; source-preparation CI passed.
+- [x] Android virtual-display overlay and previous debug APK engineering bundle compiled with all four ABIs.
+- [x] Test 1 source: startup update notification, Qt native touch/mouse choice and negotiated resolution scale, Android native multitouch plus optional Qualcomm and MediaTek decoder profiles.
+- [x] Numbered test prerelease workflow, separate from immutable stable version tags.
+- [x] Test 1 Windows x64 installer/portable and Android debug APK package, matching source and remote checksum validation; [test-1 prerelease published](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-1).
+- [x] Test 1 Linux x64 native ELF compile; AppImage and SteamOS real-device testing pending.
+- [x] Test 2 Android engineering APK and source bundle CI succeeded.
+- [ ] Test 2 Windows compilation verification; macOS universal runner/compile; real-device testing for all new ports.
+- [ ] Verify update from previous **Test 1** to **Test 2**, Windows settings/pairing retention and stable-channel isolation.
+- [x] Test 2 staged source: paired Android app UUID lookup, per-axis trackpad sensitivity and Apollo fractional host display requests on Qt/Android.
+- [ ] Test 2 compile/device validation; remaining quick menu, full fractional streaming precision, OTP pairing, Android clipboard and additional input/UI modes.
+- [ ] Windows x86: dedicated 32-bit compiler, Qt/dependency and renderer build; no 32-bit binary yet.
+- [ ] SteamOS/Linux AppImage packaging and both Gaming Mode and desktop validation; macOS signing/package checks.
+- [ ] **Committed next phase: Rust migration** after feature integration and verification, preserving protocol and platform parity. Not merely a feasibility review; do not remove the working build until Rust replacements pass parity tests.
 
-See [platform preparation](platforms/README.md) and [the platform and upstream maintenance plan](docs/PLATFORM_PLAN.md). All platform and updater plans require verification before they are considered supported.
+[Detailed platform roadmap](docs/PLATFORM_PLAN.md) · [Feature-port matrix and test criteria](docs/FEATURE_PORTS.md)
+
+### Test releases
+
+Stable releases retain vMAJOR.MINOR.PATCH and the stable updater's latest-release feed.
+Experimental releases use test-1, test-2, … and the title **MoonlightHK Test N**;
+they are GitHub prereleases and never marked Latest. Test builds use a numeric app
+version (Test 1 is 0.5.3; Test 2 is 0.5.4), with a separate test-channel number. Test updates are
+notification-only; download manually. The Windows test installer shares the
+existing MoonlightHK installation identity. Prefer the portable package for
+isolated testing. The Android debug key is ephemeral and may require reinstall.
+
+The first startup notification can only be validated once a newer test is
+published. Stable clients never consume test prereleases. Offline checks are silent.
+No unverified platform binary is relabeled as a supported release.
 
 ## Upstream projects and acknowledgements
 
@@ -70,6 +100,7 @@ MoonlightHK would not exist without the work of the original developers. Credit 
 | [Moonlight Qt](https://github.com/moonlight-stream/moonlight-qt) | Primary application and streaming client foundation |
 | [Moonlight Common C](https://github.com/moonlight-stream/moonlight-common-c) | Upstream streaming protocol implementation, retained through the original pinned submodule |
 | [Artemis Qt](https://github.com/wjbeckett/artemis) | Reference for Apollo-specific client features and request formats |
+| [Artemis Android](https://github.com/ClassicOldSong/moonlight-android) | Separate native Android protocol and input reference; [experimental overlay](platforms/android/ARTEMIS_REVIEW.md) |
 | [Apollo](https://github.com/ClassicOldSong/Apollo) | Host-side compatibility target |
 | [Sunshine](https://github.com/LizardByte/Sunshine) | Host-side streaming compatibility target |
 | [Vibepollo](https://github.com/Nonary/Vibepollo) | Reference for authenticated clipboard API and host permissions |
@@ -78,6 +109,9 @@ MoonlightHK would not exist without the work of the original developers. Credit 
 
 - Moonlight Qt — [v6.2.0](https://github.com/moonlight-stream/moonlight-qt/releases/tag/v6.2.0), pinned at [`de2467e`](https://github.com/moonlight-stream/moonlight-qt/commit/de2467e433821664cdd2224aad8c89a625be1ad9)
 - Artemis Qt — 0.6.7 development build, reference revision [`afe2de7`](https://github.com/wjbeckett/artemis/commit/afe2de7f2b24a2f6161f5672e8aa38450fa793ef)
+- Original Artemis Android (Moonlight Noir) — [c5cf27f](https://github.com/ClassicOldSong/moonlight-android/tree/c5cf27f4dc822db0e863c4691e7a70c74bea977a), native input and decoder reference.
+- Historical Test 1/2 Android build base: Moonlight Android 12.2, [ac38957](https://github.com/moonlight-stream/moonlight-android/tree/ac389578b6f2bfca107f21e6756355f48f56d81b).
+
 
 The build scripts obtain the pinned Moonlight source and its original submodules, then apply the current cumulative [Build1.patch](Build1.patch). The bundled `Modified_Source_Snapshot.zip` is the original Build 1 reference snapshot; the cumulative patch is authoritative for subsequent builds. Artemis Qt is a reference for selected enhancements; its complete streaming core is not substituted for the current Moonlight core.
 
@@ -94,6 +128,8 @@ MoonlightHK is an independent, unofficial project and is not affiliated with, en
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the [release checklist](docs/RELEASE_CHECKLIST.md). Never submit private keys, access tokens or unredacted logs.
 
 ## 한국어 소개
+
+테스트 2 후보(0.5.4)는 Android 앱 UUID, 트랙패드 가로/세로 감도 및 Qt/Android Apollo 소수점 화면 주사율 요청을 추가합니다. 테스트 1 검증 이후 릴리즈합니다. 현재 정식 기준은 0.5.2이며 테스트 1(앱 버전 0.5.3)에서 원본 Artemis Android의 네이티브 멀티터치, Qualcomm/MediaTek 디코더 실험 옵션과 데스크톱 터치 모드·해상도 배율, 양쪽 시작 업데이트 확인을 추가했습니다. 새 기능은 소스 구현과 실기 검증을 구분합니다. 테스트 릴리즈는 정식과 분리하고, 기능 통합 완료 후 Rust 전환을 본격 진행합니다.
 
 MoonlightHK는 최신 Moonlight의 스트리밍 엔진을 유지하면서 Artemis에서 참고한 Apollo 연동 기능을 단계적으로 추가하는 개인 개발 프로젝트입니다.
 

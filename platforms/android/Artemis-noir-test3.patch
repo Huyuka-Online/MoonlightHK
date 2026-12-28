@@ -1,0 +1,1390 @@
+diff --git a/app/build.gradle b/app/build.gradle
+index 3a3494f..c355df6 100644
+--- a/app/build.gradle
++++ b/app/build.gradle
+@@ -1,7 +1,127 @@
++import java.net.URI
++import java.net.http.HttpClient
++import java.net.http.HttpRequest
++import java.net.http.HttpResponse
++import java.nio.file.Files
++import java.nio.file.Path
++import java.nio.file.StandardCopyOption
++import java.security.MessageDigest
++import java.util.HexFormat
++import java.util.Locale
++import java.util.zip.ZipInputStream
++
+ apply plugin: 'com.android.application'
+ 
++def DEPS_ORGANIZATION = "moonlight-stream"
++def DEPS_REPO = "moonlight-mobile-deps"
++def DEPS_ASSET = "moonlight-android-deps.zip"
++def DEPS_TAG = "v4"
++def DEPS_SHA256 = "2452d0fdbd964dc13700583c7fca0252da77e5a835fd565701a6061b83579b4e"
++
++abstract class DownloadPrebuiltDepsTask extends DefaultTask {
++    @Input
++    abstract Property<String> getDepsTag()
++
++    @Input
++    abstract Property<String> getDepsUrl()
++
++    @Input
++    abstract Property<String> getDepsSha256()
++
++    @OutputDirectory
++    abstract DirectoryProperty getOutputDir()
++
++    private static String computeSha256(Path file) {
++        MessageDigest digest = MessageDigest.getInstance("SHA-256")
++        Files.newInputStream(file).withCloseable { input ->
++            byte[] buffer = new byte[65536]
++            int read
++            while ((read = input.read(buffer)) != -1) {
++                digest.update(buffer, 0, read)
++            }
++        }
++        return HexFormat.of().formatHex(digest.digest())
++    }
++
++    @TaskAction
++    void downloadAndExtract() {
++        Path destDir = outputDir.get().asFile.toPath().toAbsolutePath().normalize()
++        String url = depsUrl.get()
++        Path tempZip = Files.createTempFile("moonlight-android-deps-", ".zip")
++
++        try {
++            logger.lifecycle("Downloading ${url}...")
++            HttpClient client = HttpClient.newBuilder()
++                    .followRedirects(HttpClient.Redirect.NORMAL)
++                    .build()
++            HttpRequest request = HttpRequest.newBuilder()
++                    .uri(URI.create(url))
++                    .GET()
++                    .build()
++            HttpResponse<Path> response = client.send(request, HttpResponse.BodyHandlers.ofFile(tempZip))
++            if (response.statusCode() != 200) {
++                throw new GradleException("Failed to download prebuilt dependencies from ${url} (HTTP ${response.statusCode()})")
++            }
++
++            logger.lifecycle("Verifying prebuilt dependencies...")
++            String expectedHash = depsSha256.get().toLowerCase(Locale.ROOT)
++            String actualHash = computeSha256(tempZip)
++            if (actualHash != expectedHash) {
++                throw new GradleException("SHA256 mismatch for ${url}: expected ${expectedHash}, got ${actualHash}")
++            }
++
++            if (Files.exists(destDir)) {
++                logger.lifecycle("Cleaning target directory...")
++                destDir.toFile().deleteDir()
++            }
++            Files.createDirectories(destDir)
++
++            logger.lifecycle("Extracting prebuilt dependencies...")
++            Files.newInputStream(tempZip).withCloseable { fis ->
++                new ZipInputStream(fis).withCloseable { zis ->
++                    def entry
++                    while ((entry = zis.nextEntry) != null) {
++                        Path entryPath = destDir.resolve(entry.name).normalize()
++                        if (!entryPath.startsWith(destDir)) {
++                            throw new GradleException("Invalid zip entry path: ${entry.name}")
++                        }
++                        if (entry.isDirectory()) {
++                            Files.createDirectories(entryPath)
++                        } else {
++                            if (entryPath.parent != null) {
++                                Files.createDirectories(entryPath.parent)
++                            }
++                            Files.copy(zis, entryPath, StandardCopyOption.REPLACE_EXISTING)
++                        }
++                        zis.closeEntry()
++                    }
++                }
++            }
++            logger.lifecycle("Prebuilt dependencies successfully deployed (${depsTag.get()})")
++        } finally {
++            Files.deleteIfExists(tempZip)
++        }
++    }
++}
++
++def setupDeps = tasks.register("setupDeps", DownloadPrebuiltDepsTask) {
++    depsTag.set(DEPS_TAG)
++    depsUrl.set("https://github.com/${DEPS_ORGANIZATION}/${DEPS_REPO}/releases/download/${DEPS_TAG}/${DEPS_ASSET}")
++    depsSha256.set(DEPS_SHA256)
++    outputDir.set(rootProject.layout.projectDirectory.dir("libs"))
++}
++
++tasks.configureEach { task ->
++    if (task.name == "preBuild" ||
++        task.name.startsWith("configureNdkBuild") ||
++        task.name.startsWith("buildNdkBuild") ||
++        task.name.startsWith("externalNativeBuild")) {
++        task.dependsOn(setupDeps)
++    }
++}
++
+ android {
+-    ndkVersion "27.0.12077973"
++    ndkVersion "30.0.16248370"
+ 
+     compileSdk = 36
+ 
+@@ -11,8 +131,8 @@ android {
+         minSdk 21
+         targetSdk 34
+ 
+-        versionName "20.2.6"
+-        versionCode = 57
++        versionName "0.5.5"
++        versionCode = 5005
+ 
+         // Generate native debug symbols to allow Google Play to symbolicate our native crashes
+         ndk.debugSymbolLevel = 'FULL'
+@@ -22,6 +142,7 @@ android {
+ 
+     buildFeatures {
+         buildConfig = true
++        resValues = true
+     }
+ 
+     productFlavors {
+@@ -40,12 +161,12 @@ android {
+                     "obtainium_app_url",
+                     "data:text/html;base64,PGgxPlJvb3QgYnVpbGQgaXMgbm90IGF2YWlsYWJsZTwvaDE+"
+ 
+-            applicationId "com.limelight.root"
++            applicationId "io.github.huyukaonline.moonlighthk.root"
+             dimension "root"
+             buildConfigField "boolean", "ROOT_BUILD", "true"
+         }
+ 
+-        nonRoot_game {
++        nonRoot {
+             externalNativeBuild {
+                 ndkBuild {
+                     arguments "PRODUCT_FLAVOR=nonRoot"
+@@ -54,9 +175,9 @@ android {
+ 
+             resValue "string",
+                     "obtainium_app_url",
+-                    "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22com.limelight.noir%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2FClassicOldSong%2Fmoonlight-android%22%2C%22author%22%3A%22ClassicOldSong%22%2C%22name%22%3A%22Artemis%22%2C%22additionalSettings%22%3A%22%7B%5C%22apkFilterRegEx%5C%22%3A%5C%22nonRoot%5C%22%2C%5C%22matchGroutToUse%5C%22%3A%5C%22%241%5C%22%2C%5C%22versionExtractionRegEx%5C%22%3A%5C%22v(.%2B)%5C%22%7D%22%7D"
++                    "https://github.com/Huyuka-Online/MoonlightHK/releases"
+ 
+-            applicationId "com.limelight"
++            applicationId "io.github.huyukaonline.moonlighthk"
+             dimension "root"
+             buildConfigField "boolean", "ROOT_BUILD", "false"
+         }
+@@ -95,12 +216,12 @@ android {
+ 
+     buildTypes {
+         debug {
+-            applicationIdSuffix ".noirdebug"
+-            resValue "string", "app_label", "Diana"
+-            resValue "string", "app_label_root", "Diana (Root)"
+-            resValue "string", "app_label_game", "Diana (Game)"
++            applicationIdSuffix ".debug"
++            resValue "string", "app_label", "MoonlightHK (Debug)"
++            resValue "string", "app_label_root", "MoonlightHK (Root Debug)"
++            resValue "string", "app_label_game", "MoonlightHK (Debug)"
+ 
+-            minifyEnabled true
++            minifyEnabled false
+             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+         }
+         release {
+@@ -134,10 +255,10 @@ android {
+             // is to please change the applicationId before you publish.
+             //
+             // TL;DR: Leave the following line alone!
+-            applicationIdSuffix ".noir"
+-            resValue "string", "app_label", "Artemis"
+-            resValue "string", "app_label_root", "Artemis (Root)"
+-            resValue "string", "app_label_game", "Artemis (Game)"
++            applicationIdSuffix ".unofficial"
++            resValue "string", "app_label", "MoonlightHK"
++            resValue "string", "app_label_root", "MoonlightHK (Root)"
++            resValue "string", "app_label_game", "MoonlightHK"
+ 
+             minifyEnabled true
+             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+@@ -150,13 +271,6 @@ android {
+         }
+     }
+ 
+-    splits {
+-        abi {
+-            enable true
+-            reset()
+-            include "x86", "x86_64", "armeabi-v7a", "arm64-v8a"
+-        }
+-    }
+ 
+     testOptions {
+         unitTests.includeAndroidResources = true
+@@ -168,7 +282,7 @@ dependencies {
+     implementation 'org.bouncycastle:bcpkix-jdk18on:1.81'
+     implementation 'org.jcodec:jcodec:0.2.5'
+     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+-    implementation 'org.jmdns:jmdns:3.6.2'
++    implementation 'org.jmdns:jmdns:3.6.5'
+     implementation 'com.github.cgutman:ShieldControllerExtensions:1.0.1'
+     implementation 'com.google.code.gson:gson:2.13.1'
+     implementation 'androidx.annotation:annotation:1.9.1'
+@@ -179,9 +293,6 @@ dependencies {
+     implementation 'com.google.android.material:material:1.13.0'
+     implementation 'com.github.ByteHamster:SearchPreference:v2.5.1'
+     implementation 'com.github.PhilJay:MPAndroidChart:v3.1.0'
+-    implementation 'com.google.ai.edge.litert:litert:1.4.0'
+-    implementation 'com.google.ai.edge.litert:litert-gpu:1.4.0'
+-    implementation 'org.opencv:opencv:4.12.0'
+ 
+     // Unit test dependencies
+     testImplementation 'junit:junit:4.13.2'
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 6fa6177..a9c65ee 100755
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -49,7 +49,7 @@
+         android:fullBackupContent="@xml/backup_rules"
+         android:dataExtractionRules="@xml/backup_rules_s"
+         android:networkSecurityConfig="@xml/network_security_config"
+-        android:banner="@drawable/atv_banner"
++        android:banner="@drawable/hk_launcher"
+         android:icon="@mipmap/ic_launcher"
+         android:installLocation="auto"
+         android:gwpAsanMode="always"
+diff --git a/app/src/main/java/com/limelight/AppView.java b/app/src/main/java/com/limelight/AppView.java
+index ea0cf3e..70d231f 100755
+--- a/app/src/main/java/com/limelight/AppView.java
++++ b/app/src/main/java/com/limelight/AppView.java
+@@ -304,7 +304,15 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
+ 
+         UiHelper.setLocale(this);
+ 
++        HkUi.applyLayout(this);
+         setContentView(R.layout.activity_app_view);
++        findViewById(R.id.hkBackButton).setOnClickListener(v -> finish());
++        findViewById(R.id.hkUpdateButton).setOnClickListener(v -> HkUi.checkUpdates(this, true));
++        findViewById(R.id.hkQuitButton).setOnClickListener(v -> confirmHkHostQuit());
++        findViewById(R.id.hkHelpButton).setOnClickListener(v ->
++                com.limelight.utils.HelpLauncher.launchUrl(this, "https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md"));
++        findViewById(R.id.settingsButton).setOnClickListener(v ->
++                startActivity(new Intent(this, com.limelight.preferences.StreamSettings.class)));
+ 
+         // Allow floating expanded PiP overlays while browsing apps
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+@@ -338,6 +346,24 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
+                 Service.BIND_AUTO_CREATE);
+     }
+ 
++    // Same semantics as Qt "Quit App": explicitly cancel the paired host session.
++    private void confirmHkHostQuit() {
++        if (managerBinder == null || computer == null || computer.serverCert == null ||
++                computer.state != ComputerDetails.State.ONLINE ||
++                computer.pairState != PairingManager.PairState.PAIRED) {
++            Toast.makeText(this, R.string.hk_host_unavailable, Toast.LENGTH_SHORT).show();
++            return;
++        }
++        UiHelper.displayQuitConfirmationDialog(this, () -> {
++            if (managerBinder == null || computer == null || computer.serverCert == null ||
++                    computer.state != ComputerDetails.State.ONLINE ||
++                    computer.pairState != PairingManager.PairState.PAIRED) return;
++            // Cancel targets the host, not a cached tile. Do not close this client.
++            ServerHelper.doQuit(this, computer, new NvApp(getString(R.string.hk_host_app)),
++                    managerBinder, () -> { if (poller != null) poller.pollNow(); });
++        }, null);
++    }
++
+     private void updateHiddenApps(boolean hideImmediately) {
+         HashSet<String> hiddenAppIdStringSet = new HashSet<>();
+ 
+@@ -391,6 +417,7 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
+     @Override
+     protected void onResume() {
+         super.onResume();
++        HkUi.applyLayout(this);
+ 
+         // Display a decoder crash notification if we've returned after a crash
+         UiHelper.showDecoderCrashDialog(this);
+diff --git a/app/src/main/java/com/limelight/GameMenu.java b/app/src/main/java/com/limelight/GameMenu.java
+index 63f3532..5dfd0b7 100755
+--- a/app/src/main/java/com/limelight/GameMenu.java
++++ b/app/src/main/java/com/limelight/GameMenu.java
+@@ -277,7 +277,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
+         AtomicInteger index = new AtomicInteger(0);
+         for (String str : serverCmds) {
+             final int finalI = index.getAndIncrement();
+-            options.add(new MenuOption("> " + str, true, () -> game.sendExecServerCmd(finalI)));
++            options.add(new MenuOption("> " + str, true, () -> new AlertDialog.Builder(game).setTitle(R.string.hk_confirm_command).setMessage(str).setNegativeButton(android.R.string.cancel, null).setPositiveButton(android.R.string.ok, (dialog, which) -> game.sendExecServerCmd(finalI)).show()));
+         };
+ 
+         options.add(new MenuOption(getString(R.string.game_menu_cancel), null));
+@@ -301,7 +301,7 @@ public class GameMenu implements Game.GameMenuCallbacks {
+         options.add(new MenuOption(getString(R.string.game_menu_server_cmd), true,
+                 () -> {
+                     ArrayList<String> serverCmds = game.getServerCmds();
+-                    if (serverCmds.isEmpty()) {
++                    if (serverCmds == null || serverCmds.isEmpty()) {
+                         int themeResId = game.getApplicationInfo().theme;
+                         Context themedContext = new ContextThemeWrapper(dialogScreenContext, themeResId);
+                         new AlertDialog.Builder(themedContext)
+diff --git a/app/src/main/java/com/limelight/HkUi.java b/app/src/main/java/com/limelight/HkUi.java
+new file mode 100644
+index 0000000..f650bee
+--- /dev/null
++++ b/app/src/main/java/com/limelight/HkUi.java
+@@ -0,0 +1,85 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.limelight;
++
++import android.app.Activity;
++import android.app.AlertDialog;
++import android.content.SharedPreferences;
++import android.content.pm.ActivityInfo;
++import androidx.preference.PreferenceManager;
++import com.limelight.utils.HelpLauncher;
++
++final class HkUi {
++    private static boolean startupChecked;
++    private static boolean checking;
++    private static String pendingUpdate;
++
++    static void migrate(Activity a) {
++        SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(a);
++        if (p.getBoolean("hk_noir_migrated", false)) return;
++        SharedPreferences.Editor e = p.edit();
++        copyBoolean(p, e, "checkbox_hk_qcom_fences", "checkbox_ultra_low_latency");
++        copyBoolean(p, e, "checkbox_hk_mtk_latency", "checkbox_ultra_low_latency");
++        copyBoolean(p, e, "checkbox_hk_apollo_virtual_display", "checkbox_use_virtual_display");
++        if (!p.contains("mouse_mode_list") && p.contains("checkbox_hk_native_touch")) {
++            e.putString("mouse_mode_list", p.getBoolean("checkbox_hk_native_touch", false)
++                ? "0" : (p.getBoolean("checkbox_touchscreen_trackpad", false) ? "2" : "1"));
++        }
++        copyInt(p, e, "seekbar_hk_trackpad_x", "seekbar_trackpad_sensitivity_x");
++        copyInt(p, e, "seekbar_hk_trackpad_y", "seekbar_trackpad_sensitivity_y");
++        if (!p.contains("checkbox_ultra_low_latency") &&
++            (p.getBoolean("checkbox_hk_qcom_fences", false) || p.getBoolean("checkbox_hk_mtk_latency", false)))
++            e.putBoolean("checkbox_ultra_low_latency", true);
++        e.putBoolean("hk_noir_migrated", true).apply();
++    }
++
++    private static void copyBoolean(SharedPreferences p, SharedPreferences.Editor e, String old, String now) {
++        if (!p.contains(now) && p.contains(old)) e.putBoolean(now, p.getBoolean(old, false));
++    }
++    private static void copyInt(SharedPreferences p, SharedPreferences.Editor e, String old, String now) {
++        if (!p.contains(now) && p.contains(old)) e.putInt(now, p.getInt(old, 100));
++    }
++
++    static void applyLayout(Activity a) {
++        String value = PreferenceManager.getDefaultSharedPreferences(a).getString("hk_browse_layout", "auto");
++        int orientation = "portrait".equals(value) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
++                : "landscape".equals(value) ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
++                : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
++        if (a.getRequestedOrientation() != orientation) a.setRequestedOrientation(orientation);
++    }
++
++    static void checkUpdates(Activity a, boolean manual) {
++        if ((!manual && startupChecked) || checking) return;
++        startupChecked = true;
++        checking = true;
++        new Thread(() -> {
++            String newer = HkUpdateChecker.findNewer(BuildConfig.VERSION_NAME);
++            a.runOnUiThread(() -> {
++                checking = false;
++                if (!manual) {
++                    pendingUpdate = newer;
++                    showPending(a);
++                    return;
++                }
++                if (a.isFinishing() || a.isDestroyed()) return;
++                if (newer == null && !manual) return;
++                new AlertDialog.Builder(a).setTitle(R.string.hk_update_title)
++                    .setMessage(newer == null ? a.getString(R.string.hk_update_no_result)
++                        : a.getString(R.string.hk_update_message, newer))
++                    .setNegativeButton(android.R.string.cancel, null)
++                    .setPositiveButton(R.string.hk_update_open, (d,w) ->
++                        HelpLauncher.launchUrl(a, HkUpdateChecker.RELEASES)).show();
++            });
++        }, "MoonlightHK update check").start();
++    }
++
++    static void showPending(Activity a) {
++        if (pendingUpdate == null || !a.hasWindowFocus() || a.isFinishing() || a.isDestroyed()) return;
++        String update = pendingUpdate;
++        pendingUpdate = null;
++        new AlertDialog.Builder(a).setTitle(R.string.hk_update_title)
++            .setMessage(a.getString(R.string.hk_update_message, update))
++            .setNegativeButton(android.R.string.cancel, null)
++            .setPositiveButton(R.string.hk_update_open, (d,w) -> HelpLauncher.launchUrl(a, HkUpdateChecker.RELEASES)).show();
++    }
++    private HkUi() {}
++}
+diff --git a/app/src/main/java/com/limelight/HkUpdateChecker.java b/app/src/main/java/com/limelight/HkUpdateChecker.java
+new file mode 100644
+index 0000000..e8326e6
+--- /dev/null
++++ b/app/src/main/java/com/limelight/HkUpdateChecker.java
+@@ -0,0 +1,86 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.limelight;
++
++import java.io.ByteArrayOutputStream;
++import java.io.InputStream;
++import java.net.URL;
++import javax.net.ssl.HttpsURLConnection;
++import java.util.regex.Matcher;
++import java.util.regex.Pattern;
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++final class HkUpdateChecker {
++    static final int TEST_BUILD = 3; // zero for a stable release
++    static final String RELEASES = "https://github.com/Huyuka-Online/MoonlightHK/releases";
++    private static final String API = "https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases";
++    private static final Pattern TEST = Pattern.compile("^test-([1-9][0-9]{0,8})$");
++    private static final Pattern VERSION = Pattern.compile("^[0-9]{1,5}\\.[0-9]{1,5}\\.[0-9]{1,5}$");
++
++    private static String fetch(String suffix) throws Exception {
++        HttpsURLConnection conn = (HttpsURLConnection) new URL(API + suffix).openConnection();
++        conn.setInstanceFollowRedirects(false);
++        conn.setConnectTimeout(6000);
++        conn.setReadTimeout(6000);
++        conn.setRequestProperty("User-Agent", "MoonlightHK-Android");
++        conn.setRequestProperty("Accept", "application/vnd.github+json");
++        try {
++            if (conn.getResponseCode() != 200) return "";
++            try (InputStream in = conn.getInputStream(); ByteArrayOutputStream data = new ByteArrayOutputStream()) {
++                byte[] chunk = new byte[8192];
++                int n;
++                long deadline = android.os.SystemClock.elapsedRealtime() + 15000;
++                while ((n = in.read(chunk)) != -1) {
++                    if (data.size() + n > 2 * 1024 * 1024 ||
++                            android.os.SystemClock.elapsedRealtime() > deadline) return "";
++                    data.write(chunk, 0, n);
++                }
++                return data.toString("UTF-8");
++            }
++        } finally { conn.disconnect(); }
++    }
++
++    private static boolean hasAndroidAsset(JSONObject release) {
++        JSONArray assets = release.optJSONArray("assets");
++        if (assets == null) return false;
++        for (int i = 0; i < assets.length(); ++i) {
++            JSONObject asset = assets.optJSONObject(i);
++            if (asset == null || !"uploaded".equals(asset.optString("state"))) continue;
++            String name = asset.optString("name");
++            if (name.startsWith("MoonlightHK-") && name.contains("-Android-") && name.endsWith(".apk")) return true;
++        }
++        return false;
++    }
++
++    static String findNewer(String installed) {
++        try {
++            if (TEST_BUILD > 0) {
++                JSONArray releases = new JSONArray(fetch("?per_page=100"));
++                int latest = TEST_BUILD;
++                for (int i = 0; i < releases.length(); ++i) {
++                    JSONObject release = releases.optJSONObject(i);
++                    if (release == null || release.optBoolean("draft", true) ||
++                            !release.optBoolean("prerelease", false) || !hasAndroidAsset(release)) continue;
++                    Matcher match = TEST.matcher(release.optString("tag_name"));
++                    if (match.matches()) latest = Math.max(latest, Integer.parseInt(match.group(1)));
++                }
++                return latest > TEST_BUILD ? "Test " + latest : null;
++            }
++            JSONObject release = new JSONObject(fetch("/latest"));
++            if (release.optBoolean("draft", true) || release.optBoolean("prerelease", true) ||
++                    !hasAndroidAsset(release)) return null;
++            String version = release.optString("tag_name").replaceFirst("^v", "");
++            if (!VERSION.matcher(version).matches() || !VERSION.matcher(installed).matches()) return null;
++            String[] a = version.split("\\."), b = installed.split("\\.");
++            for (int i = 0; i < 3; ++i) {
++                int cmp = Integer.compare(Integer.parseInt(a[i]), Integer.parseInt(b[i]));
++                if (cmp != 0) return cmp > 0 ? version : null;
++            }
++        } catch (Exception ignored) {
++            // Offline, rate limited or invalid response: no error dialog.
++        }
++        return null;
++    }
++
++    private HkUpdateChecker() {}
++}
+diff --git a/app/src/main/java/com/limelight/PcView.java b/app/src/main/java/com/limelight/PcView.java
+index de8f490..9e2c881 100755
+--- a/app/src/main/java/com/limelight/PcView.java
++++ b/app/src/main/java/com/limelight/PcView.java
+@@ -138,7 +138,9 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+     private final static int PAIR_ID_OTP = 21;
+ 
+     private void initializeViews() {
++        HkUi.applyLayout(this);
+         setContentView(R.layout.activity_pc_view);
++        findViewById(R.id.hkUpdateButton).setOnClickListener(v -> HkUi.checkUpdates(this, true));
+ 
+         UiHelper.notifyNewRootView(this);
+ 
+@@ -175,7 +177,7 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+         helpButton.setOnClickListener(new OnClickListener() {
+             @Override
+             public void onClick(View v) {
+-                HelpLauncher.launchSetupGuide(PcView.this);
++                HelpLauncher.launchUrl(PcView.this, "https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md");
+             }
+         });
+         profilesButton.setOnClickListener(new OnClickListener() {
+@@ -209,6 +211,8 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+     @Override
+     protected void onCreate(Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
++        HkUi.migrate(this);
++        HkUi.applyLayout(this);
+ 
+         // Assume we're in the foreground when created to avoid a race
+         // between binding to CMS and onResume()
+@@ -281,6 +285,13 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+         pcGridAdapter = new PcGridAdapter(this, PreferenceConfiguration.readPreferences(this));
+ 
+         initializeViews();
++        HkUi.checkUpdates(this, false);
++    }
++
++    @Override
++    public void onWindowFocusChanged(boolean hasFocus) {
++        super.onWindowFocusChanged(hasFocus);
++        if (hasFocus) HkUi.showPending(this);
+     }
+ 
+     private void startComputerUpdates() {
+@@ -370,6 +381,7 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+     @Override
+     protected void onResume() {
+         super.onResume();
++        HkUi.applyLayout(this);
+ 
+         // Display a decoder crash notification if we've returned after a crash
+         UiHelper.showDecoderCrashDialog(this);
+@@ -431,7 +443,6 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+             menu.add(Menu.NONE, GAMESTREAM_EOL_ID, 2, getResources().getString(R.string.pcview_menu_eol));
+         }
+         else if (computer.details.pairState != PairState.PAIRED) {
+-            menu.add(Menu.NONE, PAIR_ID_OTP, 1, getResources().getString(R.string.pcview_menu_pair_pc_otp));
+             menu.add(Menu.NONE, PAIR_ID, 2, getResources().getString(R.string.pcview_menu_pair_pc));
+             if (computer.details.nvidiaServer) {
+                 menu.add(Menu.NONE, GAMESTREAM_EOL_ID, 3, getResources().getString(R.string.pcview_menu_eol));
+diff --git a/app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java b/app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java
+index b131684..e15fdb4 100755
+--- a/app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java
++++ b/app/src/main/java/com/limelight/binding/video/MediaCodecDecoderRenderer.java
+@@ -19,7 +19,6 @@ import com.limelight.R;
+ import com.limelight.nvstream.av.video.VideoDecoderRenderer;
+ import com.limelight.nvstream.jni.MoonBridge;
+ import com.limelight.preferences.PreferenceConfiguration;
+-import com.limelight.utils.Stereo3DRenderer;
+ import com.limelight.utils.TrafficStatsHelper;
+ 
+ import android.annotation.SuppressLint;
+@@ -759,6 +758,9 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
+             MediaFormat mediaFormat = createBaseMediaFormat(mimeType);
+             // This will try low latency options until we find one that works (or we give up).
+             boolean newFormat = MediaCodecHelper.setDecoderLowLatencyOptions(mediaFormat, selectedDecoderInfo, prefs.enableUltraLowLatency, tryNumber);
++            LimeLog.info("MoonlightHK decoder " + selectedDecoderInfo.getName() +
++                    " attempt " + tryNumber + " ultra=" + prefs.enableUltraLowLatency +
++                    " requested-format=" + mediaFormat);
+             //todo 色彩格式
+ //            MediaCodecInfo.CodecCapabilities codecCapabilities = selectedDecoderInfo.getCapabilitiesForType(mimeType);
+ //            int[] colorFormats=codecCapabilities.colorFormats;
+@@ -767,6 +769,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
+ //            }
+             // Throw the underlying codec exception on the last attempt if the caller requested it
+             if (tryConfigureDecoder(selectedDecoderInfo, mediaFormat, !newFormat && throwOnCodecError)) {
++                LimeLog.info("MoonlightHK decoder configure accepted attempt " + tryNumber + "; vendor application not guaranteed");
+                 // Success!
+                 break;
+             }
+@@ -1816,36 +1819,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
+                     sb.append(context.getString(R.string.perf_overlay_lite_netdrops,(float)lastTwo.framesLost / lastTwo.totalFrames * 100));
+                     sb.append("\t FPS：");
+                     sb.append(context.getString(R.string.perf_overlay_lite_fps, fps.totalFps));
+-                    if(Stereo3DRenderer.isActive) {
+-                        sb.append(" ");
+-                        sb.append(context.getString(R.string.perf_overlay_ai_fps));
+-                        sb.append(" ");
+-                        sb.append(Stereo3DRenderer.threeDFps);
+-                        sb.append(" ");
+-                        sb.append(context.getString(R.string.perf_overlay_ai_delegate));
+-                        sb.append(" ");
+-                        sb.append(Stereo3DRenderer.renderer);
+-                        sb.append(" ");
+-                        sb.append(context.getString(R.string.perf_overlay_drawdelay, Stereo3DRenderer.drawDelay));
+-                    }
+                 }else{
+-                    if(Stereo3DRenderer.isActive) {
+-                        sb.append(context.getString(R.string.perf_overlay_streamdetails, initialWidth + "x" + initialHeight, fps.totalFps));
+-                        sb.append('\n');
+-                        sb.append(" ");
+-                        sb.append(context.getString(R.string.perf_overlay_ai_fps));
+-                        sb.append(" ");
+-                        sb.append(Stereo3DRenderer.threeDFps);
+-                        sb.append(" ");
+-                        sb.append(context.getString(R.string.perf_overlay_ai_delegate));
+-                        sb.append(" ");
+-                        sb.append(Stereo3DRenderer.renderer);
+-                        sb.append(" ");
+-                        sb.append(context.getString(R.string.perf_overlay_drawdelay, Stereo3DRenderer.drawDelay));
+-                    } else {
++
+                         // If GPU renders the frames, the render FPS is the actual drawn and visible fps for the user
+                         sb.append(context.getString(R.string.perf_overlay_streamdetails, initialWidth + "x" + initialHeight, fps.totalFps));
+-                    }
+                     sb.append('\n');
+                     sb.append(context.getString(R.string.perf_overlay_decoder, decoder)).append('\n');
+                     sb.append(context.getString(R.string.perf_overlay_incomingfps, fps.receivedFps)).append('\n');
+diff --git a/app/src/main/java/com/limelight/binding/video/MediaCodecHelper.java b/app/src/main/java/com/limelight/binding/video/MediaCodecHelper.java
+index 9af8048..e8f8c76 100755
+--- a/app/src/main/java/com/limelight/binding/video/MediaCodecHelper.java
++++ b/app/src/main/java/com/limelight/binding/video/MediaCodecHelper.java
+@@ -534,11 +534,14 @@ public class MediaCodecHelper {
+         // Options here should be tried in the order of most to least risky. The decoder will use
+         // the first MediaFormat that doesn't fail in configure().
+ 
++        // Bound the retry sequence even when a vendor rejects all requested keys.
++        // The last attempt must be a clean base format.
++        if (tryNumber >= 6) return false;
+         boolean setNewOption = false;
+ 
+ //derflacco
+         // NVIDIA Tegra extra low-latency toggles
+-        if (isNvidiaDecoder(decoderInfo.getName())) {
++        if (tryNumber < 4 && isNvidiaDecoder(decoderInfo.getName())) {
+             safeSet(videoFormat, "media.low-latency.enable", 1);
+             safeSet(videoFormat, "vendor.low-latency.enable", 1);
+             safeSet(videoFormat, "disable-output-reorder", 1);
+@@ -668,8 +671,8 @@ public class MediaCodecHelper {
+                     // Standard Android hints
+                     safeSet(videoFormat, MediaFormat.KEY_OPERATING_RATE, (int) Short.MAX_VALUE);
+                     safeSet(videoFormat, MediaFormat.KEY_PRIORITY, 0);
++                    setNewOption = true;
+                 }
+-                setNewOption = true;
+             }
+ 
+             else if (isDecoderInList(kirinDecoderPrefixes, decoderInfo.getName())) {
+diff --git a/app/src/main/java/com/limelight/nvstream/NvConnection.java b/app/src/main/java/com/limelight/nvstream/NvConnection.java
+index 3137ea3..63e7ea6 100755
+--- a/app/src/main/java/com/limelight/nvstream/NvConnection.java
++++ b/app/src/main/java/com/limelight/nvstream/NvConnection.java
+@@ -313,7 +313,7 @@ public class NvConnection {
+         // If there's a game running, resume it
+         if (h.getCurrentGame(serverInfo) != 0 || (h.getCurrentGameUUID(serverInfo) != null && !h.getCurrentGameUUID(serverInfo).isEmpty())) {
+             try {
+-                if (h.getCurrentGame(serverInfo) == app.getAppId() || Objects.equals(h.getCurrentGameUUID(serverInfo), app.getAppUUID())) {
++                if (h.getCurrentGame(serverInfo) == app.getAppId() || (h.getCurrentGameUUID(serverInfo) != null && !h.getCurrentGameUUID(serverInfo).isEmpty() && Objects.equals(h.getCurrentGameUUID(serverInfo), app.getAppUUID()))) {
+                     if (!h.launchApp(context, "resume", app.getAppUUID(), app.getAppId(), context.negotiatedHdr)) {
+                         context.connListener.displayMessage("Failed to resume existing session");
+                         return false;
+diff --git a/app/src/main/java/com/limelight/nvstream/http/HkLaunchPolicy.java b/app/src/main/java/com/limelight/nvstream/http/HkLaunchPolicy.java
+new file mode 100644
+index 0000000..65f876f
+--- /dev/null
++++ b/app/src/main/java/com/limelight/nvstream/http/HkLaunchPolicy.java
+@@ -0,0 +1,23 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.limelight.nvstream.http;
++
++import java.util.Locale;
++import java.util.regex.Pattern;
++
++public final class HkLaunchPolicy {
++    private static final Pattern UUID = Pattern.compile("[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}");
++    public static String canonicalUuid(String value) {
++        if (value == null) return null;
++        value = value.trim();
++        if (!UUID.matcher(value).matches() || value.equals("00000000-0000-0000-0000-000000000000")) return null;
++        return value.toLowerCase(Locale.ROOT);
++    }
++    public static String hostRate(String verb, boolean gfe, int nominal, int milli) {
++        if (!gfe && "launch".equals(verb) &&
++                (milli == 59940 || milli == 119880 || milli == 239760) &&
++                (milli + 500) / 1000 == nominal)
++            return String.format(Locale.ROOT, "%.3f", milli / 1000.0);
++        return Integer.toString(nominal);
++    }
++    private HkLaunchPolicy() {}
++}
+diff --git a/app/src/main/java/com/limelight/nvstream/http/NvHTTP.java b/app/src/main/java/com/limelight/nvstream/http/NvHTTP.java
+index 95c396c..258802f 100755
+--- a/app/src/main/java/com/limelight/nvstream/http/NvHTTP.java
++++ b/app/src/main/java/com/limelight/nvstream/http/NvHTTP.java
+@@ -73,7 +73,7 @@ public class NvHTTP {
+     public static final int READ_TIMEOUT = 7000;
+ 
+     // Print URL and content to logcat on debug builds
+-    private static boolean verbose = BuildConfig.DEBUG;
++    private static boolean verbose = false; // URLs may contain session keys and pairing secrets.
+ 
+     private HttpUrl baseUrlHttp;
+ 
+@@ -136,6 +136,11 @@ public class NvHTTP {
+                 throw new IllegalStateException("Should never be called");
+             }
+             public void checkServerTrusted(X509Certificate[] certs, String authType) throws CertificateException {
++                if (NvHTTP.this.serverCert != null) {
++                    if (certs.length == 0 || !certs[0].equals(NvHTTP.this.serverCert))
++                        throw new CertificateException("Certificate mismatch");
++                    return;
++                }
+                 try {
+                     // Try the default trust manager first to allow pairing with certificates
+                     // that chain up to a trusted root CA. This will raise CertificateException
+@@ -180,6 +185,8 @@ public class NvHTTP {
+                 .readTimeout(READ_TIMEOUT, TimeUnit.MILLISECONDS)
+                 .connectTimeout(LONG_CONNECTION_TIMEOUT, TimeUnit.MILLISECONDS)
+                 .proxy(Proxy.NO_PROXY)
++                .followRedirects(false)
++                .followSslRedirects(false)
+                 .build();
+ 
+         httpClientShortConnectTimeout = httpClientLongConnectTimeout.newBuilder()
+@@ -506,7 +513,7 @@ public class NvHTTP {
+         }
+         
+         if (response.code() == 404) {
+-            throw new FileNotFoundException(completeUrl.toString());
++            throw new FileNotFoundException("Host endpoint returned 404");
+         }
+         else {
+             throw new HostHttpResponseException(response.code(), response.message());
+@@ -854,11 +861,10 @@ public class NvHTTP {
+         float fps = context.isNvidiaServerSoftware && context.streamConfig.getLaunchRefreshRate() > 60 ?
+                 0 : context.streamConfig.getLaunchRefreshRate();
+ 
+-        int fpsInt = (int)fps;
+-
+-        if (fpsInt != fps) {
+-            fpsInt = (int)(fps * 1000);
+-        }
++        String fpsText = (!"launch".equals(verb) || context.isNvidiaServerSoftware || fps == (int) fps) ? Integer.toString(Math.round(fps)) :
++                String.format(java.util.Locale.ROOT, "%.3f", fps);
++        final boolean newExtendedLaunch = "launch".equals(verb) && !context.isNvidiaServerSoftware;
++        String validUuid = newExtendedLaunch ? HkLaunchPolicy.canonicalUuid(appUUID) : null;
+ 
+         boolean enableSops = context.streamConfig.getSops();
+         if (context.isNvidiaServerSoftware) {
+@@ -877,14 +883,14 @@ public class NvHTTP {
+ 
+         String xmlStr = openHttpConnectionToString(httpClientLongConnectNoReadTimeout, getHttpsUrl(true), verb,
+             "appid=" + appId +
+-            (appUUID == null ? "" : ("&appuuid=" + appUUID)) +
+-            "&mode=" + context.negotiatedWidth + "x" + context.negotiatedHeight + "x" + fpsInt +
+-            "&scaleFactor=" + context.streamConfig.getResolutionScaleFactor() +
++            (validUuid == null ? "" : ("&appuuid=" + validUuid)) +
++            "&mode=" + context.negotiatedWidth + "x" + context.negotiatedHeight + "x" + fpsText +
++            (newExtendedLaunch && context.streamConfig.getResolutionScaleFactor() != 100 ? "&scaleFactor=" + context.streamConfig.getResolutionScaleFactor() : "") +
+             "&additionalStates=1&sops=" + (enableSops ? 1 : 0) +
+             "&rikey="+bytesToHex(context.riKey.getEncoded()) +
+             "&rikeyid="+context.riKeyId +
+             (!enableHdr ? "" : "&hdrMode=1&clientHdrCapVersion=0&clientHdrCapSupportedFlagsInUint32=0&clientHdrCapMetaDataId=NV_STATIC_METADATA_TYPE_1&clientHdrCapDisplayData=0x0x0x0x0x0x0x0x0x0x0") +
+-            "&virtualDisplay=" + (context.streamConfig.getVirtualDisplay() ? 1 : 0) +
++            (newExtendedLaunch && context.streamConfig.getVirtualDisplay() ? "&virtualDisplay=1" : "") +
+             "&localAudioPlayMode=" + (context.streamConfig.getPlayLocalAudio() ? 1 : 0) +
+             "&surroundAudioInfo=" + context.streamConfig.getAudioConfiguration().getSurroundAudioInfo() +
+             "&remoteControllersBitmap=" + context.streamConfig.getAttachedGamepadMask() +
+@@ -922,12 +928,16 @@ public class NvHTTP {
+     public String getClipboard() throws IOException {
+         // Add type for future-proof
+         // Might return arbitrary type from host if not set
+-        return openHttpConnectionToString(httpClientLongConnectTimeout, getHttpsUrl(true), "actions/clipboard", "type=text");
++        if (serverCert == null) throw new IOException("Clipboard requires a paired host");
++        return readHkClipboard(null);
+     }
+ 
+     // We currently only support plain text
+     public Boolean sendClipboard(String content) throws IOException {
+-        String resp = openHttpConnectionToString(httpClientLongConnectTimeout, getHttpsUrl(true), "actions/clipboard", "type=text", RequestBody.create(content, MediaType.parse("text/plain")));
++        if (serverCert == null) throw new IOException("Clipboard requires a paired host");
++        if (content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 262144)
++            throw new IOException("Clipboard payload exceeds 256 KiB");
++        String resp = readHkClipboard(RequestBody.create(content, MediaType.parse("text/plain")));
+         // For handling the 200ed 404 from Sunshine
+         if (resp.isEmpty()) {
+             return true;
+@@ -935,4 +945,20 @@ public class NvHTTP {
+             return false;
+         }
+     }
++    private String readHkClipboard(RequestBody request) throws IOException {
++        try (ResponseBody body = openHttpConnection(httpClientLongConnectTimeout, getHttpsUrl(true),
++                "actions/clipboard", "type=text", request)) {
++            if (body == null) throw new IOException("Empty clipboard response");
++            java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
++            try (java.io.InputStream input = body.byteStream()) {
++                byte[] chunk = new byte[4096];
++                int n;
++                while ((n = input.read(chunk)) != -1) {
++                    if (buffer.size() + n > 262144) throw new IOException("Clipboard response exceeds 256 KiB");
++                    buffer.write(chunk, 0, n);
++                }
++            }
++            return buffer.toString("UTF-8");
++        }
++    }
+ }
+diff --git a/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java b/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
+index 6d8a8bf..ebb4619 100755
+--- a/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
++++ b/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
+@@ -890,9 +890,7 @@ private static int getFramePacingValue(Context context) {
+         config.usbDriver = prefs.getBoolean(USB_DRIVER_PREF_SRING, DEFAULT_USB_DRIVER);
+         config.fullScreen = prefs.getBoolean(FULL_SCREEN_PREF_STRING, DEFAULT_FULL_SCREEN);
+ 
+-        String renderMode = prefs.getString("render_mode_list", "0");
+-        int renderModeInt = Integer.parseInt(renderMode);
+-        config.renderMode = renderModeInt;
++        config.renderMode = 0; // AI model redistribution is not verified.
+ 
+         // Read mouse mode and set touch settings accordingly
+         String mouseMode = prefs.getString("mouse_mode_list", "0");
+diff --git a/app/src/main/java/com/limelight/ui/StreamContainer.java b/app/src/main/java/com/limelight/ui/StreamContainer.java
+index 33ae5de..86fd024 100644
+--- a/app/src/main/java/com/limelight/ui/StreamContainer.java
++++ b/app/src/main/java/com/limelight/ui/StreamContainer.java
+@@ -2,7 +2,6 @@ package com.limelight.ui;
+ 
+ import android.content.Context;
+ import android.graphics.PixelFormat;
+-import android.opengl.GLSurfaceView;
+ import android.util.AttributeSet;
+ import android.view.KeyEvent;
+ import android.view.Surface;
+@@ -16,14 +15,13 @@ import android.widget.FrameLayout;
+ import com.limelight.Game;
+ import com.limelight.LimeLog;
+ import com.limelight.preferences.PreferenceConfiguration;
+-import com.limelight.utils.Stereo3DRenderer;
+ 
+ /**
+  * A container that manages different stream display modes and now correctly
+  * handles all input callbacks, aspect ratio scaling, and a robust surface lifecycle.
+  * It uses SurfaceView for 2D and GLSurfaceView for both 3D modes.
+  */
+-public class StreamContainer extends FrameLayout implements SurfaceHolder.Callback, Stereo3DRenderer.OnSurfaceReadyListener {
++public class StreamContainer extends FrameLayout implements SurfaceHolder.Callback {
+ 
+     public interface InputCallbacks {
+         boolean handleKeyUp(KeyEvent event);
+@@ -41,7 +39,6 @@ public class StreamContainer extends FrameLayout implements SurfaceHolder.Callba
+ 
+     private Game game;
+     private PreferenceConfiguration prefConfig;
+-    private Stereo3DRenderer mStereoRenderer;
+ 
+     private SurfaceView mSurfaceView;
+     private Surface mCurrentSurface;
+@@ -69,9 +66,8 @@ public class StreamContainer extends FrameLayout implements SurfaceHolder.Callba
+ 
+         this.game = game;
+         this.prefConfig = prefConfig;
+-        this.renderMode = mapIntToStreamMode(prefConfig.renderMode);
++        this.renderMode = StreamMode.MODE_2D;
+ 
+-        Stereo3DRenderer.isMovieMode = renderMode == StreamMode.MODE_AI_3D_MOVIE;
+ 
+         isSurfaceReady = false;
+         mCurrentSurface = null;
+@@ -83,15 +79,6 @@ public class StreamContainer extends FrameLayout implements SurfaceHolder.Callba
+         mSurfaceView = new SurfaceView(context);
+         addView(mSurfaceView, childParams);
+ 
+-        if (renderMode != StreamMode.MODE_2D) {
+-            GLSurfaceView glSurfaceView = new GLSurfaceView(context);
+-            glSurfaceView.setEGLContextClientVersion(3);
+-            mStereoRenderer = new Stereo3DRenderer(glSurfaceView, this, context, prefConfig);
+-            glSurfaceView.setRenderer(mStereoRenderer);
+-            glSurfaceView.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
+-            mSurfaceView = glSurfaceView;
+-            addView(mSurfaceView, childParams);
+-        }
+ 
+         mSurfaceView.getHolder().addCallback(this);
+         if (mSurfaceView.getHolder().getSurface() != null && mSurfaceView.getHolder().getSurface().isValid()) {
+@@ -250,24 +237,10 @@ public class StreamContainer extends FrameLayout implements SurfaceHolder.Callba
+         if (renderMode == StreamMode.MODE_2D) {
+             isSurfaceReady = false;
+             mCurrentSurface = null;
+-        } else if (mStereoRenderer != null) {
+-            mStereoRenderer.onSurfaceDestroyed();
+         }
+ 
+         game.surfaceDestroyed(holder);
+     }
+ 
+-    @Override
+-    public void onStereo3DSurfaceReady(Surface surface) {
+-        if (renderMode != StreamMode.MODE_2D) {
+-            mCurrentSurface = surface;
+-            notifySurfaceReady();
+-        }
+-    }
+-
+-    public void onDestroy() {
+-        if (mStereoRenderer != null) {
+-            mStereoRenderer.onSurfaceDestroyed();
+-        }
+-    }
++    public void onDestroy() {}
+ }
+diff --git a/app/src/main/jni/moonlight-core/Android.mk b/app/src/main/jni/moonlight-core/Android.mk
+index f74231a..7828a5a 100644
+--- a/app/src/main/jni/moonlight-core/Android.mk
++++ b/app/src/main/jni/moonlight-core/Android.mk
+@@ -1,7 +1,27 @@
+ # Android.mk for moonlight-core and binding
+ MY_LOCAL_PATH := $(call my-dir)
+ 
+-include $(call all-subdir-makefiles)
++# Use Moonlight's SHA-256-pinned v4 mobile dependencies, never the Noir snapshot binaries.
++PREBUILT_LIBS_DIR := $(MY_LOCAL_PATH)/../../../../../libs
++LOCAL_PATH := $(PREBUILT_LIBS_DIR)/opus
++include $(CLEAR_VARS)
++LOCAL_MODULE := libopus
++LOCAL_SRC_FILES := $(TARGET_ARCH_ABI)/libopus.a
++LOCAL_EXPORT_C_INCLUDES := $(LOCAL_PATH)/include
++include $(PREBUILT_STATIC_LIBRARY)
++
++LOCAL_PATH := $(PREBUILT_LIBS_DIR)/openssl
++include $(CLEAR_VARS)
++LOCAL_MODULE := libssl
++LOCAL_SRC_FILES := $(TARGET_ARCH_ABI)/libssl.a
++LOCAL_EXPORT_C_INCLUDES := $(LOCAL_PATH)/include
++include $(PREBUILT_STATIC_LIBRARY)
++
++include $(CLEAR_VARS)
++LOCAL_MODULE := libcrypto
++LOCAL_SRC_FILES := $(TARGET_ARCH_ABI)/libcrypto.a
++LOCAL_EXPORT_C_INCLUDES := $(LOCAL_PATH)/include
++include $(PREBUILT_STATIC_LIBRARY)
+ 
+ LOCAL_PATH := $(MY_LOCAL_PATH)
+ 
+diff --git a/app/src/main/res/drawable/hk_launcher.xml b/app/src/main/res/drawable/hk_launcher.xml
+new file mode 100644
+index 0000000..30cf0d1
+--- /dev/null
++++ b/app/src/main/res/drawable/hk_launcher.xml
+@@ -0,0 +1,4 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
++  <path android:fillColor="#172330" android:pathData="M0,0H108V108H0Z"/>
++  <path android:fillColor="#9CE4D7" android:pathData="M25,31H33V49H45V31H53V77H45V57H33V77H25Z M59,31H67V50L81,31H91L74,54L92,77H82L67,58V77H59Z"/>
++</vector>
+diff --git a/app/src/main/res/layout-land/activity_pc_view.xml b/app/src/main/res/layout-land/activity_pc_view.xml
+index f2dfd45..6a45a3a 100755
+--- a/app/src/main/res/layout-land/activity_pc_view.xml
++++ b/app/src/main/res/layout-land/activity_pc_view.xml
+@@ -1,20 +1,20 @@
+ <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+-    android:background="#1A1A1A"
++
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     tools:context=".PcView" >
+ 
+     <RelativeLayout
+         android:id="@+id/pcFragmentContainer"
++        android:layout_below="@+id/hkToolbar"
+         android:layout_width="fill_parent"
+         android:layout_height="wrap_content"
+         android:gravity="center"
+         android:layout_alignParentBottom="true"
+-        android:layout_alignParentTop="true"
+-        android:layout_toRightOf="@+id/settingsButton"
+-        android:layout_toEndOf="@+id/settingsButton">
++
++        >
+ 
+         <RelativeLayout
+             android:id="@+id/no_pc_found_layout"
+@@ -42,44 +42,6 @@
+ 
+     </RelativeLayout>
+ 
+-    <ImageButton
+-        android:id="@+id/settingsButton"
+-        android:layout_width="70dp"
+-        android:layout_height="65dp"
+-        android:cropToPadding="false"
+-        android:scaleType="fitXY"
+-        android:nextFocusForward="@id/helpButton"
+-        android:layout_alignParentStart="true"
+-        android:layout_alignParentLeft="true"
+-        android:layout_alignParentTop="true"
+-        android:src="@drawable/ic_settings"
+-        style="?android:attr/borderlessButtonStyle"/>
+-
+-    <ImageButton
+-        android:id="@+id/helpButton"
+-        android:layout_width="70dp"
+-        android:layout_height="65dp"
+-        android:cropToPadding="false"
+-        android:scaleType="fitXY"
+-        android:nextFocusForward="@id/manuallyAddPc"
+-        android:layout_alignParentStart="true"
+-        android:layout_alignParentLeft="true"
+-        android:layout_below="@id/settingsButton"
+-        android:src="@drawable/ic_help"
+-        style="?android:attr/borderlessButtonStyle"/>
+-
+-    <ImageButton
+-        android:id="@+id/manuallyAddPc"
+-        android:layout_width="70dp"
+-        android:layout_height="65dp"
+-        android:cropToPadding="false"
+-        android:scaleType="fitXY"
+-        android:layout_alignParentStart="true"
+-        android:layout_alignParentLeft="true"
+-        android:layout_below="@id/helpButton"
+-        android:src="@drawable/ic_add"
+-        style="?android:attr/borderlessButtonStyle"/>
+-
+     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+         android:id="@+id/profilesButton"
+         android:layout_width="wrap_content"
+@@ -92,4 +54,17 @@
+         android:layout_margin="16dp"
+         app:icon="@drawable/ic_profiles" />
+ 
++    <HorizontalScrollView android:id="@+id/hkToolbar" android:layout_width="match_parent"
++        android:layout_height="wrap_content" android:layout_alignParentTop="true"
++        android:fillViewport="true" android:scrollbars="none">
++        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
++            android:orientation="horizontal" android:gravity="center_vertical">
++            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="12dp" android:paddingEnd="8dp" android:text="@string/hk_computers" android:textSize="18sp" />
++            <ImageButton android:id="@+id/manuallyAddPc" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_add" android:contentDescription="@string/hk_add_pc" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++<Button android:id="@+id/hkUpdateButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_update_title" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++<ImageButton android:id="@+id/helpButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_help" android:contentDescription="@string/hk_help" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++<ImageButton android:id="@+id/settingsButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_settings" android:contentDescription="@string/hk_settings" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++        </LinearLayout>
++    </HorizontalScrollView>
++
+ </RelativeLayout>
+diff --git a/app/src/main/res/layout/activity_app_view.xml b/app/src/main/res/layout/activity_app_view.xml
+index 84262ac..c1d2f46 100755
+--- a/app/src/main/res/layout/activity_app_view.xml
++++ b/app/src/main/res/layout/activity_app_view.xml
+@@ -9,7 +9,7 @@
+         android:id="@+id/appFragmentContainer"
+         android:layout_width="fill_parent"
+         android:layout_height="wrap_content"
+-        android:layout_below="@+id/appListText"
++        android:layout_below="@+id/hkToolbar"
+         android:layout_alignParentStart="true"
+         android:layout_alignParentLeft="true"
+         android:layout_alignParentEnd="true"
+@@ -18,17 +18,6 @@
+         android:gravity="center" >
+     </FrameLayout>
+ 
+-    <TextView
+-        android:id="@+id/appListText"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:layout_alignParentTop="true"
+-        android:layout_centerHorizontal="true"
+-        android:gravity="center"
+-        android:paddingTop="5dp"
+-        android:paddingBottom="5dp"
+-        android:preferKeepClear="true"
+-        android:textSize="28sp" />
+ 
+     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+         android:id="@+id/profilesButton"
+@@ -44,4 +33,19 @@
+         android:layout_margin="16dp"
+         app:icon="@drawable/ic_profiles" />
+ 
+-</RelativeLayout>
+\ No newline at end of file
++
++    <HorizontalScrollView android:id="@+id/hkToolbar" android:layout_width="match_parent"
++        android:layout_height="wrap_content" android:layout_alignParentTop="true"
++        android:fillViewport="true" android:scrollbars="none">
++        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
++            android:orientation="horizontal" android:gravity="center_vertical">
++            <TextView android:id="@+id/appListText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="12dp" android:paddingEnd="8dp" android:textSize="18sp" android:maxLines="1" android:ellipsize="end" />
++            <Button android:id="@+id/hkBackButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_back" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++<Button android:id="@+id/hkUpdateButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_update_title" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++<Button android:id="@+id/hkQuitButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_quit_app" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++<ImageButton android:id="@+id/hkHelpButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_help" android:contentDescription="@string/hk_help" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++<ImageButton android:id="@+id/settingsButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_settings" android:contentDescription="@string/hk_settings" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++        </LinearLayout>
++    </HorizontalScrollView>
++
++</RelativeLayout>
+diff --git a/app/src/main/res/layout/activity_pc_view.xml b/app/src/main/res/layout/activity_pc_view.xml
+index 6b4384d..75c178a 100755
+--- a/app/src/main/res/layout/activity_pc_view.xml
++++ b/app/src/main/res/layout/activity_pc_view.xml
+@@ -2,17 +2,18 @@
+ <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+-    android:background="#1A1A1A"
++
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     tools:context=".PcView">
+ 
+     <RelativeLayout
+         android:id="@+id/pcFragmentContainer"
++        android:layout_below="@+id/hkToolbar"
+         android:layout_width="fill_parent"
+         android:layout_height="wrap_content"
+         android:gravity="center"
+-        android:layout_below="@+id/settingsButton"
++
+         android:layout_alignParentLeft="true"
+         android:layout_alignParentStart="true"
+         android:layout_alignParentRight="true"
+@@ -49,45 +50,6 @@
+ 
+     </RelativeLayout>
+ 
+-    <ImageButton
+-        android:id="@+id/settingsButton"
+-        android:layout_width="70dp"
+-        android:layout_height="65dp"
+-        android:cropToPadding="false"
+-        android:scaleType="fitXY"
+-        android:layout_alignParentLeft="true"
+-        android:layout_alignParentStart="true"
+-        android:layout_alignParentTop="true"
+-        android:src="@drawable/ic_settings"
+-        android:preferKeepClear="true"
+-        style="?android:attr/borderlessButtonStyle"/>
+-
+-    <ImageButton
+-        android:id="@+id/helpButton"
+-        android:layout_width="70dp"
+-        android:layout_height="65dp"
+-        android:cropToPadding="false"
+-        android:scaleType="fitXY"
+-        android:layout_alignParentTop="true"
+-        android:layout_toRightOf="@+id/settingsButton"
+-        android:layout_toEndOf="@+id/profilesButton"
+-        android:src="@drawable/ic_help"
+-        android:preferKeepClear="true"
+-        style="?android:attr/borderlessButtonStyle"/>
+-
+-    <ImageButton
+-        android:id="@+id/manuallyAddPc"
+-        android:layout_width="70dp"
+-        android:layout_height="65dp"
+-        android:cropToPadding="false"
+-        android:scaleType="fitXY"
+-        android:layout_alignParentTop="true"
+-        android:layout_alignParentEnd="true"
+-        android:layout_alignParentRight="true"
+-        android:src="@drawable/ic_add"
+-        android:preferKeepClear="true"
+-        style="?android:attr/borderlessButtonStyle"/>
+-
+     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+         android:id="@+id/profilesButton"
+         android:layout_width="wrap_content"
+@@ -100,4 +62,17 @@
+         android:layout_margin="16dp"
+         app:icon="@drawable/ic_profiles" />
+ 
++    <HorizontalScrollView android:id="@+id/hkToolbar" android:layout_width="match_parent"
++        android:layout_height="wrap_content" android:layout_alignParentTop="true"
++        android:fillViewport="true" android:scrollbars="none">
++        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
++            android:orientation="horizontal" android:gravity="center_vertical">
++            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="12dp" android:paddingEnd="8dp" android:text="@string/hk_computers" android:textSize="18sp" />
++            <ImageButton android:id="@+id/manuallyAddPc" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_add" android:contentDescription="@string/hk_add_pc" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++<Button android:id="@+id/hkUpdateButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_update_title" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++<ImageButton android:id="@+id/helpButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_help" android:contentDescription="@string/hk_help" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++<ImageButton android:id="@+id/settingsButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_settings" android:contentDescription="@string/hk_settings" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
++        </LinearLayout>
++    </HorizontalScrollView>
++
+ </RelativeLayout>
+diff --git a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml b/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+index 6daa360..df84d17 100755
+--- a/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
++++ b/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+-    <background android:drawable="@color/ic_launcher_background"/>
+-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+-    <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>
++    <background android:drawable="@android:color/black"/>
++    <foreground android:drawable="@drawable/hk_launcher"/>
++    <monochrome android:drawable="@drawable/hk_launcher"/>
+ </adaptive-icon>
+\ No newline at end of file
+diff --git a/app/src/main/res/mipmap-anydpi/ic_launcher.xml b/app/src/main/res/mipmap-anydpi/ic_launcher.xml
+new file mode 100644
+index 0000000..30cf0d1
+--- /dev/null
++++ b/app/src/main/res/mipmap-anydpi/ic_launcher.xml
+@@ -0,0 +1,4 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
++  <path android:fillColor="#172330" android:pathData="M0,0H108V108H0Z"/>
++  <path android:fillColor="#9CE4D7" android:pathData="M25,31H33V49H45V31H53V77H45V57H33V77H25Z M59,31H67V50L81,31H91L74,54L92,77H82L67,58V77H59Z"/>
++</vector>
+diff --git a/app/src/main/res/values-ko/hk_strings.xml b/app/src/main/res/values-ko/hk_strings.xml
+new file mode 100644
+index 0000000..523cd92
+--- /dev/null
++++ b/app/src/main/res/values-ko/hk_strings.xml
+@@ -0,0 +1,20 @@
++<resources>
++    <string name="hk_computers">컴퓨터</string>
++    <string name="hk_add_pc">PC 추가</string>
++    <string name="hk_back">뒤로</string>
++    <string name="hk_help">도움말</string>
++    <string name="hk_settings">설정</string>
++    <string name="hk_quit_app">앱 종료</string>
++    <string name="hk_host_app">호스트 앱</string>
++    <string name="hk_host_unavailable">호스트에 페어링하거나 다시 연결하세요.</string>
++    <string name="hk_update_title">업데이트 확인</string>
++    <string name="hk_update_message">MoonlightHK %1$s 업데이트가 있습니다.</string>
++    <string name="hk_update_open">릴리즈 열기</string>
++    <string name="hk_update_no_result">새 Android 빌드가 없거나 업데이트 서버에 연결할 수 없습니다.</string>
++    <string name="hk_layout_title">탐색 레이아웃</string>
++    <string name="hk_layout_summary">자동, 세로형 모바일, 가로형 콘솔. 스트리밍 회전과는 별개입니다.</string>
++    <string name="hk_layout_auto">자동</string>
++    <string name="hk_layout_portrait">모바일 (세로)</string>
++    <string name="hk_layout_landscape">콘솔 (가로)</string>
++    <string name="hk_confirm_command">이 호스트 명령을 실행할까요?</string>
++</resources>
+diff --git a/app/src/main/res/values/hk_arrays.xml b/app/src/main/res/values/hk_arrays.xml
+new file mode 100644
+index 0000000..3e6ea93
+--- /dev/null
++++ b/app/src/main/res/values/hk_arrays.xml
+@@ -0,0 +1,4 @@
++<resources>
++    <string-array name="hk_layout_names"><item>@string/hk_layout_auto</item><item>@string/hk_layout_portrait</item><item>@string/hk_layout_landscape</item></string-array>
++    <string-array name="hk_layout_values" translatable="false"><item>auto</item><item>portrait</item><item>landscape</item></string-array>
++</resources>
+diff --git a/app/src/main/res/values/hk_strings.xml b/app/src/main/res/values/hk_strings.xml
+new file mode 100644
+index 0000000..d7949e8
+--- /dev/null
++++ b/app/src/main/res/values/hk_strings.xml
+@@ -0,0 +1,20 @@
++<resources>
++    <string name="hk_computers">Computers</string>
++    <string name="hk_add_pc">Add PC</string>
++    <string name="hk_back">Back</string>
++    <string name="hk_help">Help</string>
++    <string name="hk_settings">Settings</string>
++    <string name="hk_quit_app">Quit App</string>
++    <string name="hk_host_app">Host app</string>
++    <string name="hk_host_unavailable">Pair or reconnect to this host first.</string>
++    <string name="hk_update_title">Check for updates</string>
++    <string name="hk_update_message">%1$s is available for MoonlightHK.</string>
++    <string name="hk_update_open">Open releases</string>
++    <string name="hk_update_no_result">No newer matching Android build found, or the update service is unavailable.</string>
++    <string name="hk_layout_title">Browse layout</string>
++    <string name="hk_layout_summary">Automatic, portrait mobile, or landscape console. Streaming rotation is independent.</string>
++    <string name="hk_layout_auto">Automatic</string>
++    <string name="hk_layout_portrait">Mobile (portrait)</string>
++    <string name="hk_layout_landscape">Console (landscape)</string>
++    <string name="hk_confirm_command">Run this host command?</string>
++</resources>
+diff --git a/app/src/main/res/xml/preferences.xml b/app/src/main/res/xml/preferences.xml
+index f79ab3d..98dcdcd 100755
+--- a/app/src/main/res/xml/preferences.xml
++++ b/app/src/main/res/xml/preferences.xml
+@@ -163,47 +163,6 @@
+             android:summary="@string/summary_checkbox_enforce_display_mode"
+             android:title="@string/title_checkbox_enforce_display_mode"
+             app:iconSpaceReserved="false" />
+-        <ListPreference
+-            android:defaultValue="0"
+-            android:entries="@array/render_mode_names"
+-            android:entryValues="@array/render_mode_values"
+-            android:key="render_mode_list"
+-            android:summary="@string/summary_render_mode"
+-            android:title="@string/title_render_mode"
+-            app:iconSpaceReserved="false" />
+-        <com.limelight.preferences.SeekBarPreference
+-            android:key="parallax_depth"
+-            android:dialogMessage=""
+-            android:text="%"
+-            android:title="@string/title_render_mode_strength_title"
+-            android:summary="@string/title_render_mode_strength_description"
+-            android:defaultValue="50"
+-            android:max="100"
+-            seekbar:min="1"
+-            seekbar:step="1"
+-            app:iconSpaceReserved="false" />
+-        <com.limelight.preferences.SeekBarPreference
+-            android:key="convergence_ratio"
+-            android:dialogMessage=""
+-            android:text="%"
+-            android:title="@string/title_render_mode_convergence_title"
+-            android:summary="@string/title_render_mode_convergence_description"
+-            android:defaultValue="50"
+-            android:max="100"
+-            seekbar:min="0"
+-            seekbar:step="1"
+-            app:iconSpaceReserved="false" />
+-        <com.limelight.preferences.SeekBarPreference
+-            android:key="balance_shift"
+-            android:dialogMessage=""
+-            android:text="%"
+-            android:title="@string/title_render_mode_balance_shift_title"
+-            android:summary="@string/title_render_mode_balance_shift_description"
+-            android:defaultValue="50"
+-            android:max="100"
+-            seekbar:min="-0"
+-            seekbar:step="1"
+-            app:iconSpaceReserved="false" />
+         <CheckBoxPreference
+             android:defaultValue="false"
+             android:key="checkbox_enable_hdr"
+@@ -535,6 +494,14 @@
+         android:title="@string/category_ui_settings"
+         app:initialExpandedChildrenCount="3"
+         app:iconSpaceReserved="false">
++        <ListPreference
++            android:key="hk_browse_layout"
++            android:title="@string/hk_layout_title"
++            android:summary="@string/hk_layout_summary"
++            android:entries="@array/hk_layout_names"
++            android:entryValues="@array/hk_layout_values"
++            android:defaultValue="auto"
++            app:iconSpaceReserved="false" />
+         <CheckBoxPreference
+             android:defaultValue="false"
+             android:key="checkbox_resume_without_confirm"
+@@ -1016,17 +983,11 @@
+             app:iconSpaceReserved="false" />
+ 
+         <com.limelight.preferences.WebLauncherPreference
+-            url="https://github.com/ClassicOldSong/moonlight-android/releases"
++            url="https://github.com/Huyuka-Online/MoonlightHK/releases"
+             android:key="option_software_release"
+             android:summary="@string/summary_software_update"
+             android:title="@string/title_software_update"
+             app:iconSpaceReserved="false" />
+ 
+-        <com.limelight.preferences.WebLauncherPreference
+-            url="@string/obtainium_app_url"
+-            android:key="option_follow_update"
+-            android:summary="@string/summary_follow_update"
+-            android:title="@string/title_follow_update"
+-            app:iconSpaceReserved="false" />
+     </PreferenceCategory>
+ </PreferenceScreen>

@@ -10,7 +10,7 @@ a separate native app, not a conversion of Qt.
 | macOS Intel + Apple Silicon | Pinned Qt source, independent bundle ID / executable; local Universal compile/deploy script uses upstream Qt 6.11.2 and v19 mac dependencies | Actual Universal compile, native dependency notices, signing/notarization, device tests, DMG |
 | SteamOS/Linux x86_64 | Independent executable, desktop identity, metadata, AppImage local wrapper around the pinned upstream recipe | Dependency toolchain, actual AppImage compile, VA-API, Gaming Mode, Wayland/XWayland and package review |
 | Windows x86 | Read-only toolchain/PE-library architecture probe | Custom x86 Qt and complete native dependency build (upstream Qt 6.12/prebuilts do not provide x86), renderer/decoder port, tests |
-| Android | Pinned native source, independent app ID/labels/version and non-root debug build path | SDK/NDK, APK compile/signing, native touch behavior, host compatibility, dependency/license review and devices |
+| Android | Pinned native source, independent app ID/labels/version, experimental Apollo virtual display and non-root debug build path | Engineering CI build, APK signing/release, native touch behavior, host compatibility, dependency/license review and devices |
 
 ## Local source preparation
 
@@ -66,21 +66,22 @@ toolchain if feasible; older Qt creates compatibility/security maintenance costs
 Base: [Moonlight Android](https://github.com/moonlight-stream/moonlight-android/tree/ac389578b6f2bfca107f21e6756355f48f56d81b).
 Reference: [Artemis Android](https://github.com/ClassicOldSong/moonlight-android/tree/c5cf27f4dc822db0e863c4691e7a70c74bea977a).
 Root build.gradle pins AGP 9.5.3; wrapper Gradle 9.9.4; Android compileSdk
-37, targetSdk 36, minSdk 21, NDK 30.0.16248370, Java 17. Confirm the AGP
-runtime JDK requirement and installed SDK/NDK tools. Upstream v4 native
+37 (SDK package platforms;android-37.0), targetSdk 36, minSdk 21, NDK 30.0.16248370, Java 17 source target; upstream CI uses JDK 25. Confirm installed SDK/NDK tools. Upstream v4 native
 dependency archive is verified by its SHA-256 in app/build.gradle.
 Run `./gradlew :app:assembleNonRootDebug` from the prepared Android checkout
-when the matching toolchain is available. Debug APK is for local testing only.
+when the matching toolchain is available. Debug APK is for local/device testing only; see [test bundle](android/ENGINEERING-ARTIFACT.md).
+The source overlay now adds an opt-in Apollo virtual-display preference (Korean/English) and sends virtualDisplay=1 only on non-NVIDIA new launches. See [Artemis review and test plan](android/ARTEMIS_REVIEW.md).
 Retain the upstream Java namespace and JNI symbols; application IDs are
 independent (debug suffix .debug; release suffix .unofficial). Stable signing
 and package identity must be confirmed before the first public APK.
 
-Native touch: Moonlight's absolute-touch mode currently emulates a mouse and
-the native multi-touch call in Game.java is commented out because of Android
-gesture cancellation and three-finger software keyboard handling. Artemis
-exposes an opt-in native multi-touch path. Review its code and verify proper
-cancellation, fallback, host capability and keyboard behavior before enabling
-native touch; this preparation does not yet change touch behavior.
+Test 1 adds default-off native touch and Qualcomm/MediaTek decoder options
+in the second Android overlay, plus startup notification. Native touch routes
+one full gesture to the host when supported, preserves legacy fallback and
+cancels active native touches on focus loss. Three-finger keyboard gesture is
+legacy-only while native touch is active. Decoder attempts are optional and
+fall back to the original configure sequence on failure. Real-device tests
+remain required. See [feature matrix](../docs/FEATURE_PORTS.md).
 
 Retain Android's own GPL and third-party licenses; corresponding Android
 source and dependency notices must accompany any future APK release.

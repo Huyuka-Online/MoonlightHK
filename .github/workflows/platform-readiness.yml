@@ -47,7 +47,7 @@ jobs:
           if ($errors.Count -gt 0) { throw ($errors | Out-String) }
           Write-Host '32-bit Qt and dependency build required; not an x86 binary.'
   macos-engineering-build:
-    if: github.event_name == 'workflow_dispatch' && inputs.try_macos_build
+    if: (github.event_name == 'workflow_dispatch' && inputs.try_macos_build) || github.ref == 'refs/heads/artemis-android-integration'
     runs-on: macos-26
     timeout-minutes: 40
     steps:

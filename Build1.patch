@@ -32,10 +32,10 @@ index 1c0661b..5310cdf 100644
      CONFIG -= embed_manifest_exe
      QMAKE_LFLAGS += /MANIFEST:embed /MANIFESTINPUT:$${PWD}/Moonlight.exe.manifest
 diff --git a/app/backend/autoupdatechecker.cpp b/app/backend/autoupdatechecker.cpp
-index 83e6871..cd90f67 100644
+index 83e6871..34948b2 100644
 --- a/app/backend/autoupdatechecker.cpp
 +++ b/app/backend/autoupdatechecker.cpp
-@@ -1,218 +1,309 @@
+@@ -1,218 +1,342 @@
  #include "autoupdatechecker.h"
  
 -#include <QNetworkReply>
@@ -55,6 +55,9 @@ index 83e6871..cd90f67 100644
 +#include <QVersionNumber>
 +
 +namespace {
++// Test channel is explicit; set to zero for a stable build.
++constexpr int TestBuild = 0;
++const QUrl TestReleases(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases?per_page=100"));
 +const QUrl LatestRelease(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases/latest"));
 +const QUrl ReleasesPage(QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases"));
 +const qint64 MaxMetadata = 2 * 1024 * 1024;
@@ -112,7 +115,11 @@ index 83e6871..cd90f67 100644
 -    m_Nam->setNetworkAccessible(QNetworkAccessManager::Accessible);
 -    QT_WARNING_POP
 -#endif
--
++int AutoUpdateChecker::testBuild() const
++{
++    return TestBuild;
++}
+ 
 -    // We'll get a callback when this is finished
 -    QUrl url("https://moonlight-stream.org/updates/qt.json");
 -    QNetworkRequest request(url);
@@ -120,6 +127,7 @@ index 83e6871..cd90f67 100644
 -    request.setAttribute(QNetworkRequest::Http2AllowedAttribute, true);
 +bool AutoUpdateChecker::canInstall() const
 +{
++    if (TestBuild > 0) return false; // Test packages are downloaded manually.
 +#ifdef Q_OS_WIN32
 +    const QDir dir(QCoreApplication::applicationDirPath());
 +    // Portable builds must never be silently converted into installed builds.
@@ -169,7 +177,7 @@ index 83e6871..cd90f67 100644
 +    m_Mode = Checking;
 +    m_Status = tr("Checking for updates...");
 +    emit changed();
-+    request(LatestRelease);
++    request(TestBuild > 0 ? TestReleases : LatestRelease);
  }
  
 -int AutoUpdateChecker::compareVersion(QVector<int>& version1, QVector<int>& version2) {
@@ -198,6 +206,11 @@ index 83e6871..cd90f67 100644
 -        }
 -        if (i < version2.count()) {
 -            v2Val = version2[i];
+-        }
+-        if (i >= version1.count() && i >= version2.count()) {
+-            // Equal versions
+-            return 0;
+-        }
 +void AutoUpdateChecker::request(const QUrl& url)
 +{
 +    QNetworkRequest request(url);
@@ -211,7 +224,9 @@ index 83e6871..cd90f67 100644
 +    // Do not ignore any TLS errors. A redirect is verified separately below.
 +    m_Timeout.start(TimeoutMs);
 +}
-+
+ 
+-        if (v1Val < v2Val) {
+-            return -1;
 +void AutoUpdateChecker::readReply()
 +{
 +    if (!m_Reply) return;
@@ -227,9 +242,8 @@ index 83e6871..cd90f67 100644
 +            fail(tr("Invalid update metadata."));
 +            return;
          }
--        if (i >= version1.count() && i >= version2.count()) {
--            // Equal versions
--            return 0;
+-        else if (v1Val > v2Val) {
+-            return 1;
 +        m_Metadata.append(chunk);
 +    } else if (m_Mode == Downloading) {
 +        if (!m_File || m_Received + chunk.size() > m_ExpectedSize ||
@@ -240,13 +254,36 @@ index 83e6871..cd90f67 100644
 +        m_Hash.addData(chunk);
 +        m_Received += chunk.size();
 +        emit changed();
-+    }
-+}
+     }
+ }
  
--        if (v1Val < v2Val) {
--            return -1;
+-void AutoUpdateChecker::handleUpdateCheckRequestFinished(QNetworkReply* reply)
 +void AutoUpdateChecker::finishReply()
-+{
+ {
+-    Q_ASSERT(reply->isFinished());
+-
+-    // Delete the QNetworkAccessManager to free resources and
+-    // prevent the bearer plugin from polling in the background.
+-    m_Nam->deleteLater();
+-    m_Nam = nullptr;
+-
+-    if (reply->error() == QNetworkReply::NoError) {
+-        QTextStream stream(reply);
+-
+-#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+-        stream.setEncoding(QStringConverter::Utf8);
+-#else
+-        stream.setCodec("UTF-8");
+-#endif
+-
+-        // Read all data and queue the reply for deletion
+-        QString jsonString = stream.readAll();
+-        reply->deleteLater();
+-
+-        QJsonParseError error;
+-        QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonString.toUtf8(), &error);
+-        if (jsonDoc.isNull()) {
+-            qWarning() << "Update manifest malformed:" << error.errorString();
 +    if (!m_Reply) return;
 +    readReply();
 +    if (!m_Reply) return; // readReply may already have failed and discarded it
@@ -261,10 +298,12 @@ index 83e6871..cd90f67 100644
 +    if (m_Mode == Downloading && (code == 301 || code == 302 || code == 303 || code == 307 || code == 308)) {
 +        if (++m_Redirects > 5 || !allowedDownloadUrl(redirect) || m_Received != 0) {
 +            fail(tr("Unsafe installer download redirect."));
-+            return;
+             return;
          }
--        else if (v1Val > v2Val) {
--            return 1;
+-
+-        QJsonArray array = jsonDoc.array();
+-        if (array.isEmpty()) {
+-            qWarning() << "Update manifest doesn't contain an array";
 +        request(redirect);
 +        return;
 +    }
@@ -283,143 +322,14 @@ index 83e6871..cd90f67 100644
 +    if (m_Mode == Downloading) {
 +        if (m_Received != m_ExpectedSize || m_Hash.result() != m_Digest || !m_File || !m_File->commit()) {
 +            fail(tr("Installer integrity verification failed."));
-+            return;
+             return;
          }
 +        m_ReadyPath = m_File->fileName();
 +        m_File.reset();
 +        m_Mode = Idle;
 +        m_Status = tr("Installer downloaded and SHA-256 verified. Ready to install.");
 +        emit changed();
-     }
- }
- 
--void AutoUpdateChecker::handleUpdateCheckRequestFinished(QNetworkReply* reply)
-+void AutoUpdateChecker::finishCheck(const QByteArray& json)
- {
--    Q_ASSERT(reply->isFinished());
--
--    // Delete the QNetworkAccessManager to free resources and
--    // prevent the bearer plugin from polling in the background.
--    m_Nam->deleteLater();
--    m_Nam = nullptr;
--
--    if (reply->error() == QNetworkReply::NoError) {
--        QTextStream stream(reply);
-+    QJsonParseError parseError;
-+    const QJsonDocument document = QJsonDocument::fromJson(json, &parseError);
-+    const QJsonObject release = document.object();
-+    QString version = release.value(QStringLiteral("tag_name")).toString();
-+    if (version.startsWith('v')) version.remove(0, 1);
-+    if (parseError.error != QJsonParseError::NoError || !document.isObject() ||
-+            !VersionPattern.match(version).hasMatch() ||
-+            release.value(QStringLiteral("draft")).toBool(true) ||
-+            release.value(QStringLiteral("prerelease")).toBool(true)) {
-+        fail(tr("Invalid release metadata."));
-+        return;
 +    }
-+    m_Mode = Idle;
-+    if (QVersionNumber::compare(QVersionNumber::fromString(version),
-+                               QVersionNumber::fromString(QString::fromLatin1(VERSION_STR))) <= 0) {
-+        m_Status = tr("MoonlightHK is up to date.");
-+        emit changed();
-+        return;
-+    }
- 
--#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
--        stream.setEncoding(QStringConverter::Utf8);
--#else
--        stream.setCodec("UTF-8");
--#endif
-+    // Currently only the installed x64 Windows build can install updates in-place.
-+    // Other platforms can visit the releases page, not execute a Windows installer.
-+    m_Latest = version;
-+    if (!canInstall()) {
-+        m_Status = tr("Version %1 is available. Download the appropriate package from Releases.").arg(version);
-+        emit changed();
-+        return;
-+    }
- 
--        // Read all data and queue the reply for deletion
--        QString jsonString = stream.readAll();
--        reply->deleteLater();
-+    const QString name = QStringLiteral("MoonlightHK-%1-Windows-x64-Setup.exe").arg(version);
-+    const QString expectedUrl = QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases/download/v%1/%2").arg(version, name);
-+    const QJsonArray assets = release.value(QStringLiteral("assets")).toArray();
-+    for (const QJsonValue& item : assets) {
-+        const QJsonObject asset = item.toObject();
-+        if (asset.value(QStringLiteral("name")).toString() != name ||
-+                asset.value(QStringLiteral("state")).toString() != QStringLiteral("uploaded")) continue;
-+        const QString digest = asset.value(QStringLiteral("digest")).toString();
-+        const QString url = asset.value(QStringLiteral("browser_download_url")).toString();
-+        const double size = asset.value(QStringLiteral("size")).toDouble();
-+        static const QRegularExpression DigestPattern(QStringLiteral("^sha256:[0-9a-fA-F]{64}$"));
-+        if (url != expectedUrl || !DigestPattern.match(digest).hasMatch() ||
-+                size <= 0 || size > MaxInstaller || size != qint64(size)) continue;
-+        m_Digest = QByteArray::fromHex(digest.mid(7).toLatin1());
-+        m_ExpectedSize = qint64(size);
-+        m_AssetUrl = QUrl(url);
-+        m_Status = tr("MoonlightHK %1 is available.").arg(version);
-+        emit changed();
-+        return;
-+    }
-+    m_Status = tr("Version %1 is available, but a verified x64 installer is not published.").arg(version);
-+    emit changed();
-+}
- 
--        QJsonParseError error;
--        QJsonDocument jsonDoc = QJsonDocument::fromJson(jsonString.toUtf8(), &error);
--        if (jsonDoc.isNull()) {
--            qWarning() << "Update manifest malformed:" << error.errorString();
--            return;
--        }
-+void AutoUpdateChecker::download()
-+{
-+    if (busy() || !canInstall() || !updateAvailable() || m_Digest.size() != 32 ||
-+            m_ExpectedSize <= 0 || !allowedDownloadUrl(m_AssetUrl)) return;
-+    discardDownload();
-+    m_Temp = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/MoonlightHK-update-XXXXXX"));
-+    if (!m_Temp->isValid()) {
-+        fail(tr("Cannot create an update download directory."));
-+        return;
-+    }
-+    m_File = std::make_unique<QSaveFile>(m_Temp->filePath(QStringLiteral("MoonlightHK-Setup.exe")));
-+    if (!m_File->open(QIODevice::WriteOnly)) {
-+        fail(tr("Cannot create the installer file."));
-+        return;
-+    }
-+    m_Received = 0;
-+    m_Redirects = 0;
-+    m_Hash.reset();
-+    m_Mode = Downloading;
-+    m_Status = tr("Downloading MoonlightHK installer...");
-+    emit changed();
-+    request(m_AssetUrl);
-+}
- 
--        QJsonArray array = jsonDoc.array();
--        if (array.isEmpty()) {
--            qWarning() << "Update manifest doesn't contain an array";
--            return;
--        }
-+void AutoUpdateChecker::install()
-+{
-+    if (busy() || !canInstall() || !ready()) return;
-+    // Recheck the downloaded file immediately before any executable launch.
-+    QFile file(m_ReadyPath);
-+    QCryptographicHash hash(QCryptographicHash::Sha256);
-+    if (!file.open(QIODevice::ReadOnly) || file.size() != m_ExpectedSize ||
-+            !hash.addData(&file) || hash.result() != m_Digest) {
-+        fail(tr("Installer integrity verification failed."));
-+        return;
-+    }
-+    file.close();
-+    // User-confirmed, interactive installer only; no unattended or elevated command.
-+    if (!QProcess::startDetached(m_ReadyPath, QStringList(), m_Temp->path())) {
-+        fail(tr("Unable to start the installer."));
-+        return;
-+    }
-+    m_Temp->setAutoRemove(false); // Installer may still be using it after this process exits.
-+    QCoreApplication::quit();
 +}
  
 -        for (const auto& updateEntry : std::as_const(array)) {
@@ -489,7 +399,134 @@ index 83e6871..cd90f67 100644
 -            else {
 -                qWarning() << "Update manifest contained unrecognized entry:" << updateEntry.toString();
 -            }
--        }
++void AutoUpdateChecker::finishCheck(const QByteArray& json)
++{
++    QJsonParseError parseError;
++    const QJsonDocument document = QJsonDocument::fromJson(json, &parseError);
++    if (TestBuild > 0) {
++        if (parseError.error != QJsonParseError::NoError || !document.isArray()) {
++            fail(tr("Invalid release metadata."));
++            return;
++        }
++        static const QRegularExpression testPattern(QStringLiteral("^test-([1-9][0-9]{0,8})$"));
++        int latest = TestBuild;
++        for (const QJsonValue& value : document.array()) {
++            const QJsonObject candidate = value.toObject();
++            if (candidate.value(QStringLiteral("draft")).toBool(true) ||
++                    !candidate.value(QStringLiteral("prerelease")).toBool(false)) continue;
++            auto match = testPattern.match(candidate.value(QStringLiteral("tag_name")).toString());
++            if (match.hasMatch()) latest = qMax(latest, match.captured(1).toInt());
+         }
++        m_Mode = Idle;
++        if (latest > TestBuild) {
++            m_Latest = tr("Test %1").arg(latest);
++            m_Status = tr("A new test build (%1) is available. Download it from Releases.").arg(m_Latest);
++        } else {
++            m_Status = tr("MoonlightHK is up to date.");
++        }
++        emit changed();
++        return;
++    }
++    const QJsonObject release = document.object();
++    QString version = release.value(QStringLiteral("tag_name")).toString();
++    if (version.startsWith('v')) version.remove(0, 1);
++    if (parseError.error != QJsonParseError::NoError || !document.isObject() ||
++            !VersionPattern.match(version).hasMatch() ||
++            release.value(QStringLiteral("draft")).toBool(true) ||
++            release.value(QStringLiteral("prerelease")).toBool(true)) {
++        fail(tr("Invalid release metadata."));
++        return;
++    }
++    m_Mode = Idle;
++    if (QVersionNumber::compare(QVersionNumber::fromString(version),
++                               QVersionNumber::fromString(QString::fromLatin1(VERSION_STR))) <= 0) {
++        m_Status = tr("MoonlightHK is up to date.");
++        emit changed();
++        return;
++    }
++
++    // Currently only the installed x64 Windows build can install updates in-place.
++    // Other platforms can visit the releases page, not execute a Windows installer.
++    m_Latest = version;
++    if (!canInstall()) {
++        m_Status = tr("Version %1 is available. Download the appropriate package from Releases.").arg(version);
++        emit changed();
++        return;
++    }
++
++    const QString name = QStringLiteral("MoonlightHK-%1-Windows-x64-Setup.exe").arg(version);
++    const QString expectedUrl = QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases/download/v%1/%2").arg(version, name);
++    const QJsonArray assets = release.value(QStringLiteral("assets")).toArray();
++    for (const QJsonValue& item : assets) {
++        const QJsonObject asset = item.toObject();
++        if (asset.value(QStringLiteral("name")).toString() != name ||
++                asset.value(QStringLiteral("state")).toString() != QStringLiteral("uploaded")) continue;
++        const QString digest = asset.value(QStringLiteral("digest")).toString();
++        const QString url = asset.value(QStringLiteral("browser_download_url")).toString();
++        const double size = asset.value(QStringLiteral("size")).toDouble();
++        static const QRegularExpression DigestPattern(QStringLiteral("^sha256:[0-9a-fA-F]{64}$"));
++        if (url != expectedUrl || !DigestPattern.match(digest).hasMatch() ||
++                size <= 0 || size > MaxInstaller || size != qint64(size)) continue;
++        m_Digest = QByteArray::fromHex(digest.mid(7).toLatin1());
++        m_ExpectedSize = qint64(size);
++        m_AssetUrl = QUrl(url);
++        m_Status = tr("MoonlightHK %1 is available.").arg(version);
++        emit changed();
++        return;
++    }
++    m_Status = tr("Version %1 is available, but a verified x64 installer is not published.").arg(version);
++    emit changed();
++}
++
++void AutoUpdateChecker::download()
++{
++    if (busy() || !canInstall() || !updateAvailable() || m_Digest.size() != 32 ||
++            m_ExpectedSize <= 0 || !allowedDownloadUrl(m_AssetUrl)) return;
++    discardDownload();
++    m_Temp = std::make_unique<QTemporaryDir>(QDir::tempPath() + QStringLiteral("/MoonlightHK-update-XXXXXX"));
++    if (!m_Temp->isValid()) {
++        fail(tr("Cannot create an update download directory."));
++        return;
++    }
++    m_File = std::make_unique<QSaveFile>(m_Temp->filePath(QStringLiteral("MoonlightHK-Setup.exe")));
++    if (!m_File->open(QIODevice::WriteOnly)) {
++        fail(tr("Cannot create the installer file."));
++        return;
++    }
++    m_Received = 0;
++    m_Redirects = 0;
++    m_Hash.reset();
++    m_Mode = Downloading;
++    m_Status = tr("Downloading MoonlightHK installer...");
++    emit changed();
++    request(m_AssetUrl);
++}
+ 
+-        qWarning() << "No entry in update manifest found for current platform:"
+-                   << QSysInfo::buildCpuArchitecture() << getPlatform() << QSysInfo::kernelVersion();
++void AutoUpdateChecker::install()
++{
++    if (busy() || !canInstall() || !ready()) return;
++    // Recheck the downloaded file immediately before any executable launch.
++    QFile file(m_ReadyPath);
++    QCryptographicHash hash(QCryptographicHash::Sha256);
++    if (!file.open(QIODevice::ReadOnly) || file.size() != m_ExpectedSize ||
++            !hash.addData(&file) || hash.result() != m_Digest) {
++        fail(tr("Installer integrity verification failed."));
++        return;
+     }
+-    else {
+-        qWarning() << "Update checking failed with error:" << reply->error();
++    file.close();
++    // User-confirmed, interactive installer only; no unattended or elevated command.
++    if (!QProcess::startDetached(m_ReadyPath, QStringList(), m_Temp->path())) {
++        fail(tr("Unable to start the installer."));
++        return;
++    }
++    m_Temp->setAutoRemove(false); // Installer may still be using it after this process exits.
++    QCoreApplication::quit();
++}
++
 +void AutoUpdateChecker::discardDownload()
 +{
 +    m_File.reset();
@@ -497,12 +534,7 @@ index 83e6871..cd90f67 100644
 +    m_Temp.reset();
 +    m_Received = 0;
 +}
- 
--        qWarning() << "No entry in update manifest found for current platform:"
--                   << QSysInfo::buildCpuArchitecture() << getPlatform() << QSysInfo::kernelVersion();
--    }
--    else {
--        qWarning() << "Update checking failed with error:" << reply->error();
++
 +void AutoUpdateChecker::fail(const QString& status)
 +{
 +    m_Timeout.stop();
@@ -524,10 +556,10 @@ index 83e6871..cd90f67 100644
 +    if (busy()) fail(tr("Update request canceled."));
  }
 diff --git a/app/backend/autoupdatechecker.h b/app/backend/autoupdatechecker.h
-index 7c53215..db3d57d 100644
+index 7c53215..06fa62c 100644
 --- a/app/backend/autoupdatechecker.h
 +++ b/app/backend/autoupdatechecker.h
-@@ -2,28 +2,71 @@
+@@ -2,28 +2,73 @@
  
  #include <QObject>
  #include <QNetworkAccessManager>
@@ -544,6 +576,7 @@ index 7c53215..db3d57d 100644
  class AutoUpdateChecker : public QObject
  {
      Q_OBJECT
++    Q_PROPERTY(int testBuild READ testBuild CONSTANT)
 +    Q_PROPERTY(QString status READ status NOTIFY changed)
 +    Q_PROPERTY(QString latestVersion READ latestVersion NOTIFY changed)
 +    Q_PROPERTY(bool busy READ busy NOTIFY changed)
@@ -556,6 +589,7 @@ index 7c53215..db3d57d 100644
 +    explicit AutoUpdateChecker(QObject* parent = nullptr);
 +    ~AutoUpdateChecker() override;
 +
++    int testBuild() const;
 +    QString status() const { return m_Status; }
 +    QString latestVersion() const { return m_Latest; }
 +    bool busy() const { return m_Mode != Idle; }
@@ -765,22 +799,33 @@ index 4fdd286..7d22bcd 100644
      bool isAppCollectorGame = false;
      bool hidden = false;
 diff --git a/app/backend/nvhttp.cpp b/app/backend/nvhttp.cpp
-index f447b4f..40a93d5 100644
+index f447b4f..e5cb180 100644
 --- a/app/backend/nvhttp.cpp
 +++ b/app/backend/nvhttp.cpp
-@@ -200,6 +200,8 @@ void
+@@ -200,6 +200,9 @@ void
  NvHTTP::startApp(QString verb,
                   bool isGfe,
                   int appId,
 +                 const QString& appUuid,
 +                 bool requestVirtualDisplay,
++                 int apolloHostRateMilli,
                   PSTREAM_CONFIGURATION streamConfig,
                   bool sops,
                   bool localAudio,
-@@ -212,6 +214,17 @@ NvHTTP::startApp(QString verb,
+@@ -212,6 +215,27 @@ NvHTTP::startApp(QString verb,
      memcpy(&riKeyId, streamConfig->remoteInputAesIv, sizeof(riKeyId));
      riKeyId = qFromBigEndian(riKeyId);
  
++    // Apollo accepts a fractional rate in mode and converts it to millihertz.
++    // Keep Common C's actual stream FPS integer. Only change new host display
++    // requests for a matching nominal FPS, never resume or NVIDIA requests.
++    QString requestedFps = QString::number((streamConfig->fps > 60 && isGfe) ? 0 : streamConfig->fps);
++    if (!isGfe && verb == QStringLiteral("launch") &&
++            (apolloHostRateMilli == 59940 || apolloHostRateMilli == 119880 || apolloHostRateMilli == 239760) &&
++            (apolloHostRateMilli + 500) / 1000 == streamConfig->fps) {
++        requestedFps = QString::number(apolloHostRateMilli / 1000.0, 'f', 3);
++    }
++
 +    QString apolloParameters;
 +    if (!isGfe && verb == QStringLiteral("launch")) {
 +        const QUuid uuid(appUuid);
@@ -795,7 +840,16 @@ index f447b4f..40a93d5 100644
      QString response =
              openConnectionToString(m_BaseUrlHttps,
                                     verb,
-@@ -234,7 +247,7 @@ NvHTTP::startApp(QString verb,
+@@ -222,7 +246,7 @@ NvHTTP::startApp(QString verb,
+                                    // so force it to 0 to ensure the correct resolution is set. We
+                                    // used to use 60 here but that locked the frame rate to 60 FPS
+                                    // on GFE 3.20.3. We don't need this hack for Sunshine.
+-                                   QString::number((streamConfig->fps > 60 && isGfe) ? 0 : streamConfig->fps)+
++                                   requestedFps+
+                                    "&additionalStates=1&sops="+QString::number(sops ? 1 : 0)+
+                                    "&rikey="+QByteArray(streamConfig->remoteInputAesKey, sizeof(streamConfig->remoteInputAesKey)).toHex()+
+                                    "&rikeyid="+QString::number(riKeyId)+
+@@ -234,7 +258,7 @@ NvHTTP::startApp(QString verb,
                                     "&remoteControllersBitmap="+QString::number(gamepadMask)+
                                     "&gcmap="+QString::number(gamepadMask)+
                                     "&gcpersist="+QString::number(persistGameControllersOnDisconnect ? 1 : 0)+
@@ -804,7 +858,7 @@ index f447b4f..40a93d5 100644
                                     LAUNCH_TIMEOUT_MS);
  
      qInfo() << "Launch response:" << response;
-@@ -246,7 +259,7 @@ NvHTTP::startApp(QString verb,
+@@ -246,7 +270,7 @@ NvHTTP::startApp(QString verb,
  }
  
  void
@@ -813,7 +867,7 @@ index f447b4f..40a93d5 100644
  {
      QString response =
              openConnectionToString(m_BaseUrlHttps,
-@@ -258,6 +271,12 @@ NvHTTP::quitApp()
+@@ -258,6 +282,12 @@ NvHTTP::quitApp()
  
      // Throws if the request failed
      verifyResponseStatus(response);
@@ -826,7 +880,7 @@ index f447b4f..40a93d5 100644
  
      // Newer GFE versions will just return success even if quitting fails
      // if we're not the original requester.
-@@ -336,6 +355,12 @@ NvHTTP::getAppList()
+@@ -336,6 +366,12 @@ NvHTTP::getAppList()
                  else if (XML_NAME_EQUALS(name, "ID")) {
                      apps.last().id = xmlReader.readElementText().toInt();
                  }
@@ -840,10 +894,10 @@ index f447b4f..40a93d5 100644
                      apps.last().hdrSupported = xmlReader.readElementText() == "1";
                  }
 diff --git a/app/backend/nvhttp.h b/app/backend/nvhttp.h
-index ea70780..76ccbce 100644
+index ea70780..93116dc 100644
 --- a/app/backend/nvhttp.h
 +++ b/app/backend/nvhttp.h
-@@ -161,10 +161,15 @@ public:
+@@ -161,10 +161,16 @@ public:
      void
      quitApp();
  
@@ -856,6 +910,7 @@ index ea70780..76ccbce 100644
               int appId,
 +             const QString& appUuid,
 +             bool requestVirtualDisplay,
++             int apolloHostRateMilli,
               PSTREAM_CONFIGURATION streamConfig,
               bool sops,
               bool localAudio,
@@ -976,10 +1031,60 @@ index b250276..9a5d696 100644
          id: errorDialog
      }
 diff --git a/app/gui/SettingsView.qml b/app/gui/SettingsView.qml
-index c119d15..2904bc1 100644
+index c119d15..293ff5f 100644
 --- a/app/gui/SettingsView.qml
 +++ b/app/gui/SettingsView.qml
-@@ -874,6 +874,63 @@ Flickable {
+@@ -126,6 +126,49 @@ Flickable {
+                     wrapMode: Text.Wrap
+                 }
+ 
++                Label {
++                    width: parent.width
++                    text: qsTr("Stream resolution scale: %1%").arg(StreamingPreferences.streamScalePercent)
++                    wrapMode: Text.Wrap
++                }
++
++                Slider {
++                    width: parent.width
++                    from: 50
++                    to: 100
++                    stepSize: 5
++                    snapMode: Slider.SnapAlways
++                    value: StreamingPreferences.streamScalePercent
++                    onMoved: StreamingPreferences.streamScalePercent = Math.round(value)
++                }
++
++                Label {
++                    width: parent.width
++                    font.pointSize: 9
++                    wrapMode: Text.Wrap
++                    text: qsTr("Changes the negotiated stream resolution, not the host display independently. Adjust bitrate if needed.")
++                }
++
++                Label {
++                    width: parent.width
++                    text: qsTr("Apollo fractional host refresh rate (experimental)")
++                    wrapMode: Text.Wrap
++                }
++                ComboBox {
++                    id: hkHostRefreshRate
++                    width: parent.width
++                    property var rates: [0, 59940, 119880, 239760]
++                    model: [qsTr("Off"), "59.94 Hz", "119.88 Hz", "239.76 Hz"]
++                    currentIndex: Math.max(0, rates.indexOf(StreamingPreferences.apolloHostRateMilli))
++                    onActivated: StreamingPreferences.apolloHostRateMilli = rates[currentIndex]
++                }
++                Label {
++                    width: parent.width
++                    wrapMode: Text.Wrap
++                    font.pointSize: 9
++                    text: qsTr("Only changes a matching new Apollo host display request (60/120/240 FPS). Streaming FPS stays integer.")
++                }
++
+                 Row {
+                     spacing: 5
+                     width: parent.width
+@@ -874,6 +917,63 @@ Flickable {
              }
          }
  
@@ -1043,6 +1148,22 @@ index c119d15..2904bc1 100644
          GroupBox {
  
              id: audioSettingsGroupBox
+@@ -1439,6 +1539,15 @@ Flickable {
+                     ToolTip.text: qsTr("When checked, the touchscreen acts like a trackpad. When unchecked, the touchscreen will directly control the mouse pointer.")
+                 }
+ 
++                CheckBox {
++                    width: parent.width
++                    text: qsTr("Send native touch and pen input when supported")
++                    font.pointSize: 12
++                    enabled: StreamingPreferences.absoluteTouchMode
++                    checked: StreamingPreferences.nativeTouch
++                    onToggled: StreamingPreferences.nativeTouch = checked
++                }
++
+                 CheckBox {
+                     id: swapMouseButtonsCheck
+                     hoverEnabled: true
 diff --git a/app/gui/appmodel.cpp b/app/gui/appmodel.cpp
 index 668f36c..cb85657 100644
 --- a/app/gui/appmodel.cpp
@@ -1073,18 +1194,54 @@ index 9d85640..329d686 100644
  
      Q_INVOKABLE void setAppDirectLaunch(int appIndex, bool directLaunch);
 diff --git a/app/gui/main.qml b/app/gui/main.qml
-index 84e7d9d..adea3af 100644
+index 84e7d9d..fdd6b49 100644
 --- a/app/gui/main.qml
 +++ b/app/gui/main.qml
 @@ -19,6 +19,7 @@ ApplicationWindow {
      property bool clearOnBack: false
  
      id: window
-+    title: "MoonlightHK " + SystemProperties.versionString
++    title: "MoonlightHK " + SystemProperties.versionString + (AutoUpdateChecker.testBuild > 0 ? " (" + qsTr("Test %1").arg(AutoUpdateChecker.testBuild) + ")" : "")
      width: 1280
      height: 600
  
-@@ -241,7 +242,7 @@ ApplicationWindow {
+@@ -63,6 +64,35 @@ ApplicationWindow {
+         }
+     }
+ 
++    // Nonblocking startup check for normal GUI launches only. Defer the
++    // notification until the home screen is active and no known modal is open.
++    Timer {
++        id: startupUpdateCheck
++        interval: 1000
++        running: runConfigChecks
++        repeat: true
++        property bool started: false
++        onTriggered: {
++            if (!started) {
++                started = true
++                if (!AutoUpdateChecker.busy && !AutoUpdateChecker.ready)
++                    AutoUpdateChecker.start()
++                return
++            }
++            if (AutoUpdateChecker.busy) return
++            if (!AutoUpdateChecker.latestVersion || updateDialog.visible) {
++                stop()
++                return
++            }
++            if (!window.active || stackView.depth !== 1 || stackView.busy ||
++                    wow64Dialog.visible || noHwDecoderDialog.visible || xWaylandDialog.visible ||
++                    unmappedGamepadDialog.visible || quitConfirmationDialog.visible ||
++                    addPcDialog.visible || streamSegueErrorDialog.visible) return
++            stop()
++            updateDialog.open()
++        }
++    }
++
+     function hasHardwareAccelerationChanged() {
+         if (!SystemProperties.hasHardwareAcceleration && StreamingPreferences.videoDecoderSelection !== StreamingPreferences.VDS_FORCE_SOFTWARE) {
+             if (SystemProperties.isRunningXWayland) {
+@@ -241,7 +271,7 @@ ApplicationWindow {
  
          Label {
              id: titleLabel
@@ -1093,7 +1250,7 @@ index 84e7d9d..adea3af 100644
              anchors.fill: parent
              text: stackView.currentItem.objectName
              font.pointSize: 20
-@@ -294,25 +295,7 @@ ApplicationWindow {
+@@ -294,25 +324,7 @@ ApplicationWindow {
                  verticalAlignment: Qt.AlignVCenter
              }
  
@@ -1120,7 +1277,7 @@ index 84e7d9d..adea3af 100644
  
              NavigableToolButton {
                  id: addPcButton
-@@ -341,37 +324,31 @@ ApplicationWindow {
+@@ -341,37 +353,31 @@ ApplicationWindow {
              }
  
              NavigableToolButton {
@@ -1175,7 +1332,7 @@ index 84e7d9d..adea3af 100644
  
                  Keys.onDownPressed: {
                      stackView.currentItem.forceActiveFocus(Qt.TabFocus)
-@@ -396,7 +373,7 @@ ApplicationWindow {
+@@ -396,7 +402,7 @@ ApplicationWindow {
                  }
  
                  // TODO need to make sure browser is brought to foreground.
@@ -1184,7 +1341,7 @@ index 84e7d9d..adea3af 100644
  
                  Keys.onDownPressed: {
                      stackView.currentItem.forceActiveFocus(Qt.TabFocus)
-@@ -451,7 +428,7 @@ ApplicationWindow {
+@@ -451,7 +457,7 @@ ApplicationWindow {
          text: qsTr("No functioning hardware accelerated video decoder was detected by Moonlight. " +
                     "Your streaming performance may be severely degraded in this configuration.")
          helpText: qsTr("Click the Help button for more information on solving this problem.")
@@ -1193,7 +1350,7 @@ index 84e7d9d..adea3af 100644
      }
  
      ErrorMessageDialog {
-@@ -459,7 +436,7 @@ ApplicationWindow {
+@@ -459,7 +465,7 @@ ApplicationWindow {
          text: qsTr("Hardware acceleration doesn't work on XWayland. Continuing on XWayland may result in poor streaming performance. " +
                     "Try running with QT_QPA_PLATFORM=wayland or switch to X11.")
          helpText: qsTr("Click the Help button for more information.")
@@ -1202,7 +1359,7 @@ index 84e7d9d..adea3af 100644
      }
  
      NavigableMessageDialog {
-@@ -477,7 +454,7 @@ ApplicationWindow {
+@@ -477,7 +483,7 @@ ApplicationWindow {
          text: qsTr("Moonlight detected gamepads without a mapping:") + "\n" + unmappedGamepads
          helpTextSeparator: "\n\n"
          helpText: qsTr("Click the Help button for information on how to map your gamepads.")
@@ -1211,7 +1368,7 @@ index 84e7d9d..adea3af 100644
      }
  
      // This dialog appears when quitting via keyboard or gamepad button
-@@ -512,6 +489,68 @@ ApplicationWindow {
+@@ -512,6 +518,68 @@ ApplicationWindow {
          }
      }
  
@@ -1281,142 +1438,153 @@ index 84e7d9d..adea3af 100644
          id: addPcDialog
          property string label: qsTr("Enter the IP address of your host PC:")
 diff --git a/app/languages/qml_ko.qm b/app/languages/qml_ko.qm
-index 825df7b3c36f30f19e1ee61e32841868290cd755..5a89ba543aa685cdd6e01aaeade5f040a3b025dc 100644
+index 825df7b3c36f30f19e1ee61e32841868290cd755..c80ee7127ec63542405509e65403c63edb43d9fe 100644
 GIT binary patch
-delta 7615
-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
-XVQdKXpoc;-qkou+G^GpHT^Icakth{~
+delta 8753
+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
+bFtkr-oK)b7M~&32N2)}<=v=YmSKj{v6n>$p
 
-delta 2163
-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
+delta 2166
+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
 
 diff --git a/app/languages/qml_ko.ts b/app/languages/qml_ko.ts
-index 4e5493c..1cb5902 100644
+index 4e5493c..7b78855 100644
 --- a/app/languages/qml_ko.ts
 +++ b/app/languages/qml_ko.ts
 @@ -3,6 +3,10 @@
@@ -1480,7 +1648,34 @@ index 4e5493c..1cb5902 100644
      <message>
          <location filename="../gui/SettingsView.qml" line="13"/>
          <source>Settings</source>
-@@ -1244,6 +1284,50 @@
+@@ -1192,6 +1232,26 @@
+         <source>Automatically detect blocked connections (Recommended)</source>
+         <translation>차단된 연결 자동 감지 (권장)</translation>
+     </message>
++    <message>
++        <source>Send native touch and pen input when supported</source>
++        <translation>지원되는 경우 네이티브 터치 및 펜 입력 전송</translation>
++    </message>
++    <message>
++        <source>Stream resolution scale: %1%</source>
++        <translation>스트리밍 해상도 배율: %1%</translation>
++    </message>
++    <message>
++        <source>Changes the negotiated stream resolution, not the host display independently. Adjust bitrate if needed.</source>
++        <translation>호스트 화면만 따로 변경하지 않고 스트리밍 요청 해상도를 조정합니다. 필요하면 비트레이트를 조정하세요.</translation>
++    </message>
++    <message>
++        <source>Apollo fractional host refresh rate (experimental)</source>
++        <translation>Apollo 소수점 호스트 주사율 (실험적)</translation>
++    </message>
++    <message>
++        <source>Only changes a matching new Apollo host display request (60/120/240 FPS). Streaming FPS stays integer.</source>
++        <translation>60/120/240 FPS와 일치하는 새 Apollo 호스트 화면 요청에만 적용합니다. 스트리밍 FPS는 정수로 유지합니다.</translation>
++    </message>
+ </context>
+ <context>
+     <name>StreamSegue</name>
+@@ -1244,6 +1304,50 @@
  </context>
  <context>
      <name>main</name>
@@ -1531,10 +1726,15 @@ index 4e5493c..1cb5902 100644
      <message>
          <location filename="../gui/main.qml" line="444"/>
          <source>Settings</source>
-@@ -1325,4 +1409,94 @@
+@@ -1324,5 +1428,107 @@
+         <source>Enter the IP address of your host PC:</source>
          <translation>호스트 PC의 IP 주소를 입력하십시오:</translation>
      </message>
- </context>
++    <message>
++        <source>Test %1</source>
++        <translation>테스트 %1</translation>
++    </message>
++</context>
 +<context>
 +    <name>ComputerManager</name>
 +    <message>
@@ -1624,7 +1824,15 @@ index 4e5493c..1cb5902 100644
 +        <source>Update request canceled.</source>
 +        <translation>업데이트 요청이 취소되었습니다.</translation>
 +    </message>
-+</context>
++    <message>
++        <source>Test %1</source>
++        <translation>테스트 %1</translation>
++    </message>
++    <message>
++        <source>A new test build (%1) is available. Download it from Releases.</source>
++        <translation>새 테스트 빌드(%1)가 있습니다. 릴리즈에서 다운로드하세요.</translation>
++    </message>
+ </context>
  </TS>
 diff --git a/app/main.cpp b/app/main.cpp
 index 2b701d7..73fedb2 100644
@@ -1662,7 +1870,7 @@ index 2b701d7..73fedb2 100644
          qInfo() << "Removing old log file:" << existingLogNames.at(i);
          QFile(tempDir.filePath(existingLogNames.at(i))).remove();
 diff --git a/app/settings/streamingpreferences.cpp b/app/settings/streamingpreferences.cpp
-index 6d143af..79b40a4 100644
+index 6d143af..5ed9cd1 100644
 --- a/app/settings/streamingpreferences.cpp
 +++ b/app/settings/streamingpreferences.cpp
 @@ -26,6 +26,10 @@
@@ -1687,7 +1895,29 @@ index 6d143af..79b40a4 100644
      bitrateKbps = settings.value(SER_BITRATE, getDefaultBitrate(width, height, fps, enableYUV444)).toInt();
      unlockBitrate = settings.value(SER_UNLOCK_BITRATE, false).toBool();
      autoAdjustBitrate = settings.value(SER_AUTOADJUSTBITRATE, true).toBool();
-@@ -348,6 +356,10 @@ void StreamingPreferences::save()
+@@ -137,6 +145,11 @@ void StreamingPreferences::reload()
+     quitAppAfter = settings.value(SER_QUITAPPAFTER, false).toBool();
+     absoluteMouseMode = settings.value(SER_ABSMOUSEMODE, false).toBool();
+     absoluteTouchMode = settings.value(SER_ABSTOUCHMODE, true).toBool();
++    nativeTouch = settings.value(QStringLiteral("nativeTouch"), true).toBool();
++    streamScalePercent = settings.value(QStringLiteral("streamScalePercent"), 100).toInt();
++    apolloHostRateMilli = settings.value(QStringLiteral("apolloHostRateMilli"), 0).toInt();
++    if (apolloHostRateMilli != 59940 && apolloHostRateMilli != 119880 && apolloHostRateMilli != 239760) apolloHostRateMilli = 0;
++    if (streamScalePercent < 50 || streamScalePercent > 100 || streamScalePercent % 5 != 0) streamScalePercent = 100;
+     framePacing = settings.value(SER_FRAMEPACING, false).toBool();
+     connectionWarnings = settings.value(SER_CONNWARNINGS, true).toBool();
+     configurationWarnings = settings.value(SER_CONFWARNINGS, true).toBool();
+@@ -337,6 +350,9 @@ void StreamingPreferences::save()
+     settings.setValue(SER_QUITAPPAFTER, quitAppAfter);
+     settings.setValue(SER_ABSMOUSEMODE, absoluteMouseMode);
+     settings.setValue(SER_ABSTOUCHMODE, absoluteTouchMode);
++    settings.setValue(QStringLiteral("nativeTouch"), nativeTouch);
++    settings.setValue(QStringLiteral("streamScalePercent"), streamScalePercent);
++    settings.setValue(QStringLiteral("apolloHostRateMilli"), apolloHostRateMilli);
+     settings.setValue(SER_FRAMEPACING, framePacing);
+     settings.setValue(SER_CONNWARNINGS, connectionWarnings);
+     settings.setValue(SER_CONFWARNINGS, configurationWarnings);
+@@ -348,6 +364,10 @@ void StreamingPreferences::save()
      settings.setValue(SER_AUDIOCFG, static_cast<int>(audioConfig));
      settings.setValue(SER_HDR, enableHdr);
      settings.setValue(SER_YUV444, enableYUV444);
@@ -1699,10 +1929,20 @@ index 6d143af..79b40a4 100644
      settings.setValue(SER_VIDEODEC, static_cast<int>(videoDecoderSelection));
      settings.setValue(SER_RENDERER, static_cast<int>(rendererSelection));
 diff --git a/app/settings/streamingpreferences.h b/app/settings/streamingpreferences.h
-index ad611f6..7f7a372 100644
+index ad611f6..579f2eb 100644
 --- a/app/settings/streamingpreferences.h
 +++ b/app/settings/streamingpreferences.h
-@@ -144,6 +144,10 @@ public:
+@@ -133,6 +133,9 @@ public:
+     Q_PROPERTY(bool quitAppAfter MEMBER quitAppAfter NOTIFY quitAppAfterChanged)
+     Q_PROPERTY(bool absoluteMouseMode MEMBER absoluteMouseMode NOTIFY absoluteMouseModeChanged)
+     Q_PROPERTY(bool absoluteTouchMode MEMBER absoluteTouchMode NOTIFY absoluteTouchModeChanged)
++    Q_PROPERTY(bool nativeTouch MEMBER nativeTouch NOTIFY nativeTouchChanged)
++    Q_PROPERTY(int streamScalePercent MEMBER streamScalePercent NOTIFY streamScalePercentChanged)
++    Q_PROPERTY(int apolloHostRateMilli MEMBER apolloHostRateMilli NOTIFY apolloHostRateMilliChanged)
+     Q_PROPERTY(bool framePacing MEMBER framePacing NOTIFY framePacingChanged)
+     Q_PROPERTY(bool connectionWarnings MEMBER connectionWarnings NOTIFY connectionWarningsChanged)
+     Q_PROPERTY(bool configurationWarnings MEMBER configurationWarnings NOTIFY configurationWarningsChanged)
+@@ -144,6 +147,10 @@ public:
      Q_PROPERTY(VideoCodecConfig videoCodecConfig MEMBER videoCodecConfig NOTIFY videoCodecConfigChanged)
      Q_PROPERTY(bool enableHdr MEMBER enableHdr NOTIFY enableHdrChanged)
      Q_PROPERTY(bool enableYUV444 MEMBER enableYUV444 NOTIFY enableYUV444Changed)
@@ -1713,7 +1953,17 @@ index ad611f6..7f7a372 100644
      Q_PROPERTY(VideoDecoderSelection videoDecoderSelection MEMBER videoDecoderSelection NOTIFY videoDecoderSelectionChanged)
      Q_PROPERTY(RendererSelection rendererSelection MEMBER rendererSelection NOTIFY rendererSelectionChanged)
      Q_PROPERTY(WindowMode windowMode MEMBER windowMode NOTIFY windowModeChanged)
-@@ -193,6 +197,10 @@ public:
+@@ -175,6 +182,9 @@ public:
+     bool quitAppAfter;
+     bool absoluteMouseMode;
+     bool absoluteTouchMode;
++    bool nativeTouch;
++    int streamScalePercent;
++    int apolloHostRateMilli;
+     bool framePacing;
+     bool connectionWarnings;
+     bool configurationWarnings;
+@@ -193,6 +203,10 @@ public:
      VideoCodecConfig videoCodecConfig;
      bool enableHdr;
      bool enableYUV444;
@@ -1724,7 +1974,14 @@ index ad611f6..7f7a372 100644
      VideoDecoderSelection videoDecoderSelection;
      WindowMode windowMode;
      WindowMode recommendedFullScreenMode;
-@@ -219,6 +227,10 @@ signals:
+@@ -215,10 +229,17 @@ signals:
+     void quitAppAfterChanged();
+     void absoluteMouseModeChanged();
+     void absoluteTouchModeChanged();
++    void nativeTouchChanged();
++    void streamScalePercentChanged();
++    void apolloHostRateMilliChanged();
+     void audioConfigChanged();
      void videoCodecConfigChanged();
      void enableHdrChanged();
      void enableYUV444Changed();
@@ -2193,11 +2450,33 @@ index 0000000..4ba839c
 +    QByteArray m_LastRemoteHash;
 +    bool m_SmartSync;
 +};
+diff --git a/app/streaming/input/abstouch.cpp b/app/streaming/input/abstouch.cpp
+index 0fe6dac..1c1238c 100644
+--- a/app/streaming/input/abstouch.cpp
++++ b/app/streaming/input/abstouch.cpp
+@@ -110,7 +110,8 @@ void SdlInputHandler::handleAbsoluteFingerEvent(SDL_TouchFingerEvent* event)
+     }
+ 
+     // Try to send it as a native pen/touch event, otherwise fall back to our touch emulation
+-    if (LiGetHostFeatureFlags() & LI_FF_PEN_TOUCH_EVENTS) {
++    if (dst.w <= 0 || dst.h <= 0) return;
++    if (m_NativeTouch && (LiGetHostFeatureFlags() & LI_FF_PEN_TOUCH_EVENTS)) {
+ #if SDL_VERSION_ATLEAST(2, 0, 22)
+         bool isPen = false;
+ 
 diff --git a/app/streaming/input/input.cpp b/app/streaming/input/input.cpp
-index 2597f99..494d307 100644
+index 2597f99..a2d6a57 100644
 --- a/app/streaming/input/input.cpp
 +++ b/app/streaming/input/input.cpp
-@@ -135,6 +135,16 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
+@@ -28,6 +28,7 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
+       m_StreamHeight(streamHeight),
+       m_AbsoluteMouseMode(prefs.absoluteMouseMode),
+       m_AbsoluteTouchMode(prefs.absoluteTouchMode),
++      m_NativeTouch(prefs.nativeTouch),
+       m_DisabledTouchFeedback(false),
+       m_LeftButtonReleaseTimer(0),
+       m_RightButtonReleaseTimer(0),
+@@ -135,6 +136,16 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
      m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].scanCode = SDL_SCANCODE_K;
      m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].enabled = WMUtils::isRunningDesktopEnvironment();
  
@@ -2215,7 +2494,7 @@ index 2597f99..494d307 100644
      m_OldIgnoreDevicesExcept = SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT);
  
 diff --git a/app/streaming/input/input.h b/app/streaming/input/input.h
-index 151c69c..d9e7da1 100644
+index 151c69c..447246a 100644
 --- a/app/streaming/input/input.h
 +++ b/app/streaming/input/input.h
 @@ -168,6 +168,8 @@ private:
@@ -2227,6 +2506,14 @@ index 151c69c..d9e7da1 100644
          KeyComboMax
      };
  
+@@ -241,6 +243,7 @@ private:
+     int m_StreamHeight;
+     bool m_AbsoluteMouseMode;
+     bool m_AbsoluteTouchMode;
++    bool m_NativeTouch;
+     bool m_DisabledTouchFeedback;
+ 
+     SDL_TouchFingerEvent m_TouchDownEvent[MAX_FINGERS];
 diff --git a/app/streaming/input/keyboard.cpp b/app/streaming/input/keyboard.cpp
 index 29e218d..7cb0cd7 100644
 --- a/app/streaming/input/keyboard.cpp
@@ -2245,7 +2532,7 @@ index 29e218d..7cb0cd7 100644
          Q_UNREACHABLE();
      }
 diff --git a/app/streaming/session.cpp b/app/streaming/session.cpp
-index 40c1e59..fde29d8 100644
+index 40c1e59..4f8a10b 100644
 --- a/app/streaming/session.cpp
 +++ b/app/streaming/session.cpp
 @@ -1,4 +1,5 @@
@@ -2307,7 +2594,22 @@ index 40c1e59..fde29d8 100644
  void Session::clStageStarting(int stage)
  {
      // We know this is called on the same thread as LiStartConnection()
-@@ -1613,7 +1660,10 @@ bool Session::startConnectionAsync()
+@@ -658,6 +705,14 @@ bool Session::initialize(QQuickWindow* qtWindow)
+     LiInitializeStreamConfiguration(&m_StreamConfig);
+     m_StreamConfig.width = m_Preferences->width;
+     m_StreamConfig.height = m_Preferences->height;
++    // Artemis-inspired client resolution scaling. Negotiate actual dimensions
++    // rather than sending an unverified host-specific scaleFactor parameter.
++    const int scale = m_Preferences->streamScalePercent;
++    if (scale >= 50 && scale < 100 && scale % 5 == 0) {
++        // Preserve even codec dimensions; never increase the requested size.
++        m_StreamConfig.width = qMax(128, int(qint64(m_StreamConfig.width) * scale / 100) & ~1);
++        m_StreamConfig.height = qMax(128, int(qint64(m_StreamConfig.height) * scale / 100) & ~1);
++    }
+ 
+     int x, y, width, height;
+     getWindowDimensions(x, y, width, height);
+@@ -1613,7 +1668,11 @@ bool Session::startConnectionAsync()
          NvHTTP http(m_Computer);
          http.startApp(m_Computer->currentGameId != 0 ? "resume" : "launch",
                        m_Computer->isNvidiaServerSoftware,
@@ -2315,11 +2617,12 @@ index 40c1e59..fde29d8 100644
 +                      m_App.id,
 +                      m_Preferences->apolloAppUuid ? m_App.uuid : QString(),
 +                      m_Preferences->apolloVirtualDisplay,
++                      m_Preferences->apolloHostRateMilli,
 +                      &m_StreamConfig,
                        enableGameOptimizations,
                        m_Preferences->playAudioOnHost,
                        m_InputHandler->getAttachedGamepadMask(),
-@@ -1960,10 +2010,15 @@ void Session::exec()
+@@ -1960,10 +2019,15 @@ void Session::exec()
      // Switch to async logging mode when we enter the SDL loop
      StreamUtils::enterAsyncLoggingMode();
  
@@ -2335,7 +2638,7 @@ index 40c1e59..fde29d8 100644
  #if SDL_VERSION_ATLEAST(2, 0, 18) && !defined(STEAM_LINK)
          // SDL 2.0.18 has a proper wait event implementation that uses platform
          // support to block on events rather than polling on Windows, macOS, X11,
-@@ -2049,12 +2104,18 @@ void Session::exec()
+@@ -2049,12 +2113,18 @@ void Session::exec()
                      m_AudioMuted = true;
                  }
                  m_InputHandler->notifyFocusLost();
@@ -2354,7 +2657,7 @@ index 40c1e59..fde29d8 100644
                  break;
              case SDL_WINDOWEVENT_LEAVE:
                  m_InputHandler->notifyMouseLeave();
-@@ -2308,6 +2369,7 @@ void Session::exec()
+@@ -2308,6 +2378,7 @@ void Session::exec()
      }
  
  DispatchDeferredCleanup:
@@ -2397,13 +2700,13 @@ index 53ac9e0..d9bce3e 100644
      int m_FlushingWindowEventsRef;
      QStringList m_LaunchWarnings;
 diff --git a/app/version.txt b/app/version.txt
-index 4ac4fde..2411653 100644
+index 4ac4fde..167b000 100644
 --- a/app/version.txt
 +++ b/app/version.txt
 @@ -1 +1 @@
 -6.2.0
 \ No newline at end of file
-+0.5.2
++0.5.6
 \ No newline at end of file
 diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
 index f0c7dd3..eadd947 100644

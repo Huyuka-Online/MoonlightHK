@@ -89,3 +89,31 @@ applicable patent obligations. Keep any required corresponding source
 available, including by mirroring it if original links cease to work.
 See [release checklist](docs/RELEASE_CHECKLIST.md); matching application
 source and hashes alone do not certify every dependency's compliance.
+
+## Experimental Android source
+
+The separate native Android source preparation pins [Moonlight Android 12.2](https://github.com/moonlight-stream/moonlight-android/tree/ac389578b6f2bfca107f21e6756355f48f56d81b)
+and incorporates an original, small virtual-display request overlay informed by
+[Artemis Android](https://github.com/ClassicOldSong/moonlight-android/tree/c5cf27f4dc822db0e863c4691e7a70c74bea977a).
+The verbatim Artemis GPLv3 text is preserved in
+[platforms/android/Artemis-LICENSE.txt](platforms/android/Artemis-LICENSE.txt).
+Do not import the Android fork's binaries, model weights, icons, trademarks or
+native core by inference from its root license. Keep inherited notices and
+separate dependency terms unchanged. Before publishing an APK, provide the
+exact matching Android source tree, pinned submodules, build scripts, native
+dependency source/build provenance, notices and hashes; Windows source alone
+is not corresponding source for an Android APK. See
+[Android review](platforms/android/ARTEMIS_REVIEW.md).
+
+## Test 1 feature provenance
+
+The second Android patch adapts input gesture routing and selected vendor MediaCodec parameters from the supplied Artemis Android revision. The upstream Android native core remains pinned and intact. Desktop resolution scaling is informed by Artemis Qt; desktop native touch is already implemented by Moonlight Qt. See docs/FEATURE_PORTS.md and NOTICE.md. Android debug test bundles include the exact prepared source, native dependency sources, Java dependency source references/snapshots and notices. Further dependency distribution audit and production signing remain pending.
+
+## Test 3 Android source change
+Test 3 uses original Artemis Android c5cf27f and its pinned native core c9994368
+rather than the historical Moonlight Android 12.2 overlay. The binary matching
+source, original license and recursive dependencies must accompany the APK.
+Test 3 rebuilds with the SHA-256-pinned Moonlight mobile-deps v4 archive, not
+Noir prebuilt libraries. No MiDaS model or 3D runtime is included.
+See [Android engineering bundle](platforms/android/ENGINEERING-ARTIFACT.md)
+for exact sources, coordinates, notices and remaining redistribution review.
