@@ -23,6 +23,7 @@ test -d "$app"
 mkdir -p "$app/Contents/Resources/Notices"
 cp "$root/LICENSE" "$root/NOTICE.md" "$root/THIRD_PARTY_SOURCES.md" "$root/platforms/macos/ENGINEERING.md" "$app/Contents/Resources/Notices/"
 cp -R "$root/licenses" "$app/Contents/Resources/Notices/"
+cp -R "$root/hk-core/licenses" "$app/Contents/Resources/Notices/hk-rust"
 macdeployqt "$app" "-qmldir=$source_dir/app/gui" -appstore-compliant -codesign=-
 # Finalize the outer seal; macdeployqt signs the nested frameworks/plugins.
 codesign --force --sign - --timestamp=none "$app"

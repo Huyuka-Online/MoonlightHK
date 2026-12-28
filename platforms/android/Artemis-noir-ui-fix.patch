@@ -1,8 +1,34 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index c355df6..8cc4986 100644
+index c355df6..4758325 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
-@@ -288,6 +288,7 @@ dependencies {
+@@ -111,12 +111,24 @@ def setupDeps = tasks.register("setupDeps", DownloadPrebuiltDepsTask) {
+     outputDir.set(rootProject.layout.projectDirectory.dir("libs"))
+ }
+ 
++// Build the common Rust update-policy archive for every supported Android ABI
++// before NDK configuration. Never link an old Java fallback.
++def hkRust = tasks.register("buildHkRustUpdateCore", Exec) {
++    workingDir rootProject.projectDir
++    def python = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win") ? "python" : "python3"
++    commandLine python, new File(rootProject.projectDir, "hk-core/build.py").absolutePath, "android"
++    inputs.files(fileTree(new File(rootProject.projectDir, "hk-core")) {
++        exclude "target/**", "__pycache__/**"
++    })
++    outputs.dir(new File(rootProject.projectDir, "hk-core/target/android-libs"))
++}
++
+ tasks.configureEach { task ->
+     if (task.name == "preBuild" ||
+         task.name.startsWith("configureNdkBuild") ||
+         task.name.startsWith("buildNdkBuild") ||
+         task.name.startsWith("externalNativeBuild")) {
+-        task.dependsOn(setupDeps)
++        task.dependsOn(setupDeps, hkRust)
+     }
+ }
+ 
+@@ -288,6 +300,7 @@ dependencies {
      implementation 'androidx.annotation:annotation:1.9.1'
      implementation 'androidx.cardview:cardview:1.0.0'
      implementation 'androidx.appcompat:appcompat:1.7.1'
@@ -11,32 +37,74 @@ index c355df6..8cc4986 100644
      implementation 'androidx.recyclerview:recyclerview:1.4.0'
      implementation 'com.google.android.material:material:1.13.0'
 diff --git a/app/src/main/java/com/limelight/HkUpdatePolicy.java b/app/src/main/java/com/limelight/HkUpdatePolicy.java
-index 7002cde..c165c16 100644
+index 7002cde..2c07be9 100644
 --- a/app/src/main/java/com/limelight/HkUpdatePolicy.java
 +++ b/app/src/main/java/com/limelight/HkUpdatePolicy.java
-@@ -7,11 +7,20 @@ final class HkUpdatePolicy {
+@@ -4,42 +4,39 @@ package com.limelight;
+ final class HkUpdatePolicy {
+     static final int STABLE=0, UNTIL_STABLE=1, CONTINUOUS_TEST=2;
+ 
++    static { System.loadLibrary("hkupdate"); }
++    private static native int nativeParse(String value);
++    private static native int nativeEligible(int mode, int installed, int installedTest, int candidate, int candidateTest);
++    private static native int nativePrefer(int mode, int installedTest, int candidate, int candidateTest, int best, int bestTest);
++    private static native int nativeNormalize(int mode, int installedTest, boolean participated);
++
      static int[] parseVersion(String value) {
-         if (value == null || !value.matches("(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})")) return null;
-         String[] parts=value.split("\\.");
+-        if (value == null || !value.matches("(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})\\.(0|[1-9][0-9]{0,4})")) return null;
+-        String[] parts=value.split("\\.");
 -        return new int[]{Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])};
-+        String patch = parts[2];
-+        if (patch.length() > 1 && patch.charAt(1) == '0') return null;
-+        int major = Integer.parseInt(parts[0]);
-+        int minor = Integer.parseInt(parts[1]);
-+        int slot = patch.charAt(0) - '0';
-+        int revision = patch.length() == 1 ? 0 : Integer.parseInt(patch.substring(1));
-+        if (major > 20 || minor > 999 || revision > 9999) return null;
-+        long code = major * 100000000L + minor * 100000L + slot * 10000L + revision;
-+        if (code > 2100000000L) return null;
-+        return new int[]{major, minor, slot, revision};
++        int code = nativeParse(value);
++        if (code < 0) return null;
++        return new int[]{code / 100000000, code / 100000 % 1000, code / 10000 % 10, code % 10000};
      }
  
-     static int compare(int[] a,int[] b) {
+-    static int compare(int[] a,int[] b) {
 -        for (int i=0;i<3;i++) { int c=Integer.compare(a[i],b[i]); if(c!=0)return c; }
-+        for (int i=0;i<4;i++) { int c=Integer.compare(a[i],b[i]); if(c!=0)return c; }
-         return 0;
+-        return 0;
++    private static int code(int[] version) {
++        if (version == null || version.length != 4) return -1;
++        return version[0] * 100000000 + version[1] * 100000 + version[2] * 10000 + version[3];
      }
  
+-    static boolean eligible(int mode,int[] installed,int installedTest,int[] candidate,int candidateTest) {
+-        if(installed==null || candidate==null || compare(candidate,installed)<=0 ||
+-           candidateTest<0 || (candidateTest>0 && candidateTest<=installedTest))return false;
+-        if(mode==STABLE)return candidateTest==0;
+-        if(mode==CONTINUOUS_TEST)return candidateTest>0;
+-        return true;
++    static int compare(int[] a, int[] b) { return Integer.compare(code(a), code(b)); }
++
++    static boolean eligible(int mode, int[] installed, int installedTest, int[] candidate, int candidateTest) {
++        return nativeEligible(mode, code(installed), installedTest, code(candidate), candidateTest) != 0;
+     }
+ 
+-    static boolean prefer(int mode,int installedTest,int[] candidate,int candidateTest,int[] best,int bestTest) {
+-        if(best==null)return true;
+-        if(mode==UNTIL_STABLE && installedTest>0 && (candidateTest==0)!=(bestTest==0))return candidateTest==0;
+-        int cmp=compare(candidate,best);
+-        if(cmp!=0)return cmp>0;
+-        if((candidateTest==0)!=(bestTest==0))return candidateTest==0;
+-        return candidateTest>bestTest;
++    static boolean prefer(int mode, int installedTest, int[] candidate, int candidateTest, int[] best, int bestTest) {
++        return nativePrefer(mode, installedTest, code(candidate), candidateTest, code(best), bestTest) != 0;
+     }
+ 
+-    static int normalize(int mode,int installedTest,boolean participated) {
+-        if(mode<STABLE || mode>CONTINUOUS_TEST)mode=installedTest>0?UNTIL_STABLE:STABLE;
+-        if(mode==UNTIL_STABLE && installedTest==0 && participated)return STABLE;
+-        return mode;
++    static int normalize(int mode, int installedTest, boolean participated) {
++        return nativeNormalize(mode, installedTest, participated) & 3;
+     }
+ 
+-    static boolean participated(int mode,int installedTest) {
+-        return mode==UNTIL_STABLE && installedTest>0;
++    static boolean participated(int mode, int installedTest) {
++        return (nativeNormalize(mode, installedTest, false) & 4) != 0;
+     }
+ 
+     private HkUpdatePolicy() {}
 diff --git a/app/src/main/java/com/limelight/preferences/StreamSettings.java b/app/src/main/java/com/limelight/preferences/StreamSettings.java
 index bc15566..81b3c59 100755
 --- a/app/src/main/java/com/limelight/preferences/StreamSettings.java
@@ -155,6 +223,69 @@ index bc15566..81b3c59 100755
          finish();
  
          // Language changes are handled via configuration changes in Android 13+,
+diff --git a/app/src/main/jni/hk-update/Android.mk b/app/src/main/jni/hk-update/Android.mk
+new file mode 100644
+index 0000000..6f25be3
+--- /dev/null
++++ b/app/src/main/jni/hk-update/Android.mk
+@@ -0,0 +1,18 @@
++# SPDX-License-Identifier: GPL-3.0-only
++HK_JNI_PATH := $(call my-dir)
++HK_RUST_PATH := $(HK_JNI_PATH)/../../../../../hk-core
++
++LOCAL_PATH := $(HK_RUST_PATH)/target/android-libs
++include $(CLEAR_VARS)
++LOCAL_MODULE := hk-update-core
++LOCAL_SRC_FILES := $(TARGET_ARCH_ABI)/libhk_update_core.a
++include $(PREBUILT_STATIC_LIBRARY)
++
++LOCAL_PATH := $(HK_JNI_PATH)
++include $(CLEAR_VARS)
++LOCAL_MODULE := hkupdate
++LOCAL_SRC_FILES := hk_update_jni.c
++LOCAL_C_INCLUDES := $(HK_RUST_PATH)/include
++LOCAL_STATIC_LIBRARIES := hk-update-core
++LOCAL_LDFLAGS := -Wl,--exclude-libs,ALL
++include $(BUILD_SHARED_LIBRARY)
+diff --git a/app/src/main/jni/hk-update/hk_update_jni.c b/app/src/main/jni/hk-update/hk_update_jni.c
+new file mode 100644
+index 0000000..a9f01bb
+--- /dev/null
++++ b/app/src/main/jni/hk-update/hk_update_jni.c
+@@ -0,0 +1,33 @@
++// SPDX-License-Identifier: GPL-3.0-only
++#include <jni.h>
++#include "hk_update_core.h"
++
++JNIEXPORT jint JNICALL Java_com_limelight_HkUpdatePolicy_nativeParse(JNIEnv *env, jclass cls, jstring value) {
++    (void)cls;
++    if (!value) return -1;
++    // All valid versions are short ASCII. Modified UTF-8 preserves rejection
++    // of embedded NUL or non-ASCII in the Rust parser.
++    jsize chars = (*env)->GetStringLength(env, value);
++    if (chars < 1 || chars > 17) return -1;
++    const char *utf = (*env)->GetStringUTFChars(env, value, NULL);
++    if (!utf) return -1;
++    jsize bytes = (*env)->GetStringUTFLength(env, value);
++    jint result = hk_update_parse((const uint8_t *)utf, (size_t)bytes);
++    (*env)->ReleaseStringUTFChars(env, value, utf);
++    return result;
++}
++
++JNIEXPORT jint JNICALL Java_com_limelight_HkUpdatePolicy_nativeEligible(JNIEnv *env, jclass cls, jint mode, jint installed, jint installedTest, jint candidate, jint candidateTest) {
++    (void)env; (void)cls;
++    return hk_update_eligible(mode, installed, installedTest, candidate, candidateTest);
++}
++
++JNIEXPORT jint JNICALL Java_com_limelight_HkUpdatePolicy_nativePrefer(JNIEnv *env, jclass cls, jint mode, jint installedTest, jint candidate, jint candidateTest, jint best, jint bestTest) {
++    (void)env; (void)cls;
++    return hk_update_prefer(mode, installedTest, candidate, candidateTest, best, bestTest);
++}
++
++JNIEXPORT jint JNICALL Java_com_limelight_HkUpdatePolicy_nativeNormalize(JNIEnv *env, jclass cls, jint mode, jint installedTest, jboolean participated) {
++    (void)env; (void)cls;
++    return hk_update_normalize(mode, installedTest, participated == JNI_TRUE);
++}
 diff --git a/app/src/main/res/layout/activity_stream_settings.xml b/app/src/main/res/layout/activity_stream_settings.xml
 index b1f9073..5b95554 100755
 --- a/app/src/main/res/layout/activity_stream_settings.xml

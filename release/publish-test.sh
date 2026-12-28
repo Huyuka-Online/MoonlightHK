@@ -60,9 +60,16 @@ with tarfile.open(root/"windows"/f"{pref}-Source.tar.gz") as t:
     p = f"{pref}-Source/"
     def read(name): return t.extractfile(p+name).read().decode()
     assert read("upstream/app/version.txt").strip() == v
+    assert read("upstream/hk-core/src/lib.rs") == read("hk-core/src/lib.rs")
+    assert "hk_update_parse" in read("upstream/app/backend/hkupdatepolicy.h")
     assert f"constexpr int TestBuild = {n};" in read("upstream/app/backend/autoupdatechecker.cpp")
 with tarfile.open(root/"android"/"MoonlightHK-Android-source.tar.gz") as t:
     assert f"static final int TEST_BUILD = {n};" in t.extractfile("hk-android/app/src/main/java/com/limelight/HkUpdateChecker.java").read().decode()
+    assert "hk_update_parse" in t.extractfile("hk-android/hk-core/src/lib.rs").read().decode()
+    assert "nativeParse" in t.extractfile("hk-android/app/src/main/java/com/limelight/HkUpdatePolicy.java").read().decode()
+with zipfile.ZipFile(root/"android"/"MoonlightHK-Android.apk") as z:
+    for abi in ("arm64-v8a", "armeabi-v7a", "x86", "x86_64"):
+        assert f"lib/{abi}/libhkupdate.so" in z.namelist()
     assert f"versionName \"{v}\"" in t.extractfile("hk-android/app/build.gradle").read().decode()
     assert "MoonlightHK commit: " + __import__("os").environ["GITHUB_SHA"] in t.extractfile("build-provenance/REVISIONS.txt").read().decode()
 with (root/"windows"/f"{pref}-Windows-x64-Setup.exe").open("rb") as f:

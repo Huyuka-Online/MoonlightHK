@@ -63,6 +63,16 @@ for entry in numstat.split(b"\0"):
     if not path or path.startswith(("/", "\\")) or ".." in Path(path).parts:
         raise RuntimeError(f"Unexpected patch path: {path!r}")
     patch_paths.add(path)
+# The shared Rust source is copied outside the upstream patch by the exact,
+# allowlisted source preparation helper; verify byte-for-byte before staging.
+import sys
+sys.path.insert(0, str(ROOT / "hk-core"))
+from copy_source import FILES as RUST_FILES
+for relative in RUST_FILES:
+    path = "hk-core/" + relative
+    if (UPSTREAM / path).read_bytes() != (ROOT / path).read_bytes():
+        raise RuntimeError("Rust source mismatch: " + path)
+    patch_paths.add(path)
 changed = set()
 for args in (
     ("diff", "--name-only", "-z"),
@@ -97,12 +107,15 @@ with tarfile.open(ARCHIVE, "w:gz", compresslevel=6) as out:
     ):
         out.add(ROOT / name, arcname=PREFIX + name, recursive=False)
     out.add(ROOT / "licenses", arcname=PREFIX + "licenses")
+    for relative in RUST_FILES:
+        path = "hk-core/" + relative
+        out.add(ROOT / path, arcname=PREFIX + path, recursive=False)
 
 with tarfile.open(ARCHIVE, "r:gz") as check:
     names = set(check.getnames())
     for expected in (
         "LICENSE", "upstream/LICENSE", "upstream/app/version.txt",
-        "upstream/app/backend/autoupdatechecker.cpp",
+        "upstream/app/backend/autoupdatechecker.cpp", "upstream/hk-core/src/lib.rs", "hk-core/src/lib.rs",
         "upstream/moonlight-common-c/moonlight-common-c/src/Limelight.h",
         "Build-Windows-x64.ps1", "THIRD_PARTY_SOURCES.md", "NOTICE.md", "docs/HELP.md", "release/version_policy.py",
         "licenses/application/ModeSeven/NOTICE.txt",

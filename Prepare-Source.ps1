@@ -28,5 +28,8 @@ try {
 finally {
     Remove-Item -LiteralPath $NormalizedPatch -Force
 }
+& python (Join-Path $PSScriptRoot "hk-core/copy_source.py") (Join-Path $SourceRoot "hk-core")
+if ($LASTEXITCODE -ne 0) { throw "Rust source preparation failed." }
 Invoke-Git -C $SourceRoot diff --check
 Write-Host "MoonlightHK source ready in $SourceRoot"
+

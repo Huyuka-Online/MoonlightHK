@@ -1,0 +1,19 @@
+[package]
+name = "hk-update-core"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "MoonlightHK shared update policy core"
+publish = false
+
+[lib]
+name = "hk_update_core"
+crate-type = ["rlib", "staticlib"]
+
+[features]
+ffi = []
+
+[profile.release]
+panic = "abort"
+opt-level = 2
+codegen-units = 1

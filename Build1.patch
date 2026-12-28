@@ -12,10 +12,47 @@ index 24980b7..ccf9888 100644
  	<string>com.moonlight-stream.Moonlight</string>
  	<key>NSHighResolutionCapable</key>
 diff --git a/app/app.pro b/app/app.pro
-index 1c0661b..8b8c080 100644
+index 1c0661b..f8016c3 100644
 --- a/app/app.pro
 +++ b/app/app.pro
-@@ -192,6 +192,7 @@ SOURCES += \
+@@ -24,6 +24,36 @@ include(../globaldefs.pri)
+ 
+ TEMPLATE = app
+ 
++# Shared Rust update policy: fail the build if the native Rust archive is
++# missing rather than silently shipping the old C++ implementation.
++HK_CORE = $$clean_path($$PWD/../hk-core)
++INCLUDEPATH += $$HK_CORE/include
++win32 {
++    HK_RUST_PLATFORM = windows
++    HK_RUST_ARCH = $$QT_ARCH
++    HK_RUST_PYTHON = python
++    HK_RUST_LIB = $$HK_CORE/target/desktop/hk_update_core.lib
++} else:macx {
++    HK_RUST_PLATFORM = macos
++    HK_RUST_ARCH = $$QMAKE_APPLE_DEVICE_ARCHS
++    isEmpty(HK_RUST_ARCH): HK_RUST_ARCH = $$QT_ARCH
++    HK_RUST_PYTHON = python3
++    HK_RUST_LIB = $$HK_CORE/target/desktop/libhk_update_core.a
++} else:unix {
++    HK_RUST_PLATFORM = linux
++    HK_RUST_ARCH = $$QT_ARCH
++    HK_RUST_PYTHON = python3
++    HK_RUST_LIB = $$HK_CORE/target/desktop/libhk_update_core.a
++} else {
++    error("Unsupported Rust update core target")
++}
++!system($$HK_RUST_PYTHON $$shell_quote($$HK_CORE/build.py) $$HK_RUST_PLATFORM $$HK_RUST_ARCH) {
++    error("MoonlightHK Rust update core build failed; install Rustup")
++}
++!exists($$HK_RUST_LIB): error("Missing MoonlightHK Rust archive")
++LIBS += $$quote($$HK_RUST_LIB)
++PRE_TARGETDEPS += $$quote($$HK_RUST_LIB)
++
+ # The following define makes your compiler emit warnings if you use
+ # any feature of Qt which has been marked as deprecated (the exact warnings
+ # depend on your compiler). Please consult the documentation of the
+@@ -192,6 +222,7 @@ SOURCES += \
      streaming/input/mouse.cpp \
      streaming/input/reltouch.cpp \
      streaming/session.cpp \
@@ -23,7 +60,7 @@ index 1c0661b..8b8c080 100644
      streaming/audio/audio.cpp \
      streaming/audio/renderers/sdlaud.cpp \
      gui/computermodel.cpp \
-@@ -229,6 +230,7 @@ HEADERS += \
+@@ -229,6 +260,7 @@ HEADERS += \
      settings/streamingpreferences.h \
      streaming/input/input.h \
      streaming/session.h \
@@ -31,7 +68,7 @@ index 1c0661b..8b8c080 100644
      streaming/audio/renderers/renderer.h \
      streaming/audio/renderers/sdl.h \
      gui/computermodel.h \
-@@ -545,10 +547,10 @@ unix:!macx: {
+@@ -545,10 +577,10 @@ unix:!macx: {
      INSTALLS += target desktop icons appstream
  }
  win32 {
@@ -46,7 +83,7 @@ index 1c0661b..8b8c080 100644
  
      CONFIG -= embed_manifest_exe
      QMAKE_LFLAGS += /MANIFEST:embed /MANIFESTINPUT:$${PWD}/Moonlight.exe.manifest
-@@ -560,7 +562,7 @@ macx {
+@@ -560,7 +592,7 @@ macx {
  
      QMAKE_INFO_PLIST = $$OUT_PWD/Info.plist
  
@@ -56,7 +93,7 @@ index 1c0661b..8b8c080 100644
  
      APP_BUNDLE_PLIST.files = $$OUT_PWD/Info.plist
 diff --git a/app/backend/autoupdatechecker.cpp b/app/backend/autoupdatechecker.cpp
-index 83e6871..febf54c 100644
+index 83e6871..ca180e5 100644
 --- a/app/backend/autoupdatechecker.cpp
 +++ b/app/backend/autoupdatechecker.cpp
 @@ -1,218 +1,391 @@
@@ -84,7 +121,7 @@ index 83e6871..febf54c 100644
 +
 +namespace {
 +// Test channel is explicit; set to zero for a stable build.
-+constexpr int TestBuild = 0;
++constexpr int TestBuild = 7;
 +const QUrl ReleaseFeed(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases?per_page=100"));
 +const QUrl ReleasesPage(QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases"));
 +const qint64 MaxMetadata = 4 * 1024 * 1024;
@@ -829,89 +866,53 @@ index 2f74ce5..d41946d 100644
      // computer is deleted inside this call
 diff --git a/app/backend/hkupdatepolicy.h b/app/backend/hkupdatepolicy.h
 new file mode 100644
-index 0000000..067d214
+index 0000000..d001e08
 --- /dev/null
 +++ b/app/backend/hkupdatepolicy.h
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,45 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +#pragma once
 +#include <array>
 +#include <string>
++#include "hk_update_core.h"
 +
 +namespace HkUpdatePolicy {
 +enum Channel { Stable = 0, UntilStable = 1, ContinuousTest = 2 };
 +
++// Qt-facing value type. Rust owns parsing, ordering, eligibility and selection.
 +struct Version {
-+    // major, minor, test slot, hotfix revision. Historical 0.5.x
-+    // single-digit patch builds retain their numeric ordering.
 +    std::array<int, 4> parts{{0, 0, 0, 0}};
 +    bool valid = false;
++    int32_t code = -1;
 +};
 +
 +inline Version parseVersion(const std::string& text) {
-+    Version v;
-+    size_t pos = 0;
-+    for (int i = 0; i < 3; ++i) {
-+        size_t end = text.find('.', pos);
-+        if ((i < 2 && end == std::string::npos) || (i == 2 && end != std::string::npos)) return {};
-+        if (end == std::string::npos) end = text.size();
-+        const size_t n = end - pos;
-+        if (!n || n > 5 || (n > 1 && text[pos] == '0')) return {};
-+        for (size_t j = pos; j < end; ++j) {
-+            if (text[j] < '0' || text[j] > '9') return {};
-+        }
-+        if (i == 2) {
-+            v.parts[2] = text[pos] - '0';
-+            if (n > 1) {
-+                // TH: first digit T identifies the test slot; H is a positive
-+                // canonical decimal hotfix revision.
-+                if (text[pos + 1] == '0') return {};
-+                for (size_t j = pos + 1; j < end; ++j)
-+                    v.parts[3] = v.parts[3] * 10 + text[j] - '0';
-+            }
-+        } else {
-+            for (size_t j = pos; j < end; ++j)
-+                v.parts[i] = v.parts[i] * 10 + text[j] - '0';
-+        }
-+        pos = end + 1;
-+    }
-+    if (v.parts[0] > 20 || v.parts[1] > 999 || v.parts[3] > 9999) return {};
-+    // Android's ordering code and supported version domain are shared.
-+    const long long code = v.parts[0] * 100000000LL + v.parts[1] * 100000LL +
-+                           v.parts[2] * 10000LL + v.parts[3];
-+    if (code > 2100000000LL) return {};
-+    v.valid = true;
-+    return v;
++    Version result;
++    result.code = hk_update_parse(reinterpret_cast<const uint8_t*>(text.data()), text.size());
++    if (result.code < 0) return result;
++    result.valid = true;
++    result.parts = {{result.code / 100000000, result.code / 100000 % 1000,
++                     result.code / 10000 % 10, result.code % 10000}};
++    return result;
 +}
 +
 +inline bool eligible(Channel channel, const Version& installed, int installedTest,
 +                     const Version& candidate, int candidateTest) {
-+    if (!installed.valid || !candidate.valid || candidate.parts <= installed.parts ||
-+        candidateTest < 0 || (candidateTest > 0 && candidateTest <= installedTest)) return false;
-+    if (channel == Stable) return candidateTest == 0;
-+    if (channel == ContinuousTest) return candidateTest > 0;
-+    return true;
++    return hk_update_eligible(channel, installed.code, installedTest,
++                              candidate.code, candidateTest) != 0;
 +}
 +
 +inline bool prefer(Channel channel, int installedTest,
 +                   const Version& candidate, int candidateTest,
 +                   const Version& best, int bestTest) {
-+    if (!best.valid) return true;
-+    // Once enrolled, prefer a strictly newer stable build over a test; never downgrade.
-+    if (channel == UntilStable && installedTest > 0 && (candidateTest == 0) != (bestTest == 0))
-+        return candidateTest == 0;
-+    if (candidate.parts != best.parts) return candidate.parts > best.parts;
-+    if ((candidateTest == 0) != (bestTest == 0)) return candidateTest == 0;
-+    return candidateTest > bestTest;
++    return hk_update_prefer(channel, installedTest, candidate.code, candidateTest,
++                            best.code, bestTest) != 0;
 +}
 +
 +inline Channel normalizedChannel(int stored, int installedTest, bool& participated) {
-+    Channel c = stored >= Stable && stored <= ContinuousTest
-+            ? static_cast<Channel>(stored) : (installedTest > 0 ? UntilStable : Stable);
-+    if (c != UntilStable) participated = false;
-+    else if (installedTest > 0) participated = true;
-+    else if (participated) { c = Stable; participated = false; }
-+    return c;
++    const int result = hk_update_normalize(stored, installedTest, participated ? 1 : 0);
++    participated = (result & 4) != 0;
++    return static_cast<Channel>(result & 3);
 +}
 +}
 diff --git a/app/backend/nvapp.cpp b/app/backend/nvapp.cpp
@@ -12292,13 +12293,13 @@ index ab1da16..a24e080 100644
      setOverlayTextUpdated(type);
  }
 diff --git a/app/version.txt b/app/version.txt
-index 4ac4fde..a918a2a 100644
+index 4ac4fde..ee6cdce 100644
 --- a/app/version.txt
 +++ b/app/version.txt
 @@ -1 +1 @@
 -6.2.0
 \ No newline at end of file
-+0.6.0
++0.6.1
 diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
 index f0c7dd3..eadd947 100644
 --- a/scripts/build-arch.bat

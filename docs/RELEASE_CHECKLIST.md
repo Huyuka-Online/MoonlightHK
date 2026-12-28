@@ -1,6 +1,6 @@
 # Release checklist
 
-A successful build is not release approval. Verify the actual payload:
+A successful compilation alone is not a release gate. The next regular stable after test slot 9 has standing maintainer approval; set the approval marker and verify the actual payload:
 
 - [ ] Original license, copyrighted notices, additional permissions and dated changes.
 - [ ] Exact application source archive including recursive submodules,
@@ -63,3 +63,7 @@ as supported. Outstanding distribution/license reviews remain applicable.
 - Verify the community button is absent; Discord Rich Presence remains unchanged.
 - Confirm independent help is publicly accessible and included in matching source.
 - Test installation/update and preservation of existing settings and pairing on real devices.
+
+## Final test slot promotion
+
+The maintainer granted standing approval on 2026-12-28: after the last numbered test slot (`0.X.9`), promote the integrated source to the next regular stable (`0.(X+1).0`) without requesting a separate approval. Set the normal stable approval marker to that version, keep the test number at zero, and run all mandatory build, signature, source, asset and remote-integrity gates before publication. Do not create another test slot or reuse a test tag. Hotfixes during earlier slots retain the existing policy. Real-device coverage is recorded separately and must not be claimed without evidence.

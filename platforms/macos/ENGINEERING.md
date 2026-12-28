@@ -1,6 +1,6 @@
 # MoonlightHK macOS native engineering builds
 
-The macOS integration branch uses the MoonlightHK Qt client source from 0.6.0 regular release candidate (not publicly released) with macOS-only identity and compatible update-asset overlays, not a new public release. It retains the HK settings namespace and mint HK icon. The bundle and executable are MoonlightHK with bundle ID `io.github.huyukaonline.MoonlightHK`.
+The macOS integration branch uses the MoonlightHK Qt client source from 0.6.1 Test 7 Rust migration candidate with macOS-only identity and compatible update-asset overlays, not a new public release. It retains the HK settings namespace and mint HK icon. The bundle and executable are MoonlightHK with bundle ID `io.github.huyukaonline.MoonlightHK`.
 
 Native builds are on hold at the maintainer's request. The workflow runs only on manual dispatch; source updates do not require macOS runners. Native Intel and Apple Silicon targets remain separate.
 
@@ -25,7 +25,7 @@ One job failing does not cancel the other. Separate builds reduce per-job compil
 
 ## Build locally
 
-Install Xcode and Qt 6.11.2 desktop from the official tooling. Run from a Mac with Git and Python 3:
+Install Xcode and Qt 6.11.2 desktop from the official tooling. Install Rustup as well (the shared core builds the pinned Rust 1.85.1 static library for the selected native architecture). Run from a Mac with Git and Python 3:
 
 ```sh
 python3 platforms/prepare.py macos --output ../MoonlightHK-mac
