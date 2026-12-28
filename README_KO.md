@@ -2,7 +2,7 @@
 
 ## [테스트 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
 - [x] Android 앱과 런처 이름 MoonlightHK 복구. 최종 APK 이름, 공통 인증서, 패키지 ID 및 배포 파일 해시 검사 통과. Windows 서명 정책 유지.
-- [x] [macOS Universal 엔지니어링 준비](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md): Intel/Apple Silicon 공통 DMG/ZIP 패키징·검증 스크립트 구현, 소스 준비 검사 통과, [Mac 러너 대기](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52252883386). 임시 서명만 사용, Developer ID·공증 및 실기 검증 미완료.
+- [x] [macOS 아키텍처별 엔지니어링 준비](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md): Intel/Apple Silicon 분리 빌드 및 소스 준비 검사 통과. [두 Mac 러너 모두 컴파일 시작 전 취소](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52268256804)되어 실제 빌드·배포는 보류. 앞으로 새 빌드마다 공통 소스·버전 및 macOS 전용 설정을 동기화하고 소스 검사는 유지. 임시 서명만 구성, Developer ID·공증·실기 검증 미완료.
 
 
 ## [테스트 4 (0.5.7) — 통합 업데이트·로고·입력](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4)
@@ -10,7 +10,7 @@
 - [x] Moonlight 원형 모티브와 민트 HK 공통 로고 (Qt, 설치 프로그램, Android 적응형 아이콘).
 - [x] Qt 터치패드 가로·세로 감도(50–200%), 단축키 안내 HUD 및 키보드·패드 토글, 앱 종료. Android 호스트 종료와 분리한 앱 종료 및 탐색 화면 A/B 매핑.
 - [x] Windows x64·공통 서명 Android CI, 파일 해시 검증 및 Linux x64 네이티브 컴파일 성공. Test 4 프리릴리즈 공개.
-- [ ] 실기 업데이트/설정 유지, 게임패드 포커스, 아이콘/HUD 확인. macOS 컴파일 대기 및 x86/Linux 배포 패키지 미완료. 정식 브랜치는 0.5.6 유지.
+- [ ] 실기 업데이트/설정 유지, 게임패드 포커스, 아이콘/HUD 확인. macOS 컴파일 보류(소스 동기화 유지) 및 x86/Linux 배포 패키지 미완료. 정식 브랜치는 0.5.6 유지.
 - [ ] 완전한 게임패드 메뉴, M3/Fluent/Glass 테마, 남은 Artemis 및 최신 Moonlight 선별 이식, Windows x86/Linux/SteamOS/macOS 패키지, Rust 전환, SunshineHK 멀티디스플레이.
 - 0.5.6에서 첫 테스트 참가는 Test 4를 수동 설치합니다. 설치판보다 높은 버전만 알리고, 정식 복귀형은 더 높은 정식판 설치 후 자동으로 정식 채널로 복귀합니다. Android/포터블은 릴리즈 페이지, Windows x64 설치판은 검증된 대화형 업데이트를 사용합니다.
 

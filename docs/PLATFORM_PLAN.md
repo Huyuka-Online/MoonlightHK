@@ -85,3 +85,7 @@ Adds Android paired app UUID lookup, per-axis relative trackpad sensitivity, and
 ### Verified Test 1 milestones
 
 Test 1 release published as test-1, separately from stable v0.5.x, after Windows x64 and Android build and remote digest/size checks. Linux native x86_64 ELF compile passed (no AppImage). macOS source preparation and Windows x86 syntax/toolchain probe passed; macOS binary and 32-bit Windows toolchain still pending. Test 2 Android APK/source bundle CI passed.
+
+## Current decision after Test 5 (0.5.8)
+
+The numbered Windows x64 and signed Android releases have passed the release CI; Linux x64 native compiler check passed. Real-device regression checks remain. The independent macOS ARM64 and Intel jobs were [cancelled before runner execution](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52268256804); hold native Mac builds and distribution until a viable Mac environment is available. For each future build, synchronize the shared source, version and macOS platform overlay, retain both native packaging scripts, and run source preparation without requiring a macOS runner. Windows x86 toolchain feasibility and Linux/SteamOS packaging remain separate tasks. Meaningful Artemis parity and regression validation precede the committed Rust conversion; gamepad-first UI and themes, followed by local dual-screen/host multi-display integration, remain roadmap milestones.

@@ -113,7 +113,7 @@ Then begin the committed Rust conversion while keeping the working release.
 - [x] Original Moonlight-inspired radial HK icon (mint), matching Qt desktop, installer and Android adaptive launcher artwork.
 - [x] Qt: independent X/Y relative touch sensitivity (50–200%), optional in-stream shortcut guide with keyboard/gamepad toggle, explicit client exit; Android: separate client exit and browse A/B mapping.
 - [x] Windows x64 and signed Android build, release asset digests and Linux x64 native compile passed; Test 4 published as a prerelease.
-- [ ] Real-device update/migration, controller focus, icon visibility and HUD checks. macOS compile is queued; x86 and Linux packaging remain pending.
+- [ ] Real-device update/migration, controller focus, icon visibility and HUD checks. macOS native compilation is on hold while source synchronization continues; x86 and Linux packaging remain pending.
 - [ ] Full interactive gamepad menu, M3/Fluent/Glass themes, remaining portable Artemis and newer Moonlight fixes, verified Windows x86/Linux/SteamOS/macOS packages, Rust migration and SunshineHK multi-display.
 - The first opt-in from 0.5.6 is a manual Test 4 installation. Only strictly newer numeric versions are offered; temporary testers automatically return to stable after installing a newer stable. Android installs via the OS from Releases; installed Windows x64 can download and verify an interactive installer.
 
@@ -125,4 +125,12 @@ Release evidence: [Test 4 prerelease](https://github.com/Huyuka-Online/Moonlight
 
 ## Test 5 (0.5.8) and macOS preparation
 
-[Published prerelease](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5): Android application and launcher label fixed; Windows x64 and Android CI, shared Android certificate and release hash checks passed. [macOS Universal engineering](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) is a separate branch with preparation verified and [compile waiting for a runner](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52252883386). No validated DMG or public macOS release yet.
+[Published prerelease](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5): Android application and launcher label fixed; Windows x64 and Android CI, shared Android certificate and release hash checks passed. [macOS native engineering](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) is a separate branch with preparation verified; [both independent ARM64 and Intel runner jobs were cancelled before execution](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52268256804). Maintainer decision: hold native macOS compilation and distribution, synchronize the shared source, version, identity and updater overlay with each future build, and keep source-only preparation checks. No validated DMG or public macOS release yet.
+
+## Next work after Test 5
+
+- Validate Test 5 on real Windows/Android devices, upgrade/settings/pairing persistence, update channel selection and startup notifications, touch/decoder features, controller focus and standard Sunshine compatibility. Do not claim full parity from CI alone.
+- Complete valuable cross-platform Artemis feature integration: full interactive controller/keyboard quick menu with safe lifecycle, input/gesture and meaningful profile/clipboard parity where platform capabilities allow; selectively import current Moonlight fixes. OTP and MiDaS stay deferred pending security/model provenance review.
+- Package Linux/SteamOS and work through the Windows x86 native toolchain blocker independently. macOS native output is on hold; update macOS-specific source preparation with each new build.
+- Begin the committed Rust migration after the meaningful feature baseline and regression gates, preserving the current working releases. Plan unified Material 3 / Fluent / Glass / Classic and full gamepad navigation across compatible frontends.
+- Future separate host project SunshineHK: Thor local dual-screen companion panel, then true multi-monitor/multi-stream with host support. Group host-only features and mark ordinary Sunshine compatibility limitations.

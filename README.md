@@ -6,14 +6,14 @@ An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for
 
 ### [Test 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
 - [x] Restored Android application and launcher name MoonlightHK; verified final signed APK label, certificate, package ID and release checksums. Windows remains unsigned.
-- [x] Separate [macOS Universal engineering workflow](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) prepares Intel and Apple Silicon DMG/ZIP; source preparation passed and [native runner is queued](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52252883386). Ad hoc only, no Developer ID/notarization; public packaging, dependency and runtime checks remain pending.
+- [x] Separate [macOS native engineering scripts](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) select independent Intel and Apple Silicon DMG/ZIP jobs. Source preparation passed, but [both native runner assignments were cancelled](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52268256804) before compilation. Native builds and public distribution are on hold; synchronize the shared source/version and preserve the two native targets for each future build. Ad hoc only, no Developer ID/notarization; public packaging, dependency and runtime checks remain pending.
 
 ### [Test 4 — shared update, branding and input refinements (0.5.7)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-4)
 - [x] Source implementation: stable only / test until next newer stable / continuous tests, startup checks, exact matching release assets, strict anti-downgrade policy, shared signing identity.
 - [x] Original Moonlight-inspired radial HK icon (mint), matching Qt desktop, installer and Android adaptive launcher artwork.
 - [x] Qt: independent X/Y relative touch sensitivity (50–200%), optional in-stream shortcut guide with keyboard/gamepad toggle, explicit client exit; Android: separate client exit and browse A/B mapping.
 - [x] Windows x64 and signed Android build, release asset digests and Linux x64 native compile passed; Test 4 published as a prerelease.
-- [ ] Real-device update/migration, controller focus, icon visibility and HUD checks. macOS compile is queued; x86 and Linux packaging remain pending.
+- [ ] Real-device update/migration, controller focus, icon visibility and HUD checks. macOS source synchronization continues while compilation is on hold; x86 and Linux packaging remain pending.
 - [ ] Full interactive gamepad menu, M3/Fluent/Glass themes, remaining portable Artemis and newer Moonlight fixes, verified Windows x86/Linux/SteamOS/macOS packages, Rust migration and SunshineHK multi-display.
 - The first opt-in from 0.5.6 is a manual Test 4 installation. Only strictly newer numeric versions are offered; temporary testers automatically return to stable after installing a newer stable. Android installs via the OS from Releases; installed Windows x64 can download and verify an interactive installer.
 
