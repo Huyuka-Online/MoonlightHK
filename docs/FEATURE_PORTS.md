@@ -138,3 +138,9 @@ Release evidence: [Test 4 prerelease](https://github.com/Huyuka-Online/Moonlight
 ## Test 6 shared UI
 
 Android and Qt use the same information architecture, not the same native widgets. Video & display, Audio, Input & touch, Controller, Interface, Host & network, Performance & advanced, Updates & about. Preserve existing preference defaults and capability checks; no decoder changes. Windows x64 and signed Android prerelease verified; Linux x64 native compilation passed (not a distribution package); physical-device UI/controller regression validation and complete theme system remain pending.
+
+## 0.6.0 Test 6 UI corrections
+
+- Android: localized MoonlightHK Software Update, left sliding category drawer on narrow layouts, permanent rail without duplicate hamburger on wide layouts; existing Artemis credits and preference keys preserved.
+- Qt: hide redundant browse and category menus in settings as appropriate; widen both display-mode and system shortcut combos; initialize stored selection independently of category visibility.
+- Candidate Windows x64 and signed Android CI and Linux native compilation passed. Actual UI/controller and device upgrade checks remain pending; macOS source only.

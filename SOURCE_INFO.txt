@@ -29,4 +29,8 @@ Test releases: test-N prerelease, separate from stable vMAJOR.MINOR.PATCH.
 
 Test 3 Android base: https://github.com/ClassicOldSong/moonlight-android/tree/c5cf27f4dc822db0e863c4691e7a70c74bea977a
 Common C: https://github.com/ClassicOldSong/moonlight-common-c/tree/c999436858471dfefa7617af3b7dc03ec1644ce4
-Current Android patch: platforms/android/Artemis-noir-test3.patch; older Android patches are historical.
+Current Android patch order: platforms/android/Artemis-noir-test3.patch then platforms/android/Artemis-noir-test4.patch; older Android patches are historical.
+
+Test 4 (0.5.7): unified HK radial artwork, shared update policy, Qt trackpad sensitivity/guide, Android browse and exit. Stable reference: v0.5.6.
+
+Test 5 (0.5.8): apply platforms/android/Artemis-noir-test5.patch after Test 4, restoring application and launcher labels; the distribution certificate and package ID are unchanged.

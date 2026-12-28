@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — regular stable (maintainer-approved; publish after CI)
+
+- Android: correct Software Update branding and Korean labels; existing upstream credits remain in NOTICE. Replace compact settings popup with a real sliding navigation drawer; wide layout shows only the permanent category rail.
+- Qt: hide the main browse hamburger while settings are active and hide redundant settings category popup on wide windows. Keep compact navigation accessible. Widen display-mode and system-shortcut combos, restore stored values independently of a hidden category, and remeasure when shown.
+- Implement slot/hotfix version ordering across Qt/Android; source preparation, installer version metadata, on-device Android versionCode and release gate now use the same order. Example 0.6.3, 0.6.31, 0.6.4. The 0.6.0 candidate uses Android versionCode 600000. Preserve same package ID and signing certificate.
+- The Windows x64 and signed Android candidate packages passed CI and the Linux native compiler check passed. The maintainer approved regular promotion after the final test slot (0.5.9). The main-branch release job must pass source, certificate and local/remote integrity checks before making v0.6.0 Latest. Physical UI and upgrade regression checks remain pending; native macOS compilation remains on hold.
+
 ## [Test 6 (0.5.9) — adaptive shared navigation](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-6)
 
 - [x] Android: compact hamburger browse menu with dedicated Add PC and profile icons; profile control no longer floats above the navigation bar. Remove local client-exit button; retain confirmed host-session termination. Portrait category menu, wide-window category rail and system-bar/cutout handling.

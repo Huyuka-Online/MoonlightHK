@@ -2,8 +2,18 @@ name: MoonlightHK - Windows x64 packages
 on:
   workflow_dispatch:
   workflow_call:
+    outputs:
+      version:
+        description: Built display version
+        value: ${{ jobs.build.outputs.version }}
+      approved:
+        description: Explicitly approved stable version
+        value: ${{ jobs.build.outputs.approved }}
+      test_build:
+        description: Global test number (zero for stable or candidate)
+        value: ${{ jobs.build.outputs.test_build }}
   push:
-    branches-ignore: [main, artemis-android-integration]
+    branches-ignore: [main, artemis-android-integration, macos-integration]
     paths:
       - 'Build1.patch'
       - 'Prepare-Source.ps1'
@@ -33,6 +43,8 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
+      - name: Test project version ordering
+        run: python release/version_policy.py --self-test
       - name: Fetch pinned upstream source and submodules
         shell: pwsh
         run: ./Prepare-Source.ps1
@@ -59,6 +71,9 @@ jobs:
           "approved=$approved" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           $testBuild = 0
           if (Test-Path release/test-build.txt) { $testBuild = [int](Get-Content release/test-build.txt -Raw).Trim() }
+          $channel = if ($testBuild -gt 0) { "test" } else { "candidate" }
+          python release/version_policy.py $env:CI_VERSION --channel $channel --test-number $testBuild
+          if ($LASTEXITCODE -ne 0) { throw "Version allocation mismatch" }
           $checker = Get-Content upstream/app/backend/autoupdatechecker.cpp -Raw
           $actual = [regex]::Match($checker, 'constexpr int TestBuild = (\d+);')
           if ($actual.Success -and [int]$actual.Groups[1].Value -ne $testBuild) { throw "Test channel mismatch" }

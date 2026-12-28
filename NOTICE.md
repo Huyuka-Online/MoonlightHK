@@ -75,3 +75,10 @@ portrait/landscape selection, identity and configuration migration.
 Original contributors and license terms are unchanged; original prebuilt
 native libraries, model weights, optional AI 3D dependencies and branded
 launcher/store assets are not redistributed. See platforms/android/ENGINEERING-ARTIFACT.md.
+
+
+### Test 4 modifications
+MoonlightHK radial HK artwork adapts the Moonlight visual motif with project-specific mint HK lettering; desktop SVG and generated platform icon formats, and Android vector artwork are supplied in the corresponding patches. Existing Moonlight attribution and GPL terms remain. Test 4 update policy, UI, input and guide changes are MoonlightHK modifications.
+
+
+0.6.0 candidate: UI navigation and version/update ordering revisions. Artemis Android/Noir copyright and license remain preserved. The original Vietnamese update label credited ZeronX for localization; retain that attribution here when changing the label to the MoonlightHK release page. No original streaming core replacement.

@@ -13,7 +13,7 @@ on:
       HK_ANDROID_KEYSTORE_PASSWORD:
         required: false
   push:
-    branches-ignore: [main, artemis-android-integration]
+    branches-ignore: [main, artemis-android-integration, macos-integration]
     paths:
       - 'platforms/android/**'
       - 'platforms/prepare.py'
@@ -44,6 +44,10 @@ jobs:
           javac -d "$RUNNER_TEMP/hk-launch-test" \
             "$app/nvstream/http/HkLaunchPolicy.java" platforms/android/HkLaunchPolicyTest.java
           java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.nvstream.http.HkLaunchPolicyTest
+          javac -d "$RUNNER_TEMP/hk-launch-test" \
+            "$app/HkUpdatePolicy.java" platforms/android/HkUpdatePolicyTest.java
+          java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.HkUpdatePolicyTest
+          python3 release/version_policy.py --self-test
           python3 platforms/android/check-noir-test3.py "$RUNNER_TEMP/hk-android"
           python3 platforms/android/verify-certificate.py --self-test
       - name: Prepare pinned Android SDK and NDK
