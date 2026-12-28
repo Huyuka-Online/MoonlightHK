@@ -35,6 +35,9 @@ case "$mode" in
     cp "$root/NOTICE.md" "$root/THIRD_PARTY_SOURCES.md" "$root/Build1.patch" "$tmp/build-provenance/"
     mkdir -p "$tmp/build-provenance/platforms"
     cp "$root/platforms/prepare.py" "$tmp/build-provenance/platforms/"
+    mkdir -p "$tmp/build-provenance/release"
+    cp "$root/release/version_policy.py" "$tmp/build-provenance/release/"
+    cp "$root/docs/RELEASE_VERSION_POLICY.md" "$tmp/build-provenance/"
     cp -R "$root/platforms/android" "$tmp/build-provenance/platforms/"
     cp "$root/.github/workflows/android-engineering.yml" "$tmp/build-provenance/"
     tar --exclude='.git' -czf "$output_dir/MoonlightHK-Android-source.tar.gz" \
@@ -71,6 +74,10 @@ PY
     test -x "$aapt"
     "$aapt" dump badging "$apk" > "$output_dir/APK-METADATA.txt"
     grep -F "package: name='$package'" "$output_dir/APK-METADATA.txt"
+    version="$(sed -n 's/^[[:space:]]*versionName "\([^"]*\)".*/\1/p' "$source_dir/app/build.gradle" | head -n 1)"
+    code="$(python3 "$root/release/version_policy.py" "$version" --version-code)"
+    grep -F "versionName='$version'" "$output_dir/APK-METADATA.txt"
+    grep -F "versionCode='$code'" "$output_dir/APK-METADATA.txt"
     if [[ "${HK_DISTRIBUTION:-false}" == true ]]; then
         label="MoonlightHK"
     else

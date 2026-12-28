@@ -11,6 +11,13 @@ An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for
 - All existing preference keys/defaults, host actions, signed Android identity, decoder and touch paths retained. Update-channel settings have a dedicated section. Korean category and menu labels added. Existing upstream advanced options still require further translation polish.
 - macOS native build automatic scheduling disabled; shared source/version sync only. Test 6 requires Windows and Android release CI and device regression checks; no stable promotion.
 
+## 0.6.0 — regular release candidate (not published)
+
+- Android: correct Software Update branding and Korean labels; existing upstream credits remain in NOTICE. Replace compact settings popup with a real sliding navigation drawer; wide layout shows only the permanent category rail.
+- Qt: hide the main browse hamburger while settings are active and hide redundant settings category popup on wide windows. Keep compact navigation accessible. Widen display-mode and system-shortcut combos, restore stored values independently of a hidden category, and remeasure when shown.
+- Implement slot/hotfix version ordering across Qt/Android; source preparation, installer version metadata, on-device Android versionCode and release gate now use the same order. Example 0.6.3, 0.6.31, 0.6.4. The 0.6.0 candidate uses Android versionCode 600000. Preserve same package ID and signing certificate.
+- The integration branch's zero-test candidate generates matching Windows x64 and signed Android CI artifacts only. Stable 0.5.6 and Test 6 (0.5.9) remain public and unchanged; no new regular release without maintainer approval. Physical UI and upgrade regression checks still required. Native macOS compilation remains on hold.
+
 ### [Test 5 (0.5.8)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-5)
 - [x] Restored Android application and launcher name MoonlightHK; verified final signed APK label, certificate, package ID and release checksums. Windows remains unsigned.
 - [x] Separate [macOS native engineering scripts](https://github.com/Huyuka-Online/MoonlightHK/blob/macos-integration/platforms/macos/ENGINEERING.md) select independent Intel and Apple Silicon DMG/ZIP jobs. Source preparation passed, but [both native runner assignments were cancelled](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52268256804) before compilation. Native builds and public distribution are on hold; synchronize the shared source/version and preserve the two native targets for each future build. Ad hoc only, no Developer ID/notarization; public packaging, dependency and runtime checks remain pending.
@@ -101,6 +108,8 @@ See [the Korean build and test guide](README_KO.md) for detailed instructions. T
 [Detailed platform roadmap](docs/PLATFORM_PLAN.md) · [Feature-port matrix and test criteria](docs/FEATURE_PORTS.md)
 
 ### Test releases
+
+For new releases, use 0.X.0 for regular stable, 0.X.1–0.X.9 for numbered tests, and a test-slot suffix for hotfixes (0.6.3 → 0.6.31 → 0.6.4). See the [version and release policy](docs/RELEASE_VERSION_POLICY.md) for project-specific ordering, channel behavior, and hotfix continuation. Existing tags remain unchanged.
 
 Stable releases retain vMAJOR.MINOR.PATCH and the stable updater's latest-release feed.
 Experimental releases use test-1, test-2, … and the title **MoonlightHK Test N**;

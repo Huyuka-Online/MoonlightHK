@@ -18,6 +18,17 @@ int main() {
     assert(prefer(UntilStable, 4, stable, 0, test, 5));
     assert(!prefer(UntilStable, 4, test, 5, stable, 0));
     assert(prefer(UntilStable, 0, test, 5, stable, 0));
+    auto slot3 = parseVersion("0.6.3"), hotfix1 = parseVersion("0.6.31"),
+         hotfix2 = parseVersion("0.6.32"), hotfix9 = parseVersion("0.6.39"),
+         hotfix10 = parseVersion("0.6.310"), slot4 = parseVersion("0.6.4");
+    assert(slot3.valid && hotfix1.valid && hotfix2.valid && hotfix9.valid && hotfix10.valid && slot4.valid);
+    assert(slot3.parts < hotfix1.parts && hotfix1.parts < hotfix2.parts &&
+           hotfix9.parts < hotfix10.parts && hotfix10.parts < slot4.parts);
+    assert(!parseVersion("0.6.10").valid && !parseVersion("0.6.301").valid && !parseVersion("0.1000.1").valid);
+    assert(eligible(ContinuousTest, hotfix1, 0, slot4, 8));
+    assert(!eligible(UntilStable, slot4, 8, hotfix2, 0));
+    assert(eligible(UntilStable, slot3, 7, hotfix1, 0));
+    assert(prefer(ContinuousTest, 0, slot4, 8, hotfix10, 0));
     bool participated = false;
     assert(normalizedChannel(-1, 0, participated) == Stable && !participated);
     assert(normalizedChannel(UntilStable, 0, participated) == UntilStable && !participated);

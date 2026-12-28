@@ -1,6 +1,9 @@
 #ifndef AppVersion
   #error AppVersion must be supplied by the build script
 #endif
+#ifndef AppOrderingVersion
+  #error AppOrderingVersion must be supplied by the build script
+#endif
 #ifndef PayloadDir
   #error PayloadDir must be supplied by the build script
 #endif
@@ -34,7 +37,8 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 LicenseFile=..\LICENSE
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#AppOrderingVersion}
+VersionInfoTextVersion={#AppVersion}
 VersionInfoDescription=MoonlightHK Windows x64 Installer
 VersionInfoCompany=Huyuka-Online
 

@@ -56,7 +56,7 @@ index 1c0661b..8b8c080 100644
  
      APP_BUNDLE_PLIST.files = $$OUT_PWD/Info.plist
 diff --git a/app/backend/autoupdatechecker.cpp b/app/backend/autoupdatechecker.cpp
-index 83e6871..391fde5 100644
+index 83e6871..febf54c 100644
 --- a/app/backend/autoupdatechecker.cpp
 +++ b/app/backend/autoupdatechecker.cpp
 @@ -1,218 +1,391 @@
@@ -84,7 +84,7 @@ index 83e6871..391fde5 100644
 +
 +namespace {
 +// Test channel is explicit; set to zero for a stable build.
-+constexpr int TestBuild = 6;
++constexpr int TestBuild = 0;
 +const QUrl ReleaseFeed(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases?per_page=100"));
 +const QUrl ReleasesPage(QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases"));
 +const qint64 MaxMetadata = 4 * 1024 * 1024;
@@ -829,10 +829,10 @@ index 2f74ce5..d41946d 100644
      // computer is deleted inside this call
 diff --git a/app/backend/hkupdatepolicy.h b/app/backend/hkupdatepolicy.h
 new file mode 100644
-index 0000000..1aa29f8
+index 0000000..067d214
 --- /dev/null
 +++ b/app/backend/hkupdatepolicy.h
-@@ -0,0 +1,64 @@
+@@ -0,0 +1,81 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +#pragma once
 +#include <array>
@@ -842,7 +842,9 @@ index 0000000..1aa29f8
 +enum Channel { Stable = 0, UntilStable = 1, ContinuousTest = 2 };
 +
 +struct Version {
-+    std::array<int, 3> parts{{0, 0, 0}};
++    // major, minor, test slot, hotfix revision. Historical 0.5.x
++    // single-digit patch builds retain their numeric ordering.
++    std::array<int, 4> parts{{0, 0, 0, 0}};
 +    bool valid = false;
 +};
 +
@@ -851,18 +853,33 @@ index 0000000..1aa29f8
 +    size_t pos = 0;
 +    for (int i = 0; i < 3; ++i) {
 +        size_t end = text.find('.', pos);
-+        if ((i < 2 && end == std::string::npos) ||
-+            (i == 2 && end != std::string::npos)) return {};
++        if ((i < 2 && end == std::string::npos) || (i == 2 && end != std::string::npos)) return {};
 +        if (end == std::string::npos) end = text.size();
 +        const size_t n = end - pos;
 +        if (!n || n > 5 || (n > 1 && text[pos] == '0')) return {};
-+        for (; pos < end; ++pos) {
-+            const char c = text[pos];
-+            if (c < '0' || c > '9') return {};
-+            v.parts[i] = v.parts[i] * 10 + c - '0';
++        for (size_t j = pos; j < end; ++j) {
++            if (text[j] < '0' || text[j] > '9') return {};
++        }
++        if (i == 2) {
++            v.parts[2] = text[pos] - '0';
++            if (n > 1) {
++                // TH: first digit T identifies the test slot; H is a positive
++                // canonical decimal hotfix revision.
++                if (text[pos + 1] == '0') return {};
++                for (size_t j = pos + 1; j < end; ++j)
++                    v.parts[3] = v.parts[3] * 10 + text[j] - '0';
++            }
++        } else {
++            for (size_t j = pos; j < end; ++j)
++                v.parts[i] = v.parts[i] * 10 + text[j] - '0';
 +        }
 +        pos = end + 1;
 +    }
++    if (v.parts[0] > 20 || v.parts[1] > 999 || v.parts[3] > 9999) return {};
++    // Android's ordering code and supported version domain are shared.
++    const long long code = v.parts[0] * 100000000LL + v.parts[1] * 100000LL +
++                           v.parts[2] * 10000LL + v.parts[3];
++    if (code > 2100000000LL) return {};
 +    v.valid = true;
 +    return v;
 +}
@@ -1573,6 +1590,22 @@ index 09a5c2d..6b03462 100644
      NavigableMessageDialog {
          id: quitAppDialog
          property string appName : ""
+diff --git a/app/gui/AutoResizingComboBox.qml b/app/gui/AutoResizingComboBox.qml
+index 1aaab5a..f21171d 100644
+--- a/app/gui/AutoResizingComboBox.qml
++++ b/app/gui/AutoResizingComboBox.qml
+@@ -35,6 +35,11 @@ ComboBox {
+     // We call this every time the options change (and init)
+     // so we can adjust the combo box width here too
+     onActivated: recalculateWidth()
++    // A settings category can be hidden at construction; remeasure when shown.
++    Component.onCompleted: Qt.callLater(recalculateWidth)
++    onVisibleChanged: if (visible) Qt.callLater(recalculateWidth)
++    onCountChanged: Qt.callLater(recalculateWidth)
++    onFontChanged: Qt.callLater(recalculateWidth)
+ 
+     popup.onAboutToShow: {
+         // Switch to normal navigation for combo boxes
 diff --git a/app/gui/NavigableMessageDialog.qml b/app/gui/NavigableMessageDialog.qml
 index cc80c1e..08ce011 100644
 --- a/app/gui/NavigableMessageDialog.qml
@@ -1652,7 +1685,7 @@ index b250276..9a5d696 100644
          id: errorDialog
      }
 diff --git a/app/gui/SettingsView.qml b/app/gui/SettingsView.qml
-index c119d15..224aea2 100644
+index c119d15..2409245 100644
 --- a/app/gui/SettingsView.qml
 +++ b/app/gui/SettingsView.qml
 @@ -4,69 +4,24 @@ import QtQuick.Layouts 1.2
@@ -1736,16 +1769,17 @@ index c119d15..224aea2 100644
      }
  
      StackView.onActivated: {
-@@ -76,7 +31,7 @@ Flickable {
+@@ -76,7 +31,8 @@ Flickable {
  
          // Highlight the first item if a gamepad is connected
          if (SdlGamepadKeyNavigation.getConnectedGamepads() > 0) {
 -            resolutionComboBox.forceActiveFocus(Qt.TabFocus)
-+            categoryButton.forceActiveFocus(Qt.TabFocus)
++            var selected = settingsPage.wide ? sectionRepeater.itemAt(settingsPage.selectedSection) : categoryButton
++            if (selected) selected.forceActiveFocus(Qt.TabFocus)
          }
      }
  
-@@ -93,1722 +48,2094 @@ Flickable {
+@@ -93,1722 +49,2095 @@ Flickable {
          StreamingPreferences.save()
      }
  
@@ -1773,6 +1807,8 @@ index c119d15..224aea2 100644
 +
 +        NavigableToolButton {
 +            id: categoryButton
++            visible: !settingsPage.wide
++            onVisibleChanged: if (!visible && categoryMenu && categoryMenu.visible) categoryMenu.close()
 +            iconSource: "qrc:/res/hk_menu.svg"
 +            Accessible.name: qsTr("Settings categories")
 +            ToolTip.visible: hovered
@@ -2116,7 +2152,7 @@ index c119d15..224aea2 100644
                                      }
 -                                }
 -                            }
--
+ 
 -                            // load the saved width/height, and iterate through the ComboBox until a match is found
 -                            // and set it to that index.
 -                            var saved_width = StreamingPreferences.width
@@ -2125,7 +2161,7 @@ index c119d15..224aea2 100644
 -                            for (var i = 0; i < resolutionListModel.count; i++) {
 -                                var el_width = parseInt(resolutionListModel.get(i).video_width);
 -                                var el_height = parseInt(resolutionListModel.get(i).video_height);
- 
+-
 -                                if (saved_width === el_width && saved_height === el_height) {
 -                                    currentIndex = i
 -                                    index_set = true
@@ -2142,7 +2178,7 @@ index c119d15..224aea2 100644
 +                                    }
                                  }
 -                            }
- 
+-
 -                            if (!index_set) {
 -                                // We did not find a match. This must be a custom resolution.
 -                                resolutionListModel.append({
@@ -2161,7 +2197,7 @@ index c119d15..224aea2 100644
 -                                                               "is_custom": true
 -                                                           })
 -                            }
--
+ 
 -                            // Since we don't call activate() here, we need to trigger
 -                            // width calculation manually
 -                            recalculateWidth()
@@ -3034,28 +3070,16 @@ index c119d15..224aea2 100644
 -                                text: qsTr("30 FPS")
 -                                video_fps: "30"
 -                                is_custom: false
--                            }
--                            ListElement {
--                                text: qsTr("60 FPS")
--                                video_fps: "60"
--                                is_custom: false
 +                                Component.onCompleted: {
 +                                    // Refresh the text after translations change
 +                                    languageChanged.connect(valueChanged)
 +                                }
                              }
--                        }
- 
--                        id: fpsComboBox
--                        maximumWidth: parent.width / 2
--                        textRole: "text"
--                        // ::onActivated must be used, as it only listens for when the index is changed by a human
--                        onActivated : {
--                            if (model.get(currentIndex).is_custom) {
--                                customFpsDialog.open()
--                            }
--                            else {
--                                updateBitrateForSelection()
+-                            ListElement {
+-                                text: qsTr("60 FPS")
+-                                video_fps: "60"
+-                                is_custom: false
++
 +                            Button {
 +                                id: resetBitrateButton
 +                                text: qsTr("Use Default (%1 Mbps)").arg(StreamingPreferences.getDefaultBitrate(StreamingPreferences.width, StreamingPreferences.height, StreamingPreferences.fps, StreamingPreferences.enableYUV444) / 1000.0)
@@ -3068,6 +3092,26 @@ index c119d15..224aea2 100644
 +                                }
                              }
                          }
+ 
+-                        id: fpsComboBox
+-                        maximumWidth: parent.width / 2
+-                        textRole: "text"
+-                        // ::onActivated must be used, as it only listens for when the index is changed by a human
+-                        onActivated : {
+-                            if (model.get(currentIndex).is_custom) {
+-                                customFpsDialog.open()
+-                            }
+-                            else {
+-                                updateBitrateForSelection()
+-                            }
++                        Label {
++                            width: parent.width
++                            id: windowModeTitle
++                            text: qsTr("Display mode")
++                            font.pointSize: 12
++                            wrapMode: Text.Wrap
++                            visible: SystemProperties.hasDesktopEnvironment
+                         }
 -                    }
 -                }
  
@@ -3078,7 +3122,10 @@ index c119d15..224aea2 100644
 -                    font.pointSize: 12
 -                    wrapMode: Text.Wrap
 -                }
--
++                        AutoResizingComboBox {
++                            function createModel() {
++                                var model = Qt.createQmlObject('import QtQuick 2.0; ListModel {}', parent, '')
+ 
 -                Label {
 -                    width: parent.width
 -                    id: bitrateDesc
@@ -3086,50 +3133,31 @@ index c119d15..224aea2 100644
 -                    font.pointSize: 9
 -                    wrapMode: Text.Wrap
 -                }
-+                        Label {
-+                            width: parent.width
-+                            id: windowModeTitle
-+                            text: qsTr("Display mode")
-+                            font.pointSize: 12
-+                            wrapMode: Text.Wrap
-+                            visible: SystemProperties.hasDesktopEnvironment
-+                        }
- 
--                Row {
--                    width: parent.width
--                    spacing: 5
-+                        AutoResizingComboBox {
-+                            function createModel() {
-+                                var model = Qt.createQmlObject('import QtQuick 2.0; ListModel {}', parent, '')
- 
--                    Slider {
--                        id: slider
 +                                model.append({
 +                                                 text: qsTr("Fullscreen"),
 +                                                 val: StreamingPreferences.WM_FULLSCREEN
 +                                             })
  
--                        value: StreamingPreferences.bitrateKbps
+-                Row {
+-                    width: parent.width
+-                    spacing: 5
 +                                model.append({
 +                                                 text: qsTr("Borderless windowed"),
 +                                                 val: StreamingPreferences.WM_FULLSCREEN_DESKTOP
 +                                             })
  
--                        stepSize: 500
--                        from : 500
--                        to: StreamingPreferences.unlockBitrate ? 500000 : 150000
+-                    Slider {
+-                        id: slider
 +                                model.append({
 +                                                 text: qsTr("Windowed"),
 +                                                 val: StreamingPreferences.WM_WINDOWED
 +                                             })
  
--                        snapMode: "SnapOnRelease"
--                        width: Math.min(bitrateDesc.implicitWidth, parent.width - (resetBitrateButton.visible ? resetBitrateButton.width + parent.spacing : 0))
+-                        value: StreamingPreferences.bitrateKbps
  
--                        onValueChanged: {
--                            bitrateTitle.text = qsTr("Video bitrate: %1 Mbps").arg(value / 1000.0)
--                            StreamingPreferences.bitrateKbps = value
--                        }
+-                        stepSize: 500
+-                        from : 500
+-                        to: StreamingPreferences.unlockBitrate ? 500000 : 150000
 +                                // Set the recommended option based on the OS
 +                                for (var i = 0; i < model.count; i++) {
 +                                    var thisWm = model.get(i).val;
@@ -3140,17 +3168,30 @@ index c119d15..224aea2 100644
 +                                    }
 +                                }
  
+-                        snapMode: "SnapOnRelease"
+-                        width: Math.min(bitrateDesc.implicitWidth, parent.width - (resetBitrateButton.visible ? resetBitrateButton.width + parent.spacing : 0))
++                                return model
++                            }
+ 
+-                        onValueChanged: {
+-                            bitrateTitle.text = qsTr("Video bitrate: %1 Mbps").arg(value / 1000.0)
+-                            StreamingPreferences.bitrateKbps = value
+-                        }
+ 
 -                        onMoved: {
 -                            StreamingPreferences.autoAdjustBitrate = false
 -                        }
-+                                return model
-+                            }
++                            // This is used on initialization and upon retranslation
++                            function reinitialize() {
++                                if (!SystemProperties.hasDesktopEnvironment) return
  
 -                        Component.onCompleted: {
 -                            // Refresh the text after translations change
 -                            languageChanged.connect(valueChanged)
 -                        }
 -                    }
++                                model = createModel()
++                                currentIndex = 0
  
 -                    Button {
 -                        id: resetBitrateButton
@@ -3164,13 +3205,7 @@ index c119d15..224aea2 100644
 -                        }
 -                    }
 -                }
-+                            // This is used on initialization and upon retranslation
-+                            function reinitialize() {
-+                                if (!visible) {
-+                                    // Do nothing if the control won't even be visible
-+                                    return
-+                                }
- 
+-
 -                Label {
 -                    width: parent.width
 -                    id: windowModeTitle
@@ -3179,9 +3214,6 @@ index c119d15..224aea2 100644
 -                    wrapMode: Text.Wrap
 -                    visible: SystemProperties.hasDesktopEnvironment
 -                }
-+                                model = createModel()
-+                                currentIndex = 0
-+
 +                                // Set the current value based on the saved preferences
 +                                var savedWm = StreamingPreferences.windowMode
 +                                for (var i = 0; i < model.count; i++) {
@@ -3392,10 +3424,7 @@ index c119d15..224aea2 100644
 -                    }
 -
 -                    // Updating StreamingPreferences.videoCodecConfig is handled above
-+                    Column {
-+                        anchors.fill: parent
-+                        spacing: 5
- 
+-
 -                    ToolTip.delay: 1000
 -                    ToolTip.timeout: 5000
 -                    ToolTip.visible: hovered
@@ -3406,7 +3435,10 @@ index c119d15..224aea2 100644
 -                }
 -            }
 -        }
--
++                    Column {
++                        anchors.fill: parent
++                        spacing: 5
+ 
 -        GroupBox {
 -
 -            id: audioSettingsGroupBox
@@ -3477,10 +3509,6 @@ index c119d15..224aea2 100644
 -                        ListElement {
 -                            text: qsTr("5.1 surround sound")
 -                            val: StreamingPreferences.AC_51_SURROUND
--                        }
--                        ListElement {
--                            text: qsTr("7.1 surround sound")
--                            val: StreamingPreferences.AC_71_SURROUND
 +                        CheckBox {
 +                            width: parent.width
 +                            text: qsTr("Automatically sync clipboard on focus changes")
@@ -3488,6 +3516,10 @@ index c119d15..224aea2 100644
 +                            checked: StreamingPreferences.apolloClipboardSmartSync
 +                            onToggled: StreamingPreferences.apolloClipboardSmartSync = checked
                          }
+-                        ListElement {
+-                            text: qsTr("7.1 surround sound")
+-                            val: StreamingPreferences.AC_71_SURROUND
+-                        }
 -                    }
 -                    // ::onActivated must be used, as it only listens for when the index is changed by a human
 -                    onActivated : {
@@ -3495,7 +3527,7 @@ index c119d15..224aea2 100644
 -                    }
 -                }
 -
- 
+-
 -                CheckBox {
 -                    id: audioPcCheck
 -                    width: parent.width
@@ -3511,7 +3543,7 @@ index c119d15..224aea2 100644
 -                    ToolTip.visible: hovered
 -                    ToolTip.text: qsTr("You must restart any game currently in progress for this setting to take effect")
 -                }
--
+ 
 -                CheckBox {
 -                    id: muteOnFocusLossCheck
 -                    width: parent.width
@@ -3536,14 +3568,14 @@ index c119d15..224aea2 100644
                  }
 -            }
 -        }
- 
+-
 -        GroupBox {
 -            id: hostSettingsGroupBox
 -            width: (parent.width - (parent.leftPadding + parent.rightPadding))
 -            padding: 12
 -            title: "<font color=\"skyblue\">" + qsTr("Host Settings") + "</font>"
 -            font.pointSize: 12
--
+ 
 -            Column {
 -                anchors.fill: parent
 -                spacing: 5
@@ -3589,11 +3621,11 @@ index c119d15..224aea2 100644
 -            padding: 12
 -            title: "<font color=\"skyblue\">" + qsTr("UI Settings") + "</font>"
 -            font.pointSize: 12
- 
+-
 -            Column {
 -                anchors.fill: parent
 -                spacing: 5
--
+ 
 -                Label {
 -                    width: parent.width
 -                    id: languageTitle
@@ -4221,10 +4253,7 @@ index c119d15..224aea2 100644
 +                        AutoResizingComboBox {
 +                            // ignore setting the index at first, and actually set it when the component is loaded
 +                            Component.onCompleted: {
-+                                if (!visible) {
-+                                    // Do nothing if the control won't even be visible
-+                                    return
-+                                }
++                                if (!SystemProperties.hasDesktopEnvironment) return
  
 -                Row {
 -                    spacing: 5
@@ -4260,7 +4289,7 @@ index c119d15..224aea2 100644
 -                            if (!visible) {
 -                                // Do nothing if the control won't even be visible
 -                                return
-+                                activated(currentIndex)
++                                recalculateWidth()
                              }
  
 -                            var saved_syskeysmode = StreamingPreferences.captureSysKeysMode
@@ -4271,6 +4300,9 @@ index c119d15..224aea2 100644
 -                                    currentIndex = i
 -                                    break
 +                            id: uiDisplayModeComboBox
++                            width: Math.min(parent.width, Math.max(192, desiredWidth))
++                            font.pointSize: 12
++                            popup.width: Math.max(width, desiredWidth)
 +                            visible: SystemProperties.hasDesktopEnvironment
 +                            textRole: "text"
 +                            model: ListModel {
@@ -4459,14 +4491,14 @@ index c119d15..224aea2 100644
 -                }
 -            }
 -        }
- 
+-
 -        GroupBox {
 -            id: gamepadSettingsGroupBox
 -            width: (parent.width - (parent.leftPadding + parent.rightPadding))
 -            padding: 12
 -            title: "<font color=\"skyblue\">" + qsTr("Gamepad Settings") + "</font>"
 -            font.pointSize: 12
--
+ 
 -            Column {
 -                anchors.fill: parent
 -                spacing: 5
@@ -4480,6 +4512,12 @@ index c119d15..224aea2 100644
 -                    onCheckedChanged: {
 -                        StreamingPreferences.swapFaceButtons = checked
 -                    }
+-
+-                    ToolTip.delay: 1000
+-                    ToolTip.timeout: 5000
+-                    ToolTip.visible: hovered
+-                    ToolTip.text: qsTr("This switches gamepads into a Nintendo-style button layout")
+-                }
 +                    Column {
 +                        anchors.fill: parent
 +                        spacing: 5
@@ -4495,11 +4533,15 @@ index c119d15..224aea2 100644
 +                                StreamingPreferences.absoluteMouseMode = checked
 +                            }
  
--                    ToolTip.delay: 1000
--                    ToolTip.timeout: 5000
--                    ToolTip.visible: hovered
--                    ToolTip.text: qsTr("This switches gamepads into a Nintendo-style button layout")
--                }
+-                CheckBox {
+-                    id: singleControllerCheck
+-                    width: parent.width
+-                    text: qsTr("Force gamepad #1 always connected")
+-                    font.pointSize:  12
+-                    checked: !StreamingPreferences.multiController
+-                    onCheckedChanged: {
+-                        StreamingPreferences.multiController = !checked
+-                    }
 +                            ToolTip.delay: 1000
 +                            ToolTip.timeout: 10000
 +                            ToolTip.visible: hovered
@@ -4508,7 +4550,7 @@ index c119d15..224aea2 100644
 +                                          qsTr("NOTE: Due to a bug in GeForce Experience, this option may not work properly if your host PC has multiple monitors.")
 +                        }
 +
-+                        Row {
++                        Flow {
 +                            spacing: 5
 +                            width: parent.width
 +
@@ -4527,29 +4569,20 @@ index c119d15..224aea2 100644
 +                                              qsTr("NOTE: Certain keyboard shortcuts like Ctrl+Alt+Del on Windows cannot be intercepted by any application, including Moonlight.")
 +                            }
  
--                CheckBox {
--                    id: singleControllerCheck
--                    width: parent.width
--                    text: qsTr("Force gamepad #1 always connected")
--                    font.pointSize:  12
--                    checked: !StreamingPreferences.multiController
--                    onCheckedChanged: {
--                        StreamingPreferences.multiController = !checked
--                    }
-+                            AutoResizingComboBox {
-+                                // ignore setting the index at first, and actually set it when the component is loaded
-+                                Component.onCompleted: {
-+                                    if (!visible) {
-+                                        // Do nothing if the control won't even be visible
-+                                        return
-+                                    }
- 
 -                    ToolTip.delay: 1000
 -                    ToolTip.timeout: 5000
 -                    ToolTip.visible: hovered
 -                    ToolTip.text: qsTr("Forces a single gamepad to always stay connected to the host, even if no gamepads are actually connected to this PC.") + " " +
 -                                  qsTr("Only enable this option when streaming a game that doesn't support gamepads being connected after startup.")
 -                }
++                            AutoResizingComboBox {
++                                property bool initialized: false
++                                width: Math.min(parent.width, Math.max(192, desiredWidth))
++                                font.pointSize: 12
++                                popup.width: Math.max(width, desiredWidth)
++                                // ignore setting the index at first, and actually set it when the component is loaded
++                                Component.onCompleted: {
++
 +                                    var saved_syskeysmode = StreamingPreferences.captureSysKeysMode
 +                                    currentIndex = 0
 +                                    for (var i = 0; i < captureSysKeysModeListModel.count; i++) {
@@ -4571,7 +4604,8 @@ index c119d15..224aea2 100644
 -                        StreamingPreferences.gamepadMouse = checked
 -                    }
 -                }
-+                                    activated(currentIndex)
++                                    recalculateWidth()
++                                    initialized = true
 +                                }
  
 -                CheckBox {
@@ -4606,10 +4640,11 @@ index c119d15..224aea2 100644
 -            }
 -        }
 +                                function updatePref() {
++                                    if (!initialized || !SystemProperties.hasDesktopEnvironment) return
 +                                    if (!enabled) {
 +                                        StreamingPreferences.captureSysKeysMode = StreamingPreferences.CSK_OFF
 +                                    }
-+                                    else {
++                                    else if (currentIndex >= 0 && currentIndex < captureSysKeysModeListModel.count) {
 +                                        StreamingPreferences.captureSysKeysMode = captureSysKeysModeListModel.get(currentIndex).val
 +                                    }
 +                                }
@@ -4970,10 +5005,6 @@ index c119d15..224aea2 100644
 -                        ListElement {
 -                            text: qsTr("Automatic (Recommended)")
 -                            val: StreamingPreferences.RS_AUTO
--                        }
--                        ListElement {
--                            text: "Vulkan"
--                            val: StreamingPreferences.RS_VULKAN
 +                        Label {
 +                            width: parent.width
 +                            id: resVCCTitle
@@ -4981,6 +5012,10 @@ index c119d15..224aea2 100644
 +                            font.pointSize: 12
 +                            wrapMode: Text.Wrap
                          }
+-                        ListElement {
+-                            text: "Vulkan"
+-                            val: StreamingPreferences.RS_VULKAN
+-                        }
 -                        ListElement {
 -                            text: "Metal"
 -                            val: StreamingPreferences.RS_METAL
@@ -5326,7 +5361,7 @@ index 9d85640..329d686 100644
  
      Q_INVOKABLE void setAppDirectLaunch(int appIndex, bool directLaunch);
 diff --git a/app/gui/main.qml b/app/gui/main.qml
-index 84e7d9d..9010636 100644
+index 84e7d9d..4ea12ae 100644
 --- a/app/gui/main.qml
 +++ b/app/gui/main.qml
 @@ -19,6 +19,7 @@ ApplicationWindow {
@@ -5425,7 +5460,7 @@ index 84e7d9d..9010636 100644
          RowLayout {
              spacing: 10
              anchors.leftMargin: 10
-@@ -269,50 +299,67 @@ ApplicationWindow {
+@@ -269,50 +299,69 @@ ApplicationWindow {
                  }
              }
  
@@ -5433,6 +5468,8 @@ index 84e7d9d..9010636 100644
 -            // we need to ensure the toolbar controls don't collide
 +            NavigableToolButton {
 +                id: browseMenuButton
++                visible: !(stackView.currentItem instanceof SettingsView)
++                onVisibleChanged: if (!visible && browseMenu && browseMenu.visible) browseMenu.close()
 +                iconSource: "qrc:/res/hk_menu.svg"
 +                Accessible.name: qsTr("Menu")
 +                ToolTip.visible: hovered
@@ -5524,7 +5561,7 @@ index 84e7d9d..9010636 100644
  
              NavigableToolButton {
                  id: addPcButton
-@@ -340,109 +387,7 @@ ApplicationWindow {
+@@ -340,109 +389,7 @@ ApplicationWindow {
                  }
              }
  
@@ -5634,7 +5671,7 @@ index 84e7d9d..9010636 100644
          }
      }
  
-@@ -451,7 +396,7 @@ ApplicationWindow {
+@@ -451,7 +398,7 @@ ApplicationWindow {
          text: qsTr("No functioning hardware accelerated video decoder was detected by Moonlight. " +
                     "Your streaming performance may be severely degraded in this configuration.")
          helpText: qsTr("Click the Help button for more information on solving this problem.")
@@ -5643,7 +5680,7 @@ index 84e7d9d..9010636 100644
      }
  
      ErrorMessageDialog {
-@@ -459,7 +404,7 @@ ApplicationWindow {
+@@ -459,7 +406,7 @@ ApplicationWindow {
          text: qsTr("Hardware acceleration doesn't work on XWayland. Continuing on XWayland may result in poor streaming performance. " +
                     "Try running with QT_QPA_PLATFORM=wayland or switch to X11.")
          helpText: qsTr("Click the Help button for more information.")
@@ -5652,7 +5689,7 @@ index 84e7d9d..9010636 100644
      }
  
      NavigableMessageDialog {
-@@ -477,7 +422,7 @@ ApplicationWindow {
+@@ -477,7 +424,7 @@ ApplicationWindow {
          text: qsTr("Moonlight detected gamepads without a mapping:") + "\n" + unmappedGamepads
          helpTextSeparator: "\n\n"
          helpText: qsTr("Click the Help button for information on how to map your gamepads.")
@@ -5661,7 +5698,7 @@ index 84e7d9d..9010636 100644
      }
  
      // This dialog appears when quitting via keyboard or gamepad button
-@@ -512,6 +457,73 @@ ApplicationWindow {
+@@ -512,6 +459,73 @@ ApplicationWindow {
          }
      }
  
@@ -12255,13 +12292,13 @@ index ab1da16..a24e080 100644
      setOverlayTextUpdated(type);
  }
 diff --git a/app/version.txt b/app/version.txt
-index 4ac4fde..416bfb0 100644
+index 4ac4fde..a918a2a 100644
 --- a/app/version.txt
 +++ b/app/version.txt
 @@ -1 +1 @@
 -6.2.0
 \ No newline at end of file
-+0.5.9
++0.6.0
 diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
 index f0c7dd3..eadd947 100644
 --- a/scripts/build-arch.bat

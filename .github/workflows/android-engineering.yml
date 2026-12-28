@@ -47,6 +47,7 @@ jobs:
           javac -d "$RUNNER_TEMP/hk-launch-test" \
             "$app/HkUpdatePolicy.java" platforms/android/HkUpdatePolicyTest.java
           java -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.HkUpdatePolicyTest
+          python3 release/version_policy.py --self-test
           python3 platforms/android/check-noir-test3.py "$RUNNER_TEMP/hk-android"
           python3 platforms/android/verify-certificate.py --self-test
       - name: Prepare pinned Android SDK and NDK

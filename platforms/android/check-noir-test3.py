@@ -37,6 +37,11 @@ assert "pref.setVisible(visible.contains(pref.getKey()))" in settings
 assert "getListView().scrollToPosition(0)" in settings
 assert "hk_settings_section" in settings
 assert "hkSettingsMenu" in settings and "hkSettingsRail" in settings
+assert "settingsDrawer.openDrawer(settingsDrawerPane)" in settings
+assert "menu.setVisibility(wide ? View.GONE : View.VISIBLE)" in settings
+assert "androidx.drawerlayout.widget.DrawerLayout" in (res/"layout/activity_stream_settings.xml").read_text()
+assert "MoonlightHK GitHub 릴리즈" in (res/"values-ko/hk_strings.xml").read_text()
+assert "Artemis Nior Version by ClassicOldSong" not in (res/"values/strings.xml").read_text()
 ui=(j/"HkUi.java").read_text()
 assert "R.string.hk_end_session" in ui and "quitHost.run()" in ui
 assert "confirmExit" not in ui
@@ -56,6 +61,8 @@ assert "newExtendedLaunch" in (j/"nvstream/http/NvHTTP.java").read_text()
 assert "vendor.qti-ext-output-sw-fence-enable.value" in (j/"binding/video/MediaCodecHelper.java").read_text()
 assert "io.github.huyukaonline.moonlighthk" in (r/"app/build.gradle").read_text()
 assert f'versionName "{version}"' in (r/"app/build.gradle").read_text()
-a,b,c=map(int,version.split("."))
-assert f"versionCode = {a*1000000+b*1000+c}" in (r/"app/build.gradle").read_text()
+sys.path.insert(0,str(root/"release"))
+from version_policy import version_code, validate_channel
+validate_channel(version, number, "test" if number else "candidate")
+assert f"versionCode = {version_code(version)}" in (r/"app/build.gradle").read_text()
 print("Noir source, version, resource and policy invariants passed")

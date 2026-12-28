@@ -98,3 +98,18 @@ The numbered Windows x64 and signed Android releases have passed the release CI;
 - macOS native build automatic scheduling disabled; shared source/version sync only. Test 6 requires Windows and Android release CI and device regression checks; no stable promotion.
 
 Device acceptance: check portrait and landscape, 8 settings sections and switching after rotation; A/B/D-pad navigation, no clipped profile button, update channel persistence, native touch/Qualcomm streaming, and host session quit confirmation. Windows and Steam Deck: narrow/wide layout, keyboard/controller focus and no changes to saved pairing/settings. Theme selection and Rust conversion remain subsequent milestones.
+
+## Versioning policy (after Test 6)
+
+For new releases, use 0.X.0 for regular stable, 0.X.1–0.X.9 for numbered tests, and a test-slot suffix for hotfixes (0.6.3 → 0.6.31 → 0.6.4). See the [version and release policy](docs/RELEASE_VERSION_POLICY.md) for project-specific ordering, channel behavior, and hotfix continuation. Existing tags remain unchanged.
+
+If a stable hotfix is needed during testing, continue from the current test source, verify the integrated build and request stable approval. Example: 0.6.3, 0.6.31, 0.6.32, 0.6.4. Implement tuple version comparison and strictly increasing Android versionCode on the next build, together with release/installer checks, before distributing this scheme. The next planned regular stable is 0.6.0 only after approval. Native macOS builds remain on hold; synchronize source/version only.
+
+## 0.6.0 — regular release candidate (not published)
+
+- Android: correct Software Update branding and Korean labels; existing upstream credits remain in NOTICE. Replace compact settings popup with a real sliding navigation drawer; wide layout shows only the permanent category rail.
+- Qt: hide the main browse hamburger while settings are active and hide redundant settings category popup on wide windows. Keep compact navigation accessible. Widen display-mode and system-shortcut combos, restore stored values independently of a hidden category, and remeasure when shown.
+- Implement slot/hotfix version ordering across Qt/Android; source preparation, installer version metadata, on-device Android versionCode and release gate now use the same order. Example 0.6.3, 0.6.31, 0.6.4. The 0.6.0 candidate uses Android versionCode 600000. Preserve same package ID and signing certificate.
+- The integration branch's zero-test candidate generates matching Windows x64 and signed Android CI artifacts only. Stable 0.5.6 and Test 6 (0.5.9) remain public and unchanged; no new regular release without maintainer approval. Physical UI and upgrade regression checks still required. Native macOS compilation remains on hold.
+
+Acceptance: portrait slide-out drawer, landscape rail, back and pad input, Korean update label/link, Windows display and shortcut options without truncation or reset, signed Android in-place upgrade from 5009 to 600000, update channel/ordering tests. No release before approval.

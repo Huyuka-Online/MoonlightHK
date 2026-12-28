@@ -27,6 +27,7 @@ jobs:
 
       - name: Test portable update policy
         run: |
+          python3 release/version_policy.py --self-test
           g++ -std=c++11 -Wall -Wextra -Werror -I upstream/app/backend release/HkUpdatePolicyTest.cpp -o "$RUNNER_TEMP/hk-update-test"
           "$RUNNER_TEMP/hk-update-test"
 
