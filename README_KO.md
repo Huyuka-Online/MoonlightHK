@@ -1,4 +1,4 @@
-# MoonlightHK — 0.5.6 정식 릴리즈 준비
+# MoonlightHK — [0.5.6 정식 릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.5.6)
 
 ## 테스트 3 (0.5.5) — Android 원본 기능 복원
 - [x] Android는 Artemis(Moonlight Noir) 원본 c5cf27f와 고정 Common C c9994368 기반으로 전환. 데스크톱은 Moonlight Qt 6.2.0 유지, Artemis Qt는 기능 참고.
@@ -7,28 +7,28 @@
 - [x] Test 3 Windows x64·Android CI/릴리즈, Linux 네이티브 컴파일 성공.
 - [x] 2026-12-28 유지보수자 AYN Thor Qualcomm 옵션 정상 동작 확인. 기능 동작 기준의 테스트 통과이며 모든 기능/지연시간 검증은 아님.
 - [ ] Sunshine/Apollo/Vibepollo, 기타 코덱·장치 및 설정 이행 검증.
-- [ ] [Android 공통 서명 키 초기화](docs/ANDROID_SIGNING.md) 및 0.5.6 통합 릴리즈 CI.
+- [x] Android 공통 서명 키 등록 및 인증서 검증, Windows x64/Android 통합 CI 및 파일별 해시 확인 후 0.5.6 정식 공개.
 - [ ] 다음 테스트: 정식/정식 복귀형 테스트/테스트 계속 수신 채널 옵션, Moonlight 원형+민트 HK 공통 아이콘.
 - [ ] OTP 페어링은 보안 검토, AI 3D는 모델 출처 검증 후 재개. 최신 원본 Moonlight Android 수정 사항 선별 이식.
 - [ ] Rust 전환, 통합 테마 및 게임패드 UI, 듀얼스크린/멀티모니터와 가칭 SunshineHK는 이후 로드맵. 기본 호환성 기준은 Sunshine.
-- 테스트 2는 공개되었으나 Thor에서 퀄컴·Artemis 이식 부족이 확인되어 테스트 3에서 개선. 0.5.6 정식 후보는 통합 CI와 서명 구성 후 공개.
+- 테스트 2는 공개되었으나 Thor에서 퀄컴·Artemis 이식 부족이 확인되어 테스트 3에서 개선. 0.5.6 정식 릴리즈로 승격 완료.
 
 
-2026-12-28 / 정식 기준 0.5.2, 테스트 1 후보
+2026-12-28 / 정식 기준 0.5.6 · 다음 개발 Test 4
 
-## 테스트 2 후보 변경 사항
+## 테스트 2 변경 사항 (이전 프리릴리즈)
 
 - Android에서 새 실행 시 페어링된 호스트의 앱 목록에서 UUID를 검증하고 선택적으로 전송합니다. 숫자 ID와 기존 실행/재개 방식은 보존합니다.
 - Android 가상 트랙패드의 가로·세로 감도 조절 (50–200%, 기본 100%).
 - Qt/Android에서 59.94, 119.88, 239.76Hz Apollo 호스트 화면 요청을 추가합니다. 선택한 60/120/240 스트리밍 FPS와 일치할 때 새 실행에서만 적용하며, Common C의 스트리밍 FPS는 정수로 유지합니다. 완전한 소수점 스트리밍 정밀도는 별도 작업입니다.
-- [테스트 1 프리릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-1)는 Windows x64·Android와 해시 검증을 마치고 게시했습니다. Linux 네이티브 x64 컴파일도 성공했습니다. 테스트 2 Android APK 빌드가 성공했으며 Windows x64 검증과 후속 프리릴리즈를 준비합니다. 테스트 1 태그와 정식 릴리즈는 변경하지 않습니다.
+- [테스트 1 프리릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-1)는 Windows x64·Android와 해시 검증을 마치고 게시했습니다. Linux 네이티브 x64 컴파일도 성공했습니다. 테스트 2 Windows x64·Android 프리릴리즈도 공개되었으며 Test 3으로 대체했습니다. 테스트 1 태그와 정식 릴리즈는 변경하지 않습니다.
 
 ## 테스트 1 변경 사항
 
 - 공통 Qt: 시작 시 업데이트 확인 및 알림, 네이티브 터치·펜 사용 여부, 50–100% 스트리밍 요청 해상도 배율.
 - 별도 Android: 호스트 지원 시 네이티브 멀티터치, Qualcomm 펜스 및 MediaTek 디코더 실험 옵션. 모두 기본 OFF, 디코더 설정 실패 시 순정 설정 재시도.
 - Android 메인 화면 시작 시 해당 채널의 Android APK가 있는 새 릴리즈를 알립니다.
-- 정식 v0.5.2와 테스트 test-1, test-2 등을 분리합니다. 테스트 업데이트는 자동 설치하지 않습니다. 테스트 1의 알림 확인은 테스트 2부터 가능합니다.
+- 정식 버전 태그와 테스트 test-1, test-2 등을 분리합니다. 테스트 업데이트는 자동 설치하지 않습니다. 테스트 1의 알림 확인은 테스트 2부터 가능합니다.
 - 테스트 1 설치형은 기존 MoonlightHK 설치 ID를 공유합니다. 별도 실험은 포터블을 권장합니다. Android 디버그 서명은 CI마다 달라질 수 있어 재설치가 필요할 수 있습니다.
 - Windows x86, macOS, SteamOS/Linux는 소스/빌드 준비 및 엔지니어링 검증을 구분하며, 실제 지원 여부를 빌드 성공과 실기 테스트 후 결정합니다.
 
@@ -59,10 +59,14 @@
 
 [GitHub Actions](https://github.com/Huyuka-Online/MoonlightHK/actions)에서 성공한 빌드의 distribution 아티팩트를 내려받습니다. [GitHub Releases](https://github.com/Huyuka-Online/MoonlightHK/releases)에는 승인 버전만 파일별 검증 이후 게시합니다. 아직 게시되지 않은 버전은 초안에 남습니다.
 
-- `MoonlightHK-0.5.2-Windows-x64-Setup.exe`: 설치형. 시작 메뉴에서 실행합니다.
-- `MoonlightHK-0.5.2-Windows-x64-Portable.zip`: 압축을 별도 폴더에 해제한 뒤 Run-Preview.cmd로 실행합니다.
-- `MoonlightHK-0.5.2-Source.tar.gz`: 이번 버전의 수정 소스, 하위 모듈, 라이선스 및 빌드 스크립트.
-- `SHA256SUMS.txt`: 배포 파일 해시.
+- [Windows x64 설치형](https://github.com/Huyuka-Online/MoonlightHK/releases/download/v0.5.6/MoonlightHK-0.5.6-Windows-x64-Setup.exe)
+- [Windows x64 포터블](https://github.com/Huyuka-Online/MoonlightHK/releases/download/v0.5.6/MoonlightHK-0.5.6-Windows-x64-Portable.zip)
+- [Android 서명 APK](https://github.com/Huyuka-Online/MoonlightHK/releases/download/v0.5.6/MoonlightHK-0.5.6-Android.apk) (ARM64, ARMv7, x86, x86-64)
+- [Windows 대응 소스](https://github.com/Huyuka-Online/MoonlightHK/releases/download/v0.5.6/MoonlightHK-0.5.6-Source.tar.gz)
+- [Android 소스·의존성 번들](https://github.com/Huyuka-Online/MoonlightHK/releases/download/v0.5.6/MoonlightHK-0.5.6-Android-Engineering.zip)
+- [SHA256SUMS.txt](https://github.com/Huyuka-Online/MoonlightHK/releases/download/v0.5.6/SHA256SUMS.txt): 무결성 확인.
+
+Android 정식 앱은 이전 Test 1~3 디버그 APK와 다른 패키지 ID를 사용합니다. 기존 앱의 설정 이전은 보장되지 않으므로 백업 후 필요한 경우 다시 페어링하세요. 이후 정식 및 서명 테스트는 동일한 서명과 패키지 ID를 공유합니다.
 
 설치 프로그램의 서명이 준비되지 않았으므로 Windows에서 게시자 확인 경고가 나타날 수 있습니다. 신뢰할 수 있는 프로젝트의 릴리스와 SHA-256을 확인한 후 판단하세요. 안전 경고를 자동으로 우회하지 않습니다.
 
