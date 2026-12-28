@@ -144,3 +144,5 @@ Android and Qt use the same information architecture, not the same native widget
 - Android: localized MoonlightHK Software Update, left sliding category drawer on narrow layouts, permanent rail without duplicate hamburger on wide layouts; existing Artemis credits and preference keys preserved.
 - Qt: hide redundant browse and category menus in settings as appropriate; widen both display-mode and system shortcut combos; initialize stored selection independently of category visibility.
 - Windows x64 and signed Android release CI and Linux native compilation passed; v0.6.0 is published. Actual UI/controller and device upgrade checks remain pending; macOS source only.
+
+2026-12-28: maintainer reports completion and acceptance of the 0.6.0 UI test. Broader runtime, controller and upgrade checks remain separate.

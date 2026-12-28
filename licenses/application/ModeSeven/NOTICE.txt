@@ -1,5 +1,0 @@
-ModeSeven.ttf — copyright notice embedded in the original font:
-
-This rendition (C) 1998 Andrew C. Bul+hac?k. Freely distributable.
-
-Retained from Moonlight Qt. No additional license or modification rights are asserted.
