@@ -142,10 +142,24 @@ pub extern "C" fn hk_update_normalize(stored: i32, installed_test: i32, particip
 // Production artifacts have no Rust std or third-party crate dependencies.
 // A panic is unrecoverable (never unwind across the C ABI).
 #[cfg(all(feature = "ffi", not(test)))]
-#[panic_handler]
-fn panic(_: &core::panic::PanicInfo<'_>) -> ! {
+fn abort_process() -> ! {
     extern "C" { fn abort() -> !; }
     unsafe { abort() }
+}
+
+#[cfg(all(feature = "ffi", not(test)))]
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo<'_>) -> ! {
+    abort_process()
+}
+
+// The precompiled core library retains a reference to its unwind personality
+// even in panic-abort builds. There is no unwinder in this no-std archive;
+// any attempt to enter it is fatal, never an exception through C/JNI.
+#[cfg(all(feature = "ffi", not(test)))]
+#[no_mangle]
+pub extern "C" fn rust_eh_personality() -> ! {
+    abort_process()
 }
 
 #[cfg(test)]
