@@ -71,6 +71,13 @@ PY
     test -x "$aapt"
     "$aapt" dump badging "$apk" > "$output_dir/APK-METADATA.txt"
     grep -F "package: name='$package'" "$output_dir/APK-METADATA.txt"
+    if [[ "${HK_DISTRIBUTION:-false}" == true ]]; then
+        label="MoonlightHK"
+    else
+        label="MoonlightHK (Debug)"
+    fi
+    grep -Fx "application-label:'$label'" "$output_dir/APK-METADATA.txt"
+    grep -E "^launchable-activity: " "$output_dir/APK-METADATA.txt" | grep -F "label='$label'"
     "$(dirname "$aapt")/apksigner" verify --print-certs "$apk" >> "$output_dir/APK-METADATA.txt"
 
     if [[ "${HK_DISTRIBUTION:-false}" == true ]]; then

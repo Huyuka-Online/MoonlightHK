@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.8 — Test 5 (prerelease)
+
+- Restore the Android application and launcher label (MoonlightHK). Keep the common certificate and package ID unchanged. Check the final APK label in CI.
+- No changes to the Windows signing policy; both platforms advance to the next test version.
+
+
 ## 0.5.7 — Test 4 (prerelease)
 
 - Unified original HK radial-brand artwork in Qt, Windows installer and Android adaptive/legacy launcher.

@@ -118,3 +118,6 @@ Then begin the committed Rust conversion while keeping the working release.
 
 
 Artemis parity is not claimed: Android-specific decoder flags, profiles, external screen and quick menu remain on Android. The Qt HUD is a non-modal guide sharing the status surface (connection warnings take precedence), not the full Artemis quick menu. Native touch and existing protocol paths are preserved; OTP and AI model remain excluded. MediaTek latency and all device/host combinations still need verification.
+
+## Test 5 (0.5.8)
+Android application/launcher label correction; validate the exact final APK label, identity and certificate in CI. Windows code signing remains unchanged. macOS engineering is prepared separately and is not a release dependency.

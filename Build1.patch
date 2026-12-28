@@ -56,7 +56,7 @@ index 1c0661b..8b8c080 100644
  
      APP_BUNDLE_PLIST.files = $$OUT_PWD/Info.plist
 diff --git a/app/backend/autoupdatechecker.cpp b/app/backend/autoupdatechecker.cpp
-index 83e6871..41687a0 100644
+index 83e6871..931f080 100644
 --- a/app/backend/autoupdatechecker.cpp
 +++ b/app/backend/autoupdatechecker.cpp
 @@ -1,218 +1,391 @@
@@ -84,7 +84,7 @@ index 83e6871..41687a0 100644
 +
 +namespace {
 +// Test channel is explicit; set to zero for a stable build.
-+constexpr int TestBuild = 4;
++constexpr int TestBuild = 5;
 +const QUrl ReleaseFeed(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases?per_page=100"));
 +const QUrl ReleasesPage(QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases"));
 +const qint64 MaxMetadata = 4 * 1024 * 1024;
@@ -8606,13 +8606,13 @@ index ab1da16..a24e080 100644
      setOverlayTextUpdated(type);
  }
 diff --git a/app/version.txt b/app/version.txt
-index 4ac4fde..d3532a1 100644
+index 4ac4fde..659914a 100644
 --- a/app/version.txt
 +++ b/app/version.txt
 @@ -1 +1 @@
 -6.2.0
 \ No newline at end of file
-+0.5.7
++0.5.8
 diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
 index f0c7dd3..eadd947 100644
 --- a/scripts/build-arch.bat

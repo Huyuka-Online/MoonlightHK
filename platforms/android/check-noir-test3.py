@@ -5,6 +5,11 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 r=Path(sys.argv[1]); main=r/"app/src/main"
 j=main/"java/com/limelight"; res=main/"res"
+ns="{http://schemas.android.com/apk/res/android}"
+app=ET.parse(main/"AndroidManifest.xml").getroot().find("application")
+assert app.attrib[ns+"label"] == "@string/app_label"
+launcher=next(a for a in app.findall("activity") if a.attrib.get(ns+"name")==".PcView")
+assert launcher.attrib[ns+"label"] == "@string/app_label"
 for path in ("jni/moonlight-core/libopus", "jni/moonlight-core/openssl",
              "assets/midas-midas-v2-w8a8.tflite",
              "java/com/limelight/utils/Stereo3DRenderer.java"):
