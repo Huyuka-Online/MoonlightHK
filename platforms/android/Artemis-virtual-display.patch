@@ -1,0 +1,156 @@
+diff --git a/app/src/main/java/com/limelight/Game.java b/app/src/main/java/com/limelight/Game.java
+index 0f1da26..02d2133 100644
+--- a/app/src/main/java/com/limelight/Game.java
++++ b/app/src/main/java/com/limelight/Game.java
+@@ -472,6 +472,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
+                 .setApp(app)
+                 .setBitrate(prefConfig.bitrate)
+                 .setEnableSops(prefConfig.enableSops)
++                .setRequestApolloVirtualDisplay(prefConfig.requestApolloVirtualDisplay)
+                 .enableLocalAudioPlayback(prefConfig.playHostAudio)
+                 .setMaxPacketSize(1392)
+                 .setRemoteConfiguration(StreamConfiguration.STREAM_CFG_AUTO) // NvConnection will perform LAN and VPN detection
+diff --git a/app/src/main/java/com/limelight/nvstream/StreamConfiguration.java b/app/src/main/java/com/limelight/nvstream/StreamConfiguration.java
+index 317f938..1382a90 100644
+--- a/app/src/main/java/com/limelight/nvstream/StreamConfiguration.java
++++ b/app/src/main/java/com/limelight/nvstream/StreamConfiguration.java
+@@ -17,6 +17,8 @@ public class StreamConfiguration {
+     private int clientRefreshRateX100;
+     private int bitrate;
+     private boolean sops;
++    // MoonlightHK: false by default; captured for a new session.
++    private boolean requestApolloVirtualDisplay;
+     private boolean enableAdaptiveResolution;
+     private boolean playLocalAudio;
+     private int maxPacketSize;
+@@ -63,6 +65,11 @@ public class StreamConfiguration {
+             return this;
+         }
+         
++        public StreamConfiguration.Builder setRequestApolloVirtualDisplay(boolean enable) {
++            config.requestApolloVirtualDisplay = enable;
++            return this;
++        }
++
+         public StreamConfiguration.Builder setEnableSops(boolean enable) {
+             config.sops = enable;
+             return this;
+@@ -178,6 +185,10 @@ public class StreamConfiguration {
+         return app;
+     }
+     
++    public boolean getRequestApolloVirtualDisplay() {
++        return requestApolloVirtualDisplay;
++    }
++
+     public boolean getSops() {
+         return sops;
+     }
+diff --git a/app/src/main/java/com/limelight/nvstream/http/ApolloLaunchOptions.java b/app/src/main/java/com/limelight/nvstream/http/ApolloLaunchOptions.java
+new file mode 100644
+index 0000000..93701be
+--- /dev/null
++++ b/app/src/main/java/com/limelight/nvstream/http/ApolloLaunchOptions.java
+@@ -0,0 +1,14 @@
++/*
++ * MoonlightHK — 2026-12-28.
++ * SPDX-License-Identifier: GPL-3.0-only
++ * Protocol reference: ClassicOldSong/moonlight-android, c5cf27f4dc822db0e863c4691e7a70c74bea977a.
++ */
++package com.limelight.nvstream.http;
++
++final class ApolloLaunchOptions {
++    private ApolloLaunchOptions() {}
++
++    static boolean requestVirtualDisplay(String verb, boolean enabled, boolean nvidiaServer) {
++        return enabled && !nvidiaServer && "launch".equals(verb);
++    }
++}
+diff --git a/app/src/main/java/com/limelight/nvstream/http/NvHTTP.java b/app/src/main/java/com/limelight/nvstream/http/NvHTTP.java
+index 7616c82..551a33f 100644
+--- a/app/src/main/java/com/limelight/nvstream/http/NvHTTP.java
++++ b/app/src/main/java/com/limelight/nvstream/http/NvHTTP.java
+@@ -1292,6 +1292,12 @@ public class NvHTTP {
+                 .addQueryParameter("sops", enableSops ? "1" : "0")
+                 .addQueryParameter("rikey", bytesToHex(context.riKey.getEncoded()))
+                 .addQueryParameter("rikeyid", Integer.toString(context.riKeyId));
++        // MoonlightHK 2026-12-28: Artemis Android / Apollo virtual display protocol.
++        // Match the existing Qt client: opt-in, new launches only, never NVIDIA GFE.
++        if (ApolloLaunchOptions.requestVirtualDisplay(verb,
++                context.streamConfig.getRequestApolloVirtualDisplay(), context.isNvidiaServerSoftware)) {
++            launchUrlBuilder.addQueryParameter("virtualDisplay", "1");
++        }
+         if (enableHdr) {
+             launchUrlBuilder
+                     .addQueryParameter("hdrMode", "1")
+diff --git a/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java b/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
+index 8ed01e3..aeb7801 100644
+--- a/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
++++ b/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
+@@ -32,6 +32,8 @@ public class PreferenceConfiguration {
+     private static final String BITRATE_PREF_OLD_STRING = "seekbar_bitrate";
+     private static final String STRETCH_PREF_STRING = "checkbox_stretch_video";
+     private static final String SOPS_PREF_STRING = "checkbox_enable_sops";
++    // MoonlightHK: experimental Apollo virtual display preference (2026-12-28).
++    private static final String APOLLO_VIRTUAL_DISPLAY_PREF = "checkbox_hk_apollo_virtual_display";
+     private static final String DISABLE_TOASTS_PREF_STRING = "checkbox_disable_warnings";
+     private static final String HOST_AUDIO_PREF_STRING = "checkbox_host_audio";
+     private static final String DEADZONE_PREF_STRING = "seekbar_deadzone";
+@@ -128,6 +130,7 @@ public class PreferenceConfiguration {
+     public int deadzonePercentage;
+     public int oscOpacity;
+     public boolean stretchVideo, enableSops, playHostAudio, disableWarnings;
++    public boolean requestApolloVirtualDisplay;
+     public String language;
+     public boolean smallIconMode, multiController, usbDriver, flipFaceButtons;
+     public boolean onscreenController;
+@@ -573,6 +576,7 @@ public class PreferenceConfiguration {
+         // Checkbox preferences
+         config.disableWarnings = prefs.getBoolean(DISABLE_TOASTS_PREF_STRING, DEFAULT_DISABLE_TOASTS);
+         config.enableSops = prefs.getBoolean(SOPS_PREF_STRING, DEFAULT_SOPS);
++        config.requestApolloVirtualDisplay = prefs.getBoolean(APOLLO_VIRTUAL_DISPLAY_PREF, false);
+         config.stretchVideo = prefs.getBoolean(STRETCH_PREF_STRING, DEFAULT_STRETCH);
+         config.playHostAudio = prefs.getBoolean(HOST_AUDIO_PREF_STRING, DEFAULT_HOST_AUDIO);
+         config.smallIconMode = prefs.getBoolean(SMALL_ICONS_PREF_STRING, getDefaultSmallMode(context));
+diff --git a/app/src/main/res/values-ko/strings.xml b/app/src/main/res/values-ko/strings.xml
+index 54ba7d0..2bf660e 100644
+--- a/app/src/main/res/values-ko/strings.xml
++++ b/app/src/main/res/values-ko/strings.xml
+@@ -287,4 +287,7 @@
+     <string name="title_seekbar_vibrate_fallback_strength">에뮬레이트된 진동 강도 조정</string>
+     <string name="summary_analog_scrolling">마우스 에뮬레이션 모드에서 스크롤할 아날로그 스틱을 선택하세요</string>
+     <string name="suffix_seekbar_vibrate_fallback_strength">%</string>
++    <string name="category_hk_apollo">Apollo (실험적)</string>
++    <string name="title_hk_apollo_virtual_display">가상 디스플레이 요청</string>
++    <string name="summary_hk_apollo_virtual_display">호환되는 Apollo 호스트에서 새 앱을 시작할 때 가상 디스플레이를 요청합니다. 일반 Sunshine 또는 GeForce Experience 호스트에서는 끄세요. 호스트 지원 및 정상 작동하는 가상 디스플레이 드라이버가 필요합니다.</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index b20e8be..43878fe 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -303,4 +303,7 @@
+     <string name="analogscroll_none">None (both sticks move the mouse)</string>
+     <string name="analogscroll_right">Right analog stick</string>
+     <string name="analogscroll_left">Left analog stick</string>
++    <string name="category_hk_apollo">Apollo (experimental)</string>
++    <string name="title_hk_apollo_virtual_display">Request virtual display</string>
++    <string name="summary_hk_apollo_virtual_display">Request a virtual display when starting a new app on a compatible Apollo host. Leave off for regular Sunshine or GeForce Experience hosts. Requires host support and a working virtual display driver.</string>
+ </resources>
+diff --git a/app/src/main/res/xml/preferences.xml b/app/src/main/res/xml/preferences.xml
+index 5b09082..2932f6c 100644
+--- a/app/src/main/res/xml/preferences.xml
++++ b/app/src/main/res/xml/preferences.xml
+@@ -41,6 +41,13 @@
+             android:title="@string/title_checkbox_stretch_video"
+             android:defaultValue="false" />
+     </PreferenceCategory>
++    <PreferenceCategory android:title="@string/category_hk_apollo">
++        <CheckBoxPreference
++            android:key="checkbox_hk_apollo_virtual_display"
++            android:title="@string/title_hk_apollo_virtual_display"
++            android:summary="@string/summary_hk_apollo_virtual_display"
++            android:defaultValue="false" />
++    </PreferenceCategory>
+     <PreferenceCategory android:title="@string/category_audio_settings">
+         <ListPreference
+             android:key="list_audio_config"

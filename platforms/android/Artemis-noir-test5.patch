@@ -1,0 +1,20 @@
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index a9c65ee..e874a23 100755
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -45,6 +45,7 @@
+ 
+     <application
+         android:name=".ArtemisApplication"
++        android:label="@string/app_label"
+         android:allowBackup="true"
+         android:fullBackupContent="@xml/backup_rules"
+         android:dataExtractionRules="@xml/backup_rules_s"
+@@ -89,6 +90,7 @@
+ 
+         <activity
+             android:name=".PcView"
++            android:label="@string/app_label"
+             android:exported="true"
+             android:resizeableActivity="true"
+             android:enableOnBackInvokedCallback="true"

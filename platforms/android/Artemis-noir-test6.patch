@@ -1,0 +1,784 @@
+diff --git a/app/src/main/java/com/limelight/AppView.java b/app/src/main/java/com/limelight/AppView.java
+index 73817bf..fc6d77d 100755
+--- a/app/src/main/java/com/limelight/AppView.java
++++ b/app/src/main/java/com/limelight/AppView.java
+@@ -5,7 +5,6 @@ import java.io.StringReader;
+ import java.util.HashSet;
+ import java.util.List;
+ 
+-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+ import com.limelight.computers.ComputerManagerListener;
+ import com.limelight.computers.ComputerManagerService;
+ import com.limelight.grid.AppGridAdapter;
+@@ -45,6 +44,7 @@ import android.view.ContextMenu.ContextMenuInfo;
+ import android.widget.AbsListView;
+ import android.widget.AdapterView;
+ import android.widget.AdapterView.OnItemClickListener;
++import android.widget.ImageButton;
+ import android.widget.ImageView;
+ import android.widget.TextView;
+ import android.widget.Toast;
+@@ -311,14 +311,10 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
+ 
+         HkUi.applyLayout(this);
+         setContentView(R.layout.activity_app_view);
+-        findViewById(R.id.hkExitButton).setOnClickListener(v -> HkUi.confirmExit(this));
+         findViewById(R.id.hkBackButton).setOnClickListener(v -> finish());
+-        findViewById(R.id.hkUpdateButton).setOnClickListener(v -> HkUi.checkUpdates(this, true));
+-        findViewById(R.id.hkQuitButton).setOnClickListener(v -> confirmHkHostQuit());
+-        findViewById(R.id.hkHelpButton).setOnClickListener(v ->
+-                com.limelight.utils.HelpLauncher.launchUrl(this, "https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md"));
+-        findViewById(R.id.settingsButton).setOnClickListener(v ->
+-                startActivity(new Intent(this, com.limelight.preferences.StreamSettings.class)));
++        HkUi.bindBrowseMenu(this, findViewById(R.id.hkMenuButton),
++                () -> startActivity(new Intent(this, com.limelight.preferences.StreamSettings.class)),
++                this::confirmHkHostQuit);
+ 
+         // Allow floating expanded PiP overlays while browsing apps
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+@@ -431,19 +427,16 @@ public class AppView extends AppCompatActivity implements AdapterFragmentCallbac
+         inForeground = true;
+         startComputerUpdates();
+ 
+-        ExtendedFloatingActionButton profilesButton = findViewById(R.id.profilesButton);
++        ImageButton profilesButton = findViewById(R.id.profilesButton);
+         // User report Samsung and Xiaomi devices have this problem
+         // Why just these two brands have the most problems?
+         if (profilesButton == null) {
+             return;
+         }
+         String activeProfileName = ProfilesManager.getInstance().getActiveName();
+-        if (activeProfileName.isEmpty()) {
+-            profilesButton.shrink();
+-        } else {
+-            profilesButton.setText(activeProfileName);
+-            profilesButton.extend();
+-        }
++        profilesButton.setContentDescription(activeProfileName.isEmpty()
++                ? getString(R.string.profile_manager_choose_profile)
++                : getString(R.string.hk_profile_active, activeProfileName));
+     }
+ 
+     @Override
+diff --git a/app/src/main/java/com/limelight/HkUi.java b/app/src/main/java/com/limelight/HkUi.java
+index fed035e..b8cd03a 100644
+--- a/app/src/main/java/com/limelight/HkUi.java
++++ b/app/src/main/java/com/limelight/HkUi.java
+@@ -46,11 +46,22 @@ public final class HkUi {
+                 event.getFlags(), android.view.InputDevice.SOURCE_DPAD);
+     }
+ 
+-    static void confirmExit(Activity a) {
+-        new AlertDialog.Builder(a).setTitle(R.string.hk_exit_client)
+-            .setMessage(R.string.hk_exit_confirmation)
+-            .setNegativeButton(android.R.string.cancel, null)
+-            .setPositiveButton(android.R.string.ok, (d,w) -> a.finishAffinity()).show();
++    static void bindBrowseMenu(Activity a, android.view.View anchor, Runnable settings, Runnable quitHost) {
++        anchor.setOnClickListener(view -> {
++            androidx.appcompat.widget.PopupMenu menu = new androidx.appcompat.widget.PopupMenu(a, anchor);
++            menu.getMenu().add(R.string.hk_settings).setOnMenuItemClickListener(item -> { settings.run(); return true; });
++            menu.getMenu().add(R.string.hk_update_title).setOnMenuItemClickListener(item -> { checkUpdates(a, true); return true; });
++            if (!a.getPackageManager().hasSystemFeature("amazon.hardware.fire_tv")) {
++                menu.getMenu().add(R.string.hk_help).setOnMenuItemClickListener(item -> {
++                    HelpLauncher.launchUrl(a, "https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md");
++                    return true;
++                });
++            }
++            if (quitHost != null) menu.getMenu().add(R.string.hk_end_session).setOnMenuItemClickListener(item -> {
++                quitHost.run(); return true;
++            });
++            menu.show();
++        });
+     }
+ 
+     static void migrate(Activity a) {
+diff --git a/app/src/main/java/com/limelight/PcView.java b/app/src/main/java/com/limelight/PcView.java
+index 2258a76..41690d2 100755
+--- a/app/src/main/java/com/limelight/PcView.java
++++ b/app/src/main/java/com/limelight/PcView.java
+@@ -4,7 +4,6 @@ import java.io.FileNotFoundException;
+ import java.io.IOException;
+ import java.net.UnknownHostException;
+ 
+-import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
+ import com.limelight.binding.PlatformBinding;
+ import com.limelight.binding.crypto.AndroidCryptoProvider;
+ import com.limelight.computers.ComputerManagerListener;
+@@ -140,7 +139,6 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+     private void initializeViews() {
+         HkUi.applyLayout(this);
+         setContentView(R.layout.activity_pc_view);
+-        findViewById(R.id.hkUpdateButton).setOnClickListener(v -> HkUi.checkUpdates(this, true));
+ 
+         UiHelper.notifyNewRootView(this);
+ 
+@@ -156,18 +154,11 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+         pcGridAdapter.updateLayoutWithPreferences(this, PreferenceConfiguration.readPreferences(this));
+ 
+         // Setup the list view
+-        findViewById(R.id.hkExitButton).setOnClickListener(v -> HkUi.confirmExit(this));
+-        ImageButton settingsButton = findViewById(R.id.settingsButton);
++        HkUi.bindBrowseMenu(this, findViewById(R.id.hkMenuButton),
++                () -> startActivity(new Intent(PcView.this, StreamSettings.class)), null);
+         ImageButton addComputerButton = findViewById(R.id.manuallyAddPc);
+-        ImageButton helpButton = findViewById(R.id.helpButton);
+-        ExtendedFloatingActionButton profilesButton = findViewById(R.id.profilesButton);
++        ImageButton profilesButton = findViewById(R.id.profilesButton);
+ 
+-        settingsButton.setOnClickListener(new OnClickListener() {
+-            @Override
+-            public void onClick(View v) {
+-                startActivity(new Intent(PcView.this, StreamSettings.class));
+-            }
+-        });
+         addComputerButton.setOnClickListener(new OnClickListener() {
+             @Override
+             public void onClick(View v) {
+@@ -175,12 +166,6 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+                 startActivity(i);
+             }
+         });
+-        helpButton.setOnClickListener(new OnClickListener() {
+-            @Override
+-            public void onClick(View v) {
+-                HelpLauncher.launchUrl(PcView.this, "https://github.com/Huyuka-Online/MoonlightHK/blob/main/docs/HELP.md");
+-            }
+-        });
+         profilesButton.setOnClickListener(new OnClickListener() {
+             @Override
+             public void onClick(View v) {
+@@ -188,13 +173,6 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+             }
+         });
+ 
+-        // Amazon review didn't like the help button because the wiki was not entirely
+-        // navigable via the Fire TV remote (though the relevant parts were). Let's hide
+-        // it on Fire TV.
+-        if (getPackageManager().hasSystemFeature("amazon.hardware.fire_tv")) {
+-            helpButton.setVisibility(View.GONE);
+-        }
+-
+         getFragmentManager().beginTransaction()
+             .replace(R.id.pcFragmentContainer, new AdapterFragment())
+             .commitAllowingStateLoss();
+@@ -360,19 +338,16 @@ public class PcView extends AppCompatActivity implements AdapterFragmentCallback
+     }
+ 
+     private void refreshProfileButton() {
+-        ExtendedFloatingActionButton profilesButton = findViewById(R.id.profilesButton);
++        ImageButton profilesButton = findViewById(R.id.profilesButton);
+         // User report Samsung and Xiaomi devices have this problem
+         // Why just these two brands have the most problems?
+         if (profilesButton == null) {
+             return;
+         }
+         String activeProfileName = ProfilesManager.getInstance().getActiveName();
+-        if (activeProfileName.isEmpty()) {
+-            profilesButton.shrink();
+-        } else {
+-            profilesButton.setText(activeProfileName);
+-            profilesButton.extend();
+-        }
++        profilesButton.setContentDescription(activeProfileName.isEmpty()
++                ? getString(R.string.profile_manager_choose_profile)
++                : getString(R.string.hk_profile_active, activeProfileName));
+     }
+ 
+     @Override
+diff --git a/app/src/main/java/com/limelight/preferences/StreamSettings.java b/app/src/main/java/com/limelight/preferences/StreamSettings.java
+index 1b907d8..bc15566 100755
+--- a/app/src/main/java/com/limelight/preferences/StreamSettings.java
++++ b/app/src/main/java/com/limelight/preferences/StreamSettings.java
+@@ -71,6 +71,78 @@ public class StreamSettings extends AppCompatActivity {
+ 
+     private SettingsFragment prefsFragment;
+ 
++    private static final int[] SECTION_TITLES = {R.string.hk_section_video, R.string.hk_section_audio, R.string.hk_section_input, R.string.hk_section_controller, R.string.hk_section_interface, R.string.hk_section_host, R.string.hk_section_performance, R.string.hk_section_updates};
++    private static final String[][] SECTION_KEYS = {
++        {"category_video_settings"},
++        {"category_audio_settings"},
++        {"category_input_settings", "category_onscreen_controls", "category_special_key_layout", "category_virtual_trackpad_settings"},
++        {"category_gamepad_settings"},
++        {"category_ui_settings", "category_general_settings"},
++        {"category_host_settings"},
++        {"category_perf_monitor_settings", "category_advanced_settings"},
++        {"category_hk_updates", "category_settings_misc"},
++    };
++    private int selectedSection;
++    private final java.util.ArrayList<android.widget.TextView> sectionButtons = new java.util.ArrayList<>();
++
++    private void updateSectionTitle() {
++        ((android.widget.TextView) findViewById(R.id.hkSettingsTitle)).setText(SECTION_TITLES[selectedSection]);
++        for (int i = 0; i < sectionButtons.size(); i++) sectionButtons.get(i).setSelected(i == selectedSection);
++    }
++
++    private void selectSection(int section) {
++        selectedSection = section;
++        updateSectionTitle();
++        if (prefsFragment != null && prefsFragment.getPreferenceScreen() != null) {
++            prefsFragment.showSection(section);
++        }
++    }
++
++    private void updateRail(Configuration config) {
++        findViewById(R.id.hkSettingsRail).setVisibility(config.screenWidthDp >= 600 ? View.VISIBLE : View.GONE);
++    }
++
++    private void setupNavigation() {
++        findViewById(R.id.hkSettingsBack).setOnClickListener(v -> onBackPressed());
++        findViewById(R.id.hkSettingsMenu).setOnClickListener(v -> {
++            androidx.appcompat.widget.PopupMenu popup = new androidx.appcompat.widget.PopupMenu(this, v);
++            for (int i = 0; i < SECTION_TITLES.length; i++) {
++                final int section = i;
++                popup.getMenu().add(0, i + 1, i, SECTION_TITLES[i])
++                        .setCheckable(true).setChecked(i == selectedSection)
++                        .setOnMenuItemClickListener(item -> { selectSection(section); return true; });
++            }
++            popup.getMenu().setGroupCheckable(0, true, true);
++            popup.show();
++        });
++        android.widget.LinearLayout rail = findViewById(R.id.hkSettingsSections);
++        for (int i = 0; i < SECTION_TITLES.length; i++) {
++            final int section = i;
++            android.widget.TextView button = new android.widget.TextView(this);
++            float density = getResources().getDisplayMetrics().density;
++            button.setMinHeight((int)(48 * density));
++            button.setPadding((int)(12 * density), (int)(8 * density), (int)(12 * density), (int)(8 * density));
++            button.setGravity(android.view.Gravity.CENTER_VERTICAL);
++            button.setTextSize(15);
++            button.setText(SECTION_TITLES[i]);
++            button.setFocusable(true);
++            button.setClickable(true);
++            button.setBackgroundResource(R.drawable.hk_section_item);
++            button.setOnClickListener(v -> selectSection(section));
++            rail.addView(button, new android.widget.LinearLayout.LayoutParams(-1, -2));
++            sectionButtons.add(button);
++        }
++        updateRail(getResources().getConfiguration());
++        updateSectionTitle();
++    }
++
++    @Override
++    protected void onSaveInstanceState(@NonNull Bundle state) {
++        state.putInt("hk_settings_section", selectedSection);
++        super.onSaveInstanceState(state);
++    }
++
++
+     // HACK for Android 9
+     static DisplayCutout displayCutoutP;
+ 
+@@ -96,6 +168,8 @@ public class StreamSettings extends AppCompatActivity {
+     @Override
+     protected void onCreate(Bundle savedInstanceState) {
+ //        setTheme(R.style.AppTheme);
++        selectedSection = savedInstanceState == null ? 0 : Math.max(0, Math.min(SECTION_TITLES.length - 1,
++                savedInstanceState.getInt("hk_settings_section", 0)));
+         super.onCreate(savedInstanceState);
+ 
+         previousPrefs = PreferenceConfiguration.readPreferences(this);
+@@ -103,6 +177,14 @@ public class StreamSettings extends AppCompatActivity {
+         UiHelper.setLocale(this);
+ 
+         setContentView(R.layout.activity_stream_settings);
++        UiHelper.notifyNewRootView(this);
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content), (view, insets) -> {
++            androidx.core.graphics.Insets safe = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars()
++                    | androidx.core.view.WindowInsetsCompat.Type.displayCutout());
++            view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
++            return insets;
++        });
++        setupNavigation();
+ 
+ //        UiHelper.notifyNewRootView(this);
+     }
+@@ -128,6 +210,7 @@ public class StreamSettings extends AppCompatActivity {
+     @Override
+     public void onConfigurationChanged(Configuration newConfig) {
+         super.onConfigurationChanged(newConfig);
++        updateRail(newConfig);
+ 
+         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+             Display.Mode mode = getActiveDisplay(StreamSettings.this, previousPrefs).getMode();
+@@ -172,6 +255,8 @@ public class StreamSettings extends AppCompatActivity {
+ 
+         private PreferenceConfiguration prevPrefConfig;
+ 
++        public SettingsFragment() {}
++
+         public SettingsFragment(PreferenceConfiguration prefCfg) {
+             prevPrefConfig = prefCfg;
+         }
+@@ -324,7 +409,7 @@ public class StreamSettings extends AppCompatActivity {
+         @Override
+         public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+             View view = super.onCreateView(inflater, container, savedInstanceState);
+-            UiHelper.applyStatusBarPadding(view);
++            // The activity root handles system bar and cutout insets for both panes.
+             return view;
+         }
+ 
+@@ -334,7 +419,19 @@ public class StreamSettings extends AppCompatActivity {
+ 
+         @Override
+         public void onCreatePreferences(Bundle bundle, String s) {
++            if (prevPrefConfig == null) prevPrefConfig = PreferenceConfiguration.readPreferences(requireActivity());
+             initializePreferences();
++            showSection(((StreamSettings) requireActivity()).selectedSection);
++        }
++
++        void showSection(int section) {
++            PreferenceScreen screen = getPreferenceScreen();
++            java.util.List<String> visible = Arrays.asList(SECTION_KEYS[section]);
++            for (int i = 0; i < screen.getPreferenceCount(); i++) {
++                Preference pref = screen.getPreference(i);
++                pref.setVisible(visible.contains(pref.getKey()));
++            }
++            if (getView() != null) getListView().scrollToPosition(0);
+         }
+ 
+         public void initializePreferences() {
+diff --git a/app/src/main/res/drawable/hk_back.xml b/app/src/main/res/drawable/hk_back.xml
+new file mode 100644
+index 0000000..c372725
+--- /dev/null
++++ b/app/src/main/res/drawable/hk_back.xml
+@@ -0,0 +1 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFFFF" android:pathData="M20,11H7.83L13.42,5.41L12,4L4,12L12,20L13.42,18.59L7.83,13H20Z" /></vector>
+diff --git a/app/src/main/res/drawable/hk_menu.xml b/app/src/main/res/drawable/hk_menu.xml
+new file mode 100644
+index 0000000..09028b8
+--- /dev/null
++++ b/app/src/main/res/drawable/hk_menu.xml
+@@ -0,0 +1 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFFFF" android:pathData="M3,6H21V8H3Z M3,11H21V13H3Z M3,16H21V18H3Z" /></vector>
+diff --git a/app/src/main/res/drawable/hk_section_item.xml b/app/src/main/res/drawable/hk_section_item.xml
+new file mode 100644
+index 0000000..9ac1d9d
+--- /dev/null
++++ b/app/src/main/res/drawable/hk_section_item.xml
+@@ -0,0 +1,6 @@
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_focused="true"><shape><solid android:color="?android:attr/colorControlHighlight"/><stroke android:width="2dp" android:color="?android:attr/textColorPrimary"/><corners android:radius="12dp"/></shape></item>
++    <item android:state_selected="true"><shape><solid android:color="?android:attr/colorControlHighlight"/><stroke android:width="1dp" android:color="?android:attr/textColorSecondary"/><corners android:radius="12dp"/></shape></item>
++    <item android:state_pressed="true"><shape><solid android:color="?android:attr/colorControlHighlight"/><corners android:radius="12dp"/></shape></item>
++    <item><shape><solid android:color="@android:color/transparent"/><corners android:radius="12dp"/></shape></item>
++</selector>
+diff --git a/app/src/main/res/layout-land/activity_pc_view.xml b/app/src/main/res/layout-land/activity_pc_view.xml
+index 3496e6e..1a2de97 100755
+--- a/app/src/main/res/layout-land/activity_pc_view.xml
++++ b/app/src/main/res/layout-land/activity_pc_view.xml
+@@ -42,30 +42,13 @@
+ 
+     </RelativeLayout>
+ 
+-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+-        android:id="@+id/profilesButton"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:layout_alignParentBottom="true"
+-        android:layout_alignParentEnd="true"
+-        android:layout_marginBottom="24dp"
+-        android:layout_marginEnd="24dp"
+-        android:contentDescription="@string/profile_manager_choose_profile"
+-        android:layout_margin="16dp"
+-        app:icon="@drawable/ic_profiles" />
+-
+-    <HorizontalScrollView android:id="@+id/hkToolbar" android:layout_width="match_parent"
+-        android:layout_height="wrap_content" android:layout_alignParentTop="true"
+-        android:fillViewport="true" android:scrollbars="none">
+-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+-            android:orientation="horizontal" android:gravity="center_vertical">
+-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="12dp" android:paddingEnd="8dp" android:text="@string/hk_computers" android:textSize="18sp" />
+-            <ImageButton android:id="@+id/manuallyAddPc" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_add" android:contentDescription="@string/hk_add_pc" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-<Button android:id="@+id/hkUpdateButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_update_title" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-<ImageButton android:id="@+id/helpButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_help" android:contentDescription="@string/hk_help" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-<ImageButton android:id="@+id/settingsButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_settings" android:contentDescription="@string/hk_settings" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-            <Button android:id="@+id/hkExitButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_exit_client" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-        </LinearLayout>
+-    </HorizontalScrollView>
++    <LinearLayout android:id="@+id/hkToolbar" android:layout_width="match_parent"
++        android:layout_height="56dp" android:layout_alignParentTop="true"
++        android:paddingStart="4dp" android:paddingEnd="4dp" android:orientation="horizontal" android:gravity="center_vertical">
++        <ImageButton android:id="@+id/hkMenuButton" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/hk_menu" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/hk_menu" android:focusable="true" android:background="?attr/selectableItemBackground" />
++        <TextView android:text="@string/hk_computers" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingStart="8dp" android:paddingEnd="8dp" android:textColor="?android:attr/textColorPrimary" android:textSize="20sp" android:maxLines="1" android:ellipsize="end" />
++        <ImageButton android:id="@+id/manuallyAddPc" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_add" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/hk_add_pc" android:focusable="true" android:background="?attr/selectableItemBackground" />
++        <ImageButton android:id="@+id/profilesButton" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_profiles" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/profile_manager_choose_profile" android:focusable="true" android:background="?attr/selectableItemBackground" />
++    </LinearLayout>
+ 
+ </RelativeLayout>
+diff --git a/app/src/main/res/layout/activity_app_view.xml b/app/src/main/res/layout/activity_app_view.xml
+index 45e53df..2f663d4 100755
+--- a/app/src/main/res/layout/activity_app_view.xml
++++ b/app/src/main/res/layout/activity_app_view.xml
+@@ -19,34 +19,13 @@
+     </FrameLayout>
+ 
+ 
+-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+-        android:id="@+id/profilesButton"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:layout_alignParentBottom="true"
+-        android:layout_alignParentEnd="true"
+-        android:layout_alignParentRight="true"
+-        android:layout_marginBottom="24dp"
+-        android:layout_marginEnd="24dp"
+-        android:layout_marginRight="24dp"
+-        android:contentDescription="@string/profile_manager_choose_profile"
+-        android:layout_margin="16dp"
+-        app:icon="@drawable/ic_profiles" />
+-
+-
+-    <HorizontalScrollView android:id="@+id/hkToolbar" android:layout_width="match_parent"
+-        android:layout_height="wrap_content" android:layout_alignParentTop="true"
+-        android:fillViewport="true" android:scrollbars="none">
+-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+-            android:orientation="horizontal" android:gravity="center_vertical">
+-            <TextView android:id="@+id/appListText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="12dp" android:paddingEnd="8dp" android:textSize="18sp" android:maxLines="1" android:ellipsize="end" />
+-            <Button android:id="@+id/hkBackButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_back" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-<Button android:id="@+id/hkUpdateButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_update_title" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-<Button android:id="@+id/hkQuitButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_quit_app" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-<ImageButton android:id="@+id/hkHelpButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_help" android:contentDescription="@string/hk_help" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-<ImageButton android:id="@+id/settingsButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_settings" android:contentDescription="@string/hk_settings" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-            <Button android:id="@+id/hkExitButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_exit_client" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-        </LinearLayout>
+-    </HorizontalScrollView>
++    <LinearLayout android:id="@+id/hkToolbar" android:layout_width="match_parent"
++        android:layout_height="56dp" android:layout_alignParentTop="true"
++        android:paddingStart="4dp" android:paddingEnd="4dp" android:orientation="horizontal" android:gravity="center_vertical">
++        <ImageButton android:id="@+id/hkBackButton" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/hk_back" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/hk_back" android:focusable="true" android:background="?attr/selectableItemBackground" />
++        <ImageButton android:id="@+id/hkMenuButton" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/hk_menu" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/hk_menu" android:focusable="true" android:background="?attr/selectableItemBackground" />
++        <TextView android:id="@+id/appListText" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingStart="8dp" android:paddingEnd="8dp" android:textColor="?android:attr/textColorPrimary" android:textSize="20sp" android:maxLines="1" android:ellipsize="end" />
++        <ImageButton android:id="@+id/profilesButton" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_profiles" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/profile_manager_choose_profile" android:focusable="true" android:background="?attr/selectableItemBackground" />
++    </LinearLayout>
+ 
+ </RelativeLayout>
+diff --git a/app/src/main/res/layout/activity_pc_view.xml b/app/src/main/res/layout/activity_pc_view.xml
+index 119d8a4..0eac7cb 100755
+--- a/app/src/main/res/layout/activity_pc_view.xml
++++ b/app/src/main/res/layout/activity_pc_view.xml
+@@ -50,30 +50,13 @@
+ 
+     </RelativeLayout>
+ 
+-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+-        android:id="@+id/profilesButton"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:layout_alignParentBottom="true"
+-        android:layout_alignParentEnd="true"
+-        android:layout_marginBottom="24dp"
+-        android:layout_marginEnd="24dp"
+-        android:contentDescription="@string/profile_manager_choose_profile"
+-        android:layout_margin="16dp"
+-        app:icon="@drawable/ic_profiles" />
+-
+-    <HorizontalScrollView android:id="@+id/hkToolbar" android:layout_width="match_parent"
+-        android:layout_height="wrap_content" android:layout_alignParentTop="true"
+-        android:fillViewport="true" android:scrollbars="none">
+-        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+-            android:orientation="horizontal" android:gravity="center_vertical">
+-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="12dp" android:paddingEnd="8dp" android:text="@string/hk_computers" android:textSize="18sp" />
+-            <ImageButton android:id="@+id/manuallyAddPc" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_add" android:contentDescription="@string/hk_add_pc" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-<Button android:id="@+id/hkUpdateButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_update_title" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-<ImageButton android:id="@+id/helpButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_help" android:contentDescription="@string/hk_help" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-<ImageButton android:id="@+id/settingsButton" android:layout_width="52dp" android:layout_height="52dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_settings" android:contentDescription="@string/hk_settings" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-            <Button android:id="@+id/hkExitButton" android:layout_width="wrap_content" android:layout_height="52dp" android:text="@string/hk_exit_client" android:textAllCaps="false" android:focusable="true" style="?android:attr/borderlessButtonStyle" />
+-        </LinearLayout>
+-    </HorizontalScrollView>
++    <LinearLayout android:id="@+id/hkToolbar" android:layout_width="match_parent"
++        android:layout_height="56dp" android:layout_alignParentTop="true"
++        android:paddingStart="4dp" android:paddingEnd="4dp" android:orientation="horizontal" android:gravity="center_vertical">
++        <ImageButton android:id="@+id/hkMenuButton" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/hk_menu" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/hk_menu" android:focusable="true" android:background="?attr/selectableItemBackground" />
++        <TextView android:text="@string/hk_computers" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:paddingStart="8dp" android:paddingEnd="8dp" android:textColor="?android:attr/textColorPrimary" android:textSize="20sp" android:maxLines="1" android:ellipsize="end" />
++        <ImageButton android:id="@+id/manuallyAddPc" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_add" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/hk_add_pc" android:focusable="true" android:background="?attr/selectableItemBackground" />
++        <ImageButton android:id="@+id/profilesButton" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/ic_profiles" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/profile_manager_choose_profile" android:focusable="true" android:background="?attr/selectableItemBackground" />
++    </LinearLayout>
+ 
+ </RelativeLayout>
+diff --git a/app/src/main/res/layout/activity_stream_settings.xml b/app/src/main/res/layout/activity_stream_settings.xml
+index 4b85f97..b1f9073 100755
+--- a/app/src/main/res/layout/activity_stream_settings.xml
++++ b/app/src/main/res/layout/activity_stream_settings.xml
+@@ -1,8 +1,21 @@
+-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+-    xmlns:tools="http://schemas.android.com/tools"
+-    android:id="@+id/stream_settings"
+-    android:layout_width="match_parent"
+-    android:layout_height="match_parent"
+-    tools:context=".preferences.StreamSettings">
+-
+-</RelativeLayout>
+\ No newline at end of file
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent"
++    android:layout_height="match_parent" android:orientation="vertical">
++    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp"
++        android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="4dp" android:paddingEnd="4dp">
++        <ImageButton android:id="@+id/hkSettingsBack" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/hk_back" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/hk_back" android:focusable="true" android:background="?attr/selectableItemBackground" />
++        <ImageButton android:id="@+id/hkSettingsMenu" android:layout_width="48dp" android:layout_height="48dp" android:padding="12dp" android:scaleType="fitCenter" android:src="@drawable/hk_menu" android:tint="?android:attr/textColorPrimary" android:contentDescription="@string/hk_categories" android:focusable="true" android:background="?attr/selectableItemBackground" />
++        <TextView android:id="@+id/hkSettingsTitle" android:layout_width="0dp" android:layout_weight="1"
++            android:layout_height="wrap_content" android:paddingStart="8dp" android:paddingEnd="8dp"
++            android:textColor="?android:attr/textColorPrimary" android:textSize="20sp" android:maxLines="1" android:ellipsize="end" />
++    </LinearLayout>
++    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="?android:attr/listDivider" />
++    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
++        <ScrollView android:id="@+id/hkSettingsRail" android:layout_width="208dp" android:layout_height="match_parent"
++            android:fillViewport="true" android:visibility="gone">
++            <LinearLayout android:id="@+id/hkSettingsSections" android:layout_width="match_parent" android:layout_height="wrap_content"
++                android:orientation="vertical" android:padding="8dp" />
++        </ScrollView>
++        <FrameLayout android:id="@+id/stream_settings" android:layout_width="0dp" android:layout_weight="1"
++            android:layout_height="match_parent" />
++    </LinearLayout>
++</LinearLayout>
+diff --git a/app/src/main/res/layout/pc_grid_view.xml b/app/src/main/res/layout/pc_grid_view.xml
+index 542eeee..e2a46f7 100755
+--- a/app/src/main/res/layout/pc_grid_view.xml
++++ b/app/src/main/res/layout/pc_grid_view.xml
+@@ -8,6 +8,6 @@
+     android:stretchMode="spacingWidthUniform"
+     android:focusable="true"
+     android:focusableInTouchMode="true"
+-    android:nextFocusLeft="@id/settingsButton"
++    android:nextFocusLeft="@id/hkMenuButton"
+     android:clipToPadding="false"
+     android:gravity="center"/>
+\ No newline at end of file
+diff --git a/app/src/main/res/values-ko/hk_strings.xml b/app/src/main/res/values-ko/hk_strings.xml
+index ea63341..c1d72b9 100644
+--- a/app/src/main/res/values-ko/hk_strings.xml
++++ b/app/src/main/res/values-ko/hk_strings.xml
+@@ -24,4 +24,26 @@
+     <string name="hk_channel_test">테스트 업데이트 계속 수신</string>
+     <string name="hk_exit_client">앱 종료</string>
+     <string name="hk_exit_confirmation">MoonlightHK를 종료할까요? 호스트는 종료되지 않습니다.</string>
++    <string name="hk_section_video">영상 및 디스플레이</string>
++    <string name="hk_section_audio">오디오</string>
++    <string name="hk_section_input">입력 및 터치</string>
++    <string name="hk_section_controller">게임패드</string>
++    <string name="hk_section_interface">화면 및 UI</string>
++    <string name="hk_section_host">호스트 및 네트워크</string>
++    <string name="hk_section_performance">성능 및 고급</string>
++    <string name="hk_section_updates">업데이트 및 정보</string>
++    <string name="hk_menu">메뉴</string>
++    <string name="hk_end_session">호스트 세션 종료</string>
++    <string name="hk_categories">설정 카테고리</string>
++    <string name="hk_profile_active">프로필: %1$s</string>
++    <string name="category_video_settings">영상 설정</string>
++    <string name="category_general_settings">일반 설정</string>
++    <string name="category_perf_monitor_settings">성능 모니터</string>
++    <string name="title_settings_misc">기타 설정</string>
++    <string name="title_virtual_trackpad_settings">가상 트랙패드 설정</string>
++    <string name="title_special_key_layout">특수 키 설정</string>
++    <string name="title_seekbar_metered_bitrate">종량제 네트워크 비트레이트</string>
++    <string name="title_checkbox_ultra_low_latency">초저지연 (실험적)</string>
++    <string name="title_checkbox_forceTightThresholds">엄격한 VSync (실험적)</string>
++    <string name="title_low_latency_frame_balance">저지연 프레임 균형 (실험적)</string>
+ </resources>
+diff --git a/app/src/main/res/values/hk_strings.xml b/app/src/main/res/values/hk_strings.xml
+index 8dd72df..0fc7c80 100644
+--- a/app/src/main/res/values/hk_strings.xml
++++ b/app/src/main/res/values/hk_strings.xml
+@@ -24,4 +24,16 @@
+     <string name="hk_channel_test">Keep receiving test builds</string>
+     <string name="hk_exit_client">Exit client</string>
+     <string name="hk_exit_confirmation">Close MoonlightHK? The host will not be stopped.</string>
++    <string name="hk_section_video">Video &amp; display</string>
++    <string name="hk_section_audio">Audio</string>
++    <string name="hk_section_input">Input &amp; touch</string>
++    <string name="hk_section_controller">Controller</string>
++    <string name="hk_section_interface">Interface</string>
++    <string name="hk_section_host">Host &amp; network</string>
++    <string name="hk_section_performance">Performance &amp; advanced</string>
++    <string name="hk_section_updates">Updates &amp; about</string>
++    <string name="hk_menu">Menu</string>
++    <string name="hk_end_session">End host session</string>
++    <string name="hk_categories">Settings categories</string>
++    <string name="hk_profile_active">Profile: %1$s</string>
+ </resources>
+diff --git a/app/src/main/res/xml/preferences.xml b/app/src/main/res/xml/preferences.xml
+index cf9e4e5..4fb3e13 100755
+--- a/app/src/main/res/xml/preferences.xml
++++ b/app/src/main/res/xml/preferences.xml
+@@ -7,7 +7,6 @@
+     <PreferenceCategory
+         android:key="category_video_settings"
+         android:title="@string/category_video_settings"
+-        app:initialExpandedChildrenCount="3"
+         app:iconSpaceReserved="false">
+         <ListPreference
+             android:defaultValue="1280x720"
+@@ -179,6 +178,7 @@
+     </PreferenceCategory>
+ 
+     <PreferenceCategory
++        android:key="category_audio_settings"
+         android:title="@string/category_audio_settings"
+         app:iconSpaceReserved="false">
+         <ListPreference
+@@ -200,7 +200,6 @@
+     <PreferenceCategory
+         android:key="category_gamepad_settings"
+         android:title="@string/category_gamepad_settings"
+-        app:initialExpandedChildrenCount="1"
+         app:iconSpaceReserved="false">
+         <com.limelight.preferences.SeekBarPreference
+             android:defaultValue="5"
+@@ -322,7 +321,6 @@
+     <PreferenceCategory
+         android:key="category_input_settings"
+         android:title="@string/category_input_settings"
+-        app:initialExpandedChildrenCount="1"
+         app:iconSpaceReserved="false">
+         <ListPreference
+             android:defaultValue="0"
+@@ -445,9 +443,23 @@
+             android:summary="@string/summary_enable_commit_text"
+             android:title="@string/title_enable_commit_text"
+             app:iconSpaceReserved="false" />
++
++        <Preference
++            android:key="import_special_button_file"
++            android:summary="@string/summary_import_special_button"
++            android:title="@string/title_import_special_button"
++            app:iconSpaceReserved="false" />
++
++        <com.limelight.preferences.WebLauncherPreference
++            url="https://github.com/ClassicOldSong/moonlight-android/wiki/Custom-Special-Keys"
++            android:key="option_help_custom_keys"
++            android:summary="@string/summary_special_key_help"
++            android:title="@string/title_special_key_help"
++            app:iconSpaceReserved="false" />
+     </PreferenceCategory>
+ 
+     <PreferenceCategory
++        android:key="category_host_settings"
+         android:title="@string/category_host_settings"
+         app:iconSpaceReserved="false">
+         <CheckBoxPreference
+@@ -465,8 +477,8 @@
+     </PreferenceCategory>
+ 
+     <PreferenceCategory
++        android:key="category_general_settings"
+         android:title="@string/category_general_settings"
+-        app:initialExpandedChildrenCount="1"
+         app:iconSpaceReserved="false">
+ 
+         <CheckBoxPreference
+@@ -492,15 +504,7 @@
+     <PreferenceCategory
+         android:key="category_ui_settings"
+         android:title="@string/category_ui_settings"
+-        app:initialExpandedChildrenCount="3"
+         app:iconSpaceReserved="false">
+-        <ListPreference
+-            android:key="hk_update_channel"
+-            android:title="@string/hk_update_channel_title"
+-            android:summary="@string/hk_update_channel_summary"
+-            android:entries="@array/hk_update_channel_names"
+-            android:entryValues="@array/hk_update_channel_values"
+-            app:iconSpaceReserved="false" />
+         <ListPreference
+             android:key="hk_browse_layout"
+             android:title="@string/hk_layout_title"
+@@ -623,12 +627,20 @@
+             android:summary="@string/summary_checkbox_enable_pip"
+             android:title="@string/title_checkbox_enable_pip"
+             app:iconSpaceReserved="false" />
++
++        <com.limelight.preferences.LanguagePreference
++            android:defaultValue="default"
++            android:entries="@array/language_names"
++            android:entryValues="@array/language_values"
++            android:icon="@drawable/ic_language"
++            android:key="list_languages"
++            android:summary="@string/summary_language_list"
++            android:title="@string/title_language_list" />
+     </PreferenceCategory>
+ 
+     <PreferenceCategory
+         android:key="category_onscreen_controls"
+         android:title="@string/category_on_screen_controls_settings"
+-        app:initialExpandedChildrenCount="1"
+         app:iconSpaceReserved="false">
+         <CheckBoxPreference
+             android:defaultValue="false"
+@@ -718,7 +730,6 @@
+     <PreferenceCategory
+         android:key="category_special_key_layout"
+         android:title="@string/title_special_key_layout"
+-        app:initialExpandedChildrenCount="1"
+         app:iconSpaceReserved="false">
+ 
+         <CheckBoxPreference
+@@ -788,7 +799,6 @@
+     <PreferenceCategory
+         android:key="category_virtual_trackpad_settings"
+         android:title="@string/title_virtual_trackpad_settings"
+-        app:initialExpandedChildrenCount="1"
+         app:iconSpaceReserved="false">
+ 
+         <CheckBoxPreference
+@@ -865,7 +875,6 @@
+     <PreferenceCategory
+         android:key="category_perf_monitor_settings"
+         android:title="@string/category_perf_monitor_settings"
+-        app:initialExpandedChildrenCount="1"
+         app:iconSpaceReserved="false">
+         <CheckBoxPreference
+             android:defaultValue="false"
+@@ -919,7 +928,6 @@
+     <PreferenceCategory
+         android:key="category_advanced_settings"
+         android:title="@string/category_advanced_settings"
+-        app:initialExpandedChildrenCount="1"
+         app:iconSpaceReserved="false">
+         <ListPreference
+             android:defaultValue="auto"
+@@ -955,33 +963,23 @@
+             app:iconSpaceReserved="false" />
+     </PreferenceCategory>
+ 
++    <PreferenceCategory android:key="category_hk_updates" android:title="@string/hk_section_updates" app:iconSpaceReserved="false">
++        <ListPreference
++            android:key="hk_update_channel"
++            android:title="@string/hk_update_channel_title"
++            android:summary="@string/hk_update_channel_summary"
++            android:entries="@array/hk_update_channel_names"
++            android:entryValues="@array/hk_update_channel_values"
++            app:iconSpaceReserved="false" />
++    </PreferenceCategory>
++
+     <PreferenceCategory
+         android:key="category_settings_misc"
+-        android:title="@string/title_settings_misc"
+-        app:initialExpandedChildrenCount="1"
++        android:title="@string/hk_section_updates"
+         app:iconSpaceReserved="false">
+ 
+-        <com.limelight.preferences.LanguagePreference
+-            android:defaultValue="default"
+-            android:entries="@array/language_names"
+-            android:entryValues="@array/language_values"
+-            android:icon="@drawable/ic_language"
+-            android:key="list_languages"
+-            android:summary="@string/summary_language_list"
+-            android:title="@string/title_language_list" />
+ 
+-        <Preference
+-            android:key="import_special_button_file"
+-            android:summary="@string/summary_import_special_button"
+-            android:title="@string/title_import_special_button"
+-            app:iconSpaceReserved="false" />
+ 
+-        <com.limelight.preferences.WebLauncherPreference
+-            url="https://github.com/ClassicOldSong/moonlight-android/wiki/Custom-Special-Keys"
+-            android:key="option_help_custom_keys"
+-            android:summary="@string/summary_special_key_help"
+-            android:title="@string/title_special_key_help"
+-            app:iconSpaceReserved="false" />
+ 
+         <Preference
+             android:key="pref_debug_info"
