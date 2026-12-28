@@ -101,6 +101,6 @@ Device acceptance: check portrait and landscape, 8 settings sections and switchi
 
 ## Versioning policy (after Test 6)
 
-For new releases, use 0.X.0 for regular stable, 0.X.1–0.X.9 for numbered tests, and 0.X.10 or higher for stable hotfixes. See the [version and release policy](docs/RELEASE_VERSION_POLICY.md) for advancement, channel behavior, and hotfix backports. Existing tags remain unchanged.
+For new releases, use 0.X.0 for regular stable, 0.X.1–0.X.9 for numbered tests, and a test-slot suffix for hotfixes (0.6.3 → 0.6.31 → 0.6.4). See the [version and release policy](docs/RELEASE_VERSION_POLICY.md) for project-specific ordering, channel behavior, and hotfix continuation. Existing tags remain unchanged.
 
-An urgent stable hotfix is isolated from unverified test features; hotfixes use stable approval and update channels. The next planned regular stable is 0.6.0 only after approval. Once a hotfix exceeds the same-minor test range, advance the next public test cycle rather than downgrade. Native macOS builds remain on hold; synchronize source/version only.
+If a stable hotfix is needed during testing, continue from the current test source, verify the integrated build and request stable approval. Example: 0.6.3, 0.6.31, 0.6.32, 0.6.4. Implement tuple version comparison and strictly increasing Android versionCode on the next build, together with release/installer checks, before distributing this scheme. The next planned regular stable is 0.6.0 only after approval. Native macOS builds remain on hold; synchronize source/version only.
