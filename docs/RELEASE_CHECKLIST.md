@@ -28,6 +28,13 @@ A successful build is not release approval. Verify the actual payload:
 - [ ] Publish only a reviewed version recorded in release/approved-version.txt, after applicable checks and local/remote digest/size verification; never overwrite a published
   release or reuse its tag for changed assets. Increment the version.
 
+## Version allocation (required for new releases)
+
+- [ ] Confirm channel and version range in [version and release policy](RELEASE_VERSION_POLICY.md): regular stable patch 0, test patch 1–9, stable hotfix patch ≥10; no reused tags or lower updates.
+- [ ] Stable hotfix originates from the approved stable line; only necessary reviewed fixes are backported and then synchronized into the test/platform sources.
+- [ ] Confirm matching application version, global test number, channel, strictly increasing Android versionCode and existing signing identity on the released artifacts.
+- [ ] Confirm stable/hotfix approval marker, or numbered prerelease status for a test; never mark a test Latest.
+
 ## 0.5.0 audit
 
 Initial Build 3 Windows distribution compiled and all three SHA-256 file

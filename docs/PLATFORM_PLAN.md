@@ -99,3 +99,9 @@ The numbered Windows x64 and signed Android releases have passed the release CI;
 - [ ] Device acceptance: Thor portrait/landscape, category switching, controller focus, saved pairing/settings, Qualcomm/native touch and host-session termination; Qt runtime checks on Windows/Steam Deck. [Linux x64 native compilation passed](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52281809259) (not a distribution package). Full Material 3/Fluent/Glass themes, Rust conversion, x86/Linux packaging and multi-display development remain future milestones.
 
 Acceptance: Thor portrait/landscape and category switching when rotated, A/B/D-pad navigation, no clipped profile button, update channel persistence, native touch/Qualcomm streaming and host-session quit confirmation. Windows and Steam Deck: narrow/wide layout, keyboard/controller focus and saved pairing/settings. Platform-specific controls stay where supported. Maintain the verified 0.5.6 stable release until explicit promotion.
+
+## Versioning policy (after Test 6)
+
+For new releases, use 0.X.0 for regular stable, 0.X.1–0.X.9 for numbered tests, and 0.X.10 or higher for stable hotfixes. See the [version and release policy](docs/RELEASE_VERSION_POLICY.md) for advancement, channel behavior, and hotfix backports. Existing tags remain unchanged.
+
+An urgent stable hotfix is isolated from unverified test features; hotfixes use stable approval and update channels. The next planned regular stable is 0.6.0 only after approval. Once a hotfix exceeds the same-minor test range, advance the next public test cycle rather than downgrade. Native macOS builds remain on hold; synchronize source/version only.
