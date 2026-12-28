@@ -11,11 +11,11 @@ number=$(tr -d '[:space:]' < release/test-build.txt)
 version=$(sed -n '/^diff --git a\/app\/version.txt b\/app\/version.txt$/,/^diff --git /s/^+\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\)$/\1/p' Build1.patch)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 if [[ "$prerelease" == true ]]; then
-    [[ "$number" != 0 ]]
+    python3 release/version_policy.py "$version" --channel test --test-number "$number"
     tag="test-$number"
     title="MoonlightHK Test $number"
 else
-    [[ "$number" == 0 ]]
+    python3 release/version_policy.py "$version" --channel stable --test-number "$number"
     [[ "$(tr -d '[:space:]' < release/approved-version.txt)" == "$version" ]] ||
         { echo "Stable $version not approved; no release published"; exit 0; }
     tag="v$version"
@@ -41,6 +41,8 @@ test -s candidate/android/MoonlightHK-Android-source.tar.gz
 test -s candidate/android/MoonlightHK-Android-dependency-sources.tar.gz
 test -s candidate/android/Java-dependency-notices.zip
 grep -F "versionName='$version'" candidate/android/APK-METADATA.txt
+code=$(python3 release/version_policy.py "$version" --version-code)
+grep -F "versionCode='$code'" candidate/android/APK-METADATA.txt
 grep -F "package: name='io.github.huyukaonline.moonlighthk.unofficial'" candidate/android/APK-METADATA.txt
 expected_cert="${HK_ANDROID_CERT_SHA256,,}"
 [[ "$expected_cert" =~ ^[a-f0-9]{64}$ ]]
@@ -77,10 +79,7 @@ cat > "$notes" <<NOTES
 ## $title ($version)
 
 Based on the accepted 0.5.6 original Artemis Android (Noir) integration.
-Test 5 corrects the Android application and launcher label, preserving the package ID and signing certificate.
-Test 4 added a unified mint HK launcher/installer icon, selectable stable /
-temporary test / continuous test update channels, Android browse gamepad
-A/B mapping and client exit, and Qt trackpad sensitivity and shortcut guide.
+See the [changelog](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md) for the current release changes and [version policy](https://github.com/$GH_REPO/blob/$GITHUB_SHA/docs/RELEASE_VERSION_POLICY.md) for ordered hotfix versions.
 The maintainer reported working Qualcomm options on AYN Thor; other device,
 codec, feature and host regressions still require testing. AI 3D/model and
 OTP pairing remain excluded. See the changelog for current changes.

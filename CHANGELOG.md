@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 — regular release candidate (not published)
+
+- Android: correct Software Update branding and Korean labels; existing upstream credits remain in NOTICE. Replace compact settings popup with a real sliding navigation drawer; wide layout shows only the permanent category rail.
+- Qt: hide the main browse hamburger while settings are active and hide redundant settings category popup on wide windows. Keep compact navigation accessible. Widen display-mode and system-shortcut combos, restore stored values independently of a hidden category, and remeasure when shown.
+- Implement slot/hotfix version ordering across Qt/Android; source preparation, installer version metadata, on-device Android versionCode and release gate now use the same order. Example 0.6.3, 0.6.31, 0.6.4. The 0.6.0 candidate uses Android versionCode 600000. Preserve same package ID and signing certificate.
+- The integration branch's zero-test candidate generates matching Windows x64 and signed Android CI artifacts only. Stable 0.5.6 and Test 6 (0.5.9) remain public and unchanged; no new regular release without maintainer approval. Physical UI and upgrade regression checks still required. Native macOS compilation remains on hold.
+
 ## Test 6 (0.5.9) — shared navigation and settings (candidate)
 
 - Android: compact hamburger browse menu, fixed top bar with Add PC/profile shortcuts, no local client-exit button. Host session termination remains an explicit, confirmed action from the selected host's app page. Portrait has a category menu and wide screens also have a category rail; system bars and cutouts are accounted for.

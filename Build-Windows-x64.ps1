@@ -4,6 +4,8 @@ if (!(Test-Path (Join-Path $SourceRoot 'moonlight-qt.pro'))) { throw "Run Prepar
 if (!(Get-Command qmake.exe -ErrorAction SilentlyContinue)) { throw "Add the x64 MSVC Qt bin folder to PATH first." }
 $Version = [System.IO.File]::ReadAllText((Join-Path $SourceRoot 'app\version.txt')).Trim()
 if ($Version -notmatch '^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})$') { throw "Invalid MoonlightHK version." }
+$OrderingVersion = (& python (Join-Path $PSScriptRoot "release/version_policy.py") $Version --ordering-version).Trim()
+if ($LASTEXITCODE -ne 0 -or $OrderingVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw "Invalid MoonlightHK version ordering." }
 $env:CI_VERSION = $Version
 if ($env:GITHUB_ENV) {
     "HK_VERSION=$Version" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
@@ -51,7 +53,7 @@ else {
 }
 $Installer = Join-Path $Dist "MoonlightHK-$Version-Windows-x64-Setup.exe"
 if (Test-Path $Installer) { throw "Installer output already exists." }
-& $Iscc "/DAppVersion=$Version" "/DPayloadDir=$Deploy" "/DOutputPath=$Dist" (Join-Path $PSScriptRoot 'installer\MoonlightHK.iss')
+& $Iscc "/DAppVersion=$Version" "/DAppOrderingVersion=$OrderingVersion" "/DPayloadDir=$Deploy" "/DOutputPath=$Dist" (Join-Path $PSScriptRoot 'installer\MoonlightHK.iss')
 if ($LASTEXITCODE -ne 0 -or !(Test-Path $Installer)) { throw "Installer compilation failed." }
 
 $HashManifest = Join-Path $Dist 'SHA256SUMS.txt'

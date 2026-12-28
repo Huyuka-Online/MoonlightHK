@@ -4,8 +4,11 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "release"))
+from version_policy import version_code as hk_version_code, validate_channel
 QT_REPO = "https://github.com/moonlight-stream/moonlight-qt.git"
 QT_REV = "de2467e433821664cdd2224aad8c89a625be1ad9"
 ANDROID_REPO = "https://github.com/ClassicOldSong/moonlight-android.git"
@@ -128,6 +131,9 @@ def prepare_android(source, version):
     test6_patch = ROOT / "platforms/android/Artemis-noir-test6.patch"
     run("git", "apply", "--check", str(test6_patch), cwd=source)
     run("git", "apply", str(test6_patch), cwd=source)
+    ui_fix_patch = ROOT / "platforms/android/Artemis-noir-ui-fix.patch"
+    run("git", "apply", "--check", str(ui_fix_patch), cwd=source)
+    run("git", "apply", str(ui_fix_patch), cwd=source)
     main = source / "app/src/main"
     # Do not redistribute binaries or model weights whose exact sources have
     # not been established, or fork-branded launcher/store artwork.
@@ -142,14 +148,11 @@ def prepare_android(source, version):
     for icon in (main / "res").glob("mipmap-*/ic_launcher*.png"):
         icon.unlink()
     gradle = source / "app/build.gradle"
-    major, minor, patch_version = map(int, version.split("."))
-    version_code = major * 1000000 + minor * 1000 + patch_version
-    if version != "0.5.5":
-        replace_once(gradle, 'versionName "0.5.5"', f'versionName "{version}"')
-        replace_once(gradle, "versionCode = 5005", f"versionCode = {version_code}")
+    version_code = hk_version_code(version)
+    replace_once(gradle, 'versionName "0.5.5"', f'versionName "{version}"')
+    replace_once(gradle, "versionCode = 5005", f"versionCode = {version_code}")
     number = int((ROOT / "release/test-build.txt").read_text())
-    if not 0 <= number <= 999999999:
-        raise RuntimeError("Invalid test channel")
+    validate_channel(version, number, "test" if number else "candidate")
     checker = main / "java/com/limelight/HkUpdateChecker.java"
     replace_once(checker, "static final int TEST_BUILD = 3;", f"static final int TEST_BUILD = {number};")
     # Preserve the tested non-minified Java behavior for signed distributions.
