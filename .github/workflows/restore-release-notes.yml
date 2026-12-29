@@ -1,0 +1,25 @@
+name: MoonlightHK - restore bilingual release descriptions
+on:
+  push:
+    branches: [artemis-android-integration]
+    paths: ['.github/workflows/restore-release-notes.yml']
+permissions:
+  contents: read
+concurrency:
+  group: moonlighthk-release-description-repair
+  cancel-in-progress: false
+jobs:
+  restore:
+    if: github.repository == 'Huyuka-Online/MoonlightHK' && github.ref == 'refs/heads/artemis-android-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Preflight, repair and verify existing release descriptions only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 release/restore_release_notes.py

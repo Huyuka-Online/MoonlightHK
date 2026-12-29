@@ -1,0 +1,542 @@
+[
+  {
+    "tag": "test-1",
+    "version": "0.5.3",
+    "sha": "91cf3e0034f8c751ff0655f3f217e03f1b0400cc",
+    "id": 499875481,
+    "name": "MoonlightHK Test 1",
+    "prerelease": true,
+    "draft": false,
+    "body": "## MoonlightHK Test 1 (0.5.3) / 테스트 1\n\nExperimental prerelease; not a stable update. Windows x64 installer is unsigned.\nAndroid APK is debug-signed and may require uninstall/reinstall between CI runs;\nback up settings first. Windows test installer shares the MoonlightHK installation\nidentity; use the portable archive for isolated testing.\n\n- Windows x64 Setup and Portable, matching source.\n- Android Debug APK (four ABIs), full engineering ZIP with matching app and\n  dependency sources, notices, signature metadata and hashes.\n- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included\n  in this prerelease unless separately verified and packaged in a later test.\n- Test-channel update checks are notification-only; download manually.\n- See [feature review and testing](https://github.com/Huyuka-Online/MoonlightHK/blob/91cf3e0034f8c751ff0655f3f217e03f1b0400cc/docs/FEATURE_PORTS.md).\n- GPLv3; third-party license terms and copyright notices are preserved.\n  Debug/unsigned engineering distribution is not production signing approval.\n",
+    "assets": [
+      {
+        "id": 953789146,
+        "name": "MoonlightHK-0.5.3-Android-Debug.apk",
+        "size": 15131242,
+        "digest": "sha256:beb30acdb268f95d57ef1c04c26d52b26b932ad0fec2fdca89fa44029b2d03f2",
+        "state": "uploaded"
+      },
+      {
+        "id": 953789152,
+        "name": "MoonlightHK-0.5.3-Android-Engineering.zip",
+        "size": 266080958,
+        "digest": "sha256:042cdcc8a30370cf9f422f0e5120000373de6bd12496b265eb70f56a87f6e7fd",
+        "state": "uploaded"
+      },
+      {
+        "id": 953789148,
+        "name": "MoonlightHK-0.5.3-Source.tar.gz",
+        "size": 2346438,
+        "digest": "sha256:ca7dcccbc0ce9d788c301331bc7c93e8334a851311f1000689341058df8baab0",
+        "state": "uploaded"
+      },
+      {
+        "id": 953789150,
+        "name": "MoonlightHK-0.5.3-Windows-x64-Portable.zip",
+        "size": 37355495,
+        "digest": "sha256:f4d9dfd80ed21031a97a7055c8ad2881353dc8aa2b11fce6b839a764e49f08ee",
+        "state": "uploaded"
+      },
+      {
+        "id": 953789149,
+        "name": "MoonlightHK-0.5.3-Windows-x64-Setup.exe",
+        "size": 27069115,
+        "digest": "sha256:19fcf8f73ca037f0e46bfe9dad8748bf644f9001b9797fd272ca61d0f04c009b",
+        "state": "uploaded"
+      },
+      {
+        "id": 953789202,
+        "name": "SHA256SUMS.txt",
+        "size": 533,
+        "digest": "sha256:9176866812290d0df73b1b72b5fc70d1be22ea9318b5ef711d51860d2f05562f",
+        "state": "uploaded"
+      }
+    ]
+  },
+  {
+    "tag": "test-2",
+    "version": "0.5.4",
+    "sha": "b0fb076b962e21c0e6fb514bf55d44da42955b7d",
+    "id": 499883492,
+    "name": "MoonlightHK Test 2",
+    "prerelease": true,
+    "draft": false,
+    "body": "## MoonlightHK Test 2 (0.5.4) / 테스트 2\n\nExperimental prerelease; not a stable update. Windows x64 installer is unsigned.\nAndroid APK is debug-signed and may require uninstall/reinstall between CI runs;\nback up settings first. Windows test installer shares the MoonlightHK installation\nidentity; use the portable archive for isolated testing.\n\n- Windows x64 Setup and Portable, matching source.\n- Android Debug APK (four ABIs), full engineering ZIP with matching app and\n  dependency sources, notices, signature metadata and hashes.\n- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included\n  in this prerelease unless separately verified and packaged in a later test.\n- Test-channel update checks are notification-only; download manually.\n- See [feature review and testing](https://github.com/Huyuka-Online/MoonlightHK/blob/b0fb076b962e21c0e6fb514bf55d44da42955b7d/docs/FEATURE_PORTS.md).\n- GPLv3; third-party license terms and copyright notices are preserved.\n  Debug/unsigned engineering distribution is not production signing approval.\n",
+    "assets": [
+      {
+        "id": 953827725,
+        "name": "MoonlightHK-0.5.4-Android-Debug.apk",
+        "size": 15135887,
+        "digest": "sha256:a3d407632f6dc1a2640611b9a1bcf9e06b73338bf01eaa86d43849e4f84dacb2",
+        "state": "uploaded"
+      },
+      {
+        "id": 953827722,
+        "name": "MoonlightHK-0.5.4-Android-Engineering.zip",
+        "size": 266106365,
+        "digest": "sha256:3b8548cec2fc901655d254c359b5ee464083cd7450ae1d6c42a8bfec4abe6d69",
+        "state": "uploaded"
+      },
+      {
+        "id": 953827718,
+        "name": "MoonlightHK-0.5.4-Source.tar.gz",
+        "size": 2349558,
+        "digest": "sha256:3092ae5c546d1d7f7823dc9ed7c24ec3b02296422c2b860dbe7ff6810e29a6d6",
+        "state": "uploaded"
+      },
+      {
+        "id": 953827723,
+        "name": "MoonlightHK-0.5.4-Windows-x64-Portable.zip",
+        "size": 37359426,
+        "digest": "sha256:32acda0e366d5af897af45c8c1218a108575df388a10293eef67111f88d77564",
+        "state": "uploaded"
+      },
+      {
+        "id": 953827724,
+        "name": "MoonlightHK-0.5.4-Windows-x64-Setup.exe",
+        "size": 27070799,
+        "digest": "sha256:85380c3125b8daa62bc423984ea34faba558f0951d8da9616479f2e6eb597b0a",
+        "state": "uploaded"
+      },
+      {
+        "id": 953827894,
+        "name": "SHA256SUMS.txt",
+        "size": 533,
+        "digest": "sha256:9d09d89bc6faf232b090597dfcd50e4345b91c92107a3f4bcaed08200d45fcaa",
+        "state": "uploaded"
+      }
+    ]
+  },
+  {
+    "tag": "test-3",
+    "version": "0.5.5",
+    "sha": "6b0b52b117842f971819ae53aad1f610782b9e8d",
+    "id": 500213182,
+    "name": "MoonlightHK Test 3",
+    "prerelease": true,
+    "draft": false,
+    "body": "## MoonlightHK Test 3 (0.5.5) / 테스트 3\n\nTest 3 switches the Android base to pinned original Artemis Android (Noir).\nIt restores the original input, vendor decoder and presentation features,\nadds common update / host Quit App actions and auto / portrait / landscape\nbrowsing. Device verification remains pending. AI 3D/model and OTP pairing\nare excluded; Windows x64 changes are version/channel only.\n\nExperimental prerelease; not a stable update. Windows x64 installer is unsigned.\nAndroid APK is debug-signed and may require uninstall/reinstall between CI runs;\nback up settings first. Windows test installer shares the MoonlightHK installation\nidentity; use the portable archive for isolated testing.\n\n- Windows x64 Setup and Portable, matching source.\n- Android Debug APK (four ABIs), full engineering ZIP with matching app and\n  dependency sources, notices, signature metadata and hashes.\n- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included\n  in this prerelease unless separately verified and packaged in a later test.\n- Test-channel update checks are notification-only; download manually.\n- See [feature review and testing](https://github.com/Huyuka-Online/MoonlightHK/blob/6b0b52b117842f971819ae53aad1f610782b9e8d/docs/FEATURE_PORTS.md).\n- GPLv3; third-party license terms and copyright notices are preserved.\n  Debug/unsigned engineering distribution is not production signing approval.\n",
+    "assets": [
+      {
+        "id": 955486509,
+        "name": "MoonlightHK-0.5.5-Android-Debug.apk",
+        "size": 24001205,
+        "digest": "sha256:fce847352e4d93d035b2b1177bb50106b069fb78c941a383a0977d3f0116b22c",
+        "state": "uploaded"
+      },
+      {
+        "id": 955486499,
+        "name": "MoonlightHK-0.5.5-Android-Engineering.zip",
+        "size": 358291735,
+        "digest": "sha256:d6c6b6268de8f2916c16f811abb545a268acb803b93c0b30a6be12a8af600a19",
+        "state": "uploaded"
+      },
+      {
+        "id": 955486504,
+        "name": "MoonlightHK-0.5.5-Source.tar.gz",
+        "size": 2352344,
+        "digest": "sha256:d35e93b03bd19abd4d2fbc7de32bb2b1fa0b31eb65927d48815f890ba82b5582",
+        "state": "uploaded"
+      },
+      {
+        "id": 955486506,
+        "name": "MoonlightHK-0.5.5-Windows-x64-Portable.zip",
+        "size": 37360690,
+        "digest": "sha256:587f934752363f9d6bbb9f77c7f0699e1d02ecdefde152f3b1d92aa45e777aae",
+        "state": "uploaded"
+      },
+      {
+        "id": 955486502,
+        "name": "MoonlightHK-0.5.5-Windows-x64-Setup.exe",
+        "size": 27078120,
+        "digest": "sha256:9df1d2418ca97b5eb068cbb6610258503f902f80c8347d21228d8a8240eb6984",
+        "state": "uploaded"
+      },
+      {
+        "id": 955486593,
+        "name": "SHA256SUMS.txt",
+        "size": 533,
+        "digest": "sha256:0af8257ab1ee3dc1982d88bb1af56440e09e77c573ae4077b41efd7e2a1cf3d7",
+        "state": "uploaded"
+      }
+    ]
+  },
+  {
+    "tag": "v0.5.6",
+    "version": "0.5.6",
+    "sha": "0a625284654c47465526b5742b97e7bab0beed3d",
+    "id": 500487995,
+    "name": "MoonlightHK 0.5.6",
+    "prerelease": false,
+    "draft": false,
+    "body": "## MoonlightHK 0.5.6 (0.5.6)\n\nBased on the Test 3 original Artemis Android (Noir) integration.\nThe maintainer reported working Qualcomm options on AYN Thor; other device,\ncodec, feature and host regressions still require testing. AI 3D/model and\nOTP pairing remain excluded. See the changelog for current changes.\n\nWindows x64 installer is unsigned. Android uses a fixed MoonlightHK\ndistribution certificate and package ID. Earlier CI debug APKs are separate\ninstallations; export/back up settings and pair again if required.\nStable and future test APKs share the distribution identity and certificate.\n\n- Windows x64 Setup and Portable, matching source.\n- Signed Android APK (four ABIs), full engineering ZIP with matching app and\n  dependency sources, notices, signature metadata and hashes.\n- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included\n  in this release unless separately verified and packaged in a later test.\n- Test-channel update checks are notification-only; download manually.\n- See [feature review and testing](https://github.com/Huyuka-Online/MoonlightHK/blob/0a625284654c47465526b5742b97e7bab0beed3d/docs/FEATURE_PORTS.md).\n- GPLv3; third-party license terms and copyright notices are preserved.\n  Windows remains unsigned; Android uses the project distribution certificate.\n",
+    "assets": [
+      {
+        "id": 956873678,
+        "name": "MoonlightHK-0.5.6-Android-Engineering.zip",
+        "size": 355216795,
+        "digest": "sha256:3fa57d6be99250da58d86437460fee0be63186245b8db800eacaca0be72f15ae",
+        "state": "uploaded"
+      },
+      {
+        "id": 956873673,
+        "name": "MoonlightHK-0.5.6-Android.apk",
+        "size": 20828819,
+        "digest": "sha256:88229d5095bf96f6ad4a12e62bf0494bfe087624299078e1121196918a2e7f4c",
+        "state": "uploaded"
+      },
+      {
+        "id": 956873677,
+        "name": "MoonlightHK-0.5.6-Source.tar.gz",
+        "size": 2354007,
+        "digest": "sha256:e393ead7ef1c2e3eb77d1fa370e6108eca743a7cee9e2201c0012235c4e9c547",
+        "state": "uploaded"
+      },
+      {
+        "id": 956873684,
+        "name": "MoonlightHK-0.5.6-Windows-x64-Portable.zip",
+        "size": 37365294,
+        "digest": "sha256:8a94ec00eae9865bf3feeea8f37f153791920f304bd763c0a37fa5d7c010c634",
+        "state": "uploaded"
+      },
+      {
+        "id": 956873679,
+        "name": "MoonlightHK-0.5.6-Windows-x64-Setup.exe",
+        "size": 27074159,
+        "digest": "sha256:e56f9de18a808cf733a77b720e4f13092ebdf06b0240be1c2818c9261d4222f1",
+        "state": "uploaded"
+      },
+      {
+        "id": 956873798,
+        "name": "SHA256SUMS.txt",
+        "size": 527,
+        "digest": "sha256:d59bd27092576ade0c7d7923f558a757923e046a0ffda6957a055d64f1bebb0a",
+        "state": "uploaded"
+      }
+    ]
+  },
+  {
+    "tag": "test-4",
+    "version": "0.5.7",
+    "sha": "a38deee551d7bae732f7f2895b9f9095a1ae1796",
+    "id": 500517743,
+    "name": "MoonlightHK Test 4",
+    "prerelease": true,
+    "draft": false,
+    "body": "## MoonlightHK Test 4 (0.5.7)\n\nBased on the accepted 0.5.6 original Artemis Android (Noir) integration.\nTest 4 adds a unified mint HK launcher/installer icon, selectable stable /\ntemporary test / continuous test update channels, Android browse gamepad\nA/B mapping and client exit, and Qt trackpad sensitivity and shortcut guide.\nThe maintainer reported working Qualcomm options on AYN Thor; other device,\ncodec, feature and host regressions still require testing. AI 3D/model and\nOTP pairing remain excluded. See the changelog for current changes.\n\nWindows x64 installer is unsigned. Android uses a fixed MoonlightHK\ndistribution certificate and package ID. Earlier CI debug APKs are separate\ninstallations; export/back up settings and pair again if required.\nStable and future test APKs share the distribution identity and certificate.\n\n- Windows x64 Setup and Portable, matching source.\n- Signed Android APK (four ABIs), full engineering ZIP with matching app and\n  dependency sources, notices, signature metadata and hashes.\n- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included\n  in this release unless separately verified and packaged in a later test.\n- Update channels only offer strictly newer versions. Temporary test participation\n  ends when a newer stable is installed. Installed Windows x64 supports\n  verified interactive installer downloads; Android and portable packages use\n  the release page. 0.5.6 users must manually opt in to this first test.\n- See [feature review and testing](https://github.com/Huyuka-Online/MoonlightHK/blob/a38deee551d7bae732f7f2895b9f9095a1ae1796/docs/FEATURE_PORTS.md).\n- GPLv3; third-party license terms and copyright notices are preserved.\n  Windows remains unsigned; Android uses the project distribution certificate.\n",
+    "assets": [
+      {
+        "id": 957006931,
+        "name": "MoonlightHK-0.5.7-Android-Engineering.zip",
+        "size": 355640314,
+        "digest": "sha256:7edf2bc76ce16e0f7ae2402f3271035acd3c20cab15927fae1b8044946c5a1a6",
+        "state": "uploaded"
+      },
+      {
+        "id": 957006935,
+        "name": "MoonlightHK-0.5.7-Android.apk",
+        "size": 20837124,
+        "digest": "sha256:3325801618cc17ddc6f44b484da95e6dac728886eff4a48647c900d4e8e1e120",
+        "state": "uploaded"
+      },
+      {
+        "id": 957006924,
+        "name": "MoonlightHK-0.5.7-Source.tar.gz",
+        "size": 2912640,
+        "digest": "sha256:2209f4209196b2ef091881f5835553678b42b6d586b526fdf3cd931742c2aea2",
+        "state": "uploaded"
+      },
+      {
+        "id": 957006930,
+        "name": "MoonlightHK-0.5.7-Windows-x64-Portable.zip",
+        "size": 37666013,
+        "digest": "sha256:9f01f5f9ea6ae9332cf9885b0b0f74fc239c2ffa7ecd266565d555235eb5ae1c",
+        "state": "uploaded"
+      },
+      {
+        "id": 957006932,
+        "name": "MoonlightHK-0.5.7-Windows-x64-Setup.exe",
+        "size": 27413897,
+        "digest": "sha256:da1cd8308d105a8aa35b688574c5e2c41baa9f969caec8741a29f1e39a278d80",
+        "state": "uploaded"
+      },
+      {
+        "id": 957006989,
+        "name": "SHA256SUMS.txt",
+        "size": 527,
+        "digest": "sha256:92a4ef439c6e4447ce55fc4f85e968b88bde5a0ad78e37214fcf1aca23d1c7d7",
+        "state": "uploaded"
+      }
+    ]
+  },
+  {
+    "tag": "test-5",
+    "version": "0.5.8",
+    "sha": "4d655bf5adc83da781842be9fc2e96485a446019",
+    "id": 500535587,
+    "name": "MoonlightHK Test 5",
+    "prerelease": true,
+    "draft": false,
+    "body": "## MoonlightHK Test 5 (0.5.8)\n\nBased on the accepted 0.5.6 original Artemis Android (Noir) integration.\nTest 5 corrects the Android application and launcher label, preserving the package ID and signing certificate.\nTest 4 added a unified mint HK launcher/installer icon, selectable stable /\ntemporary test / continuous test update channels, Android browse gamepad\nA/B mapping and client exit, and Qt trackpad sensitivity and shortcut guide.\nThe maintainer reported working Qualcomm options on AYN Thor; other device,\ncodec, feature and host regressions still require testing. AI 3D/model and\nOTP pairing remain excluded. See the changelog for current changes.\n\nWindows x64 installer is unsigned. Android uses a fixed MoonlightHK\ndistribution certificate and package ID. Earlier CI debug APKs are separate\ninstallations; export/back up settings and pair again if required.\nStable and future test APKs share the distribution identity and certificate.\n\n- Windows x64 Setup and Portable, matching source.\n- Signed Android APK (four ABIs), full engineering ZIP with matching app and\n  dependency sources, notices, signature metadata and hashes.\n- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included\n  in this release unless separately verified and packaged in a later test.\n- Update channels only offer strictly newer versions. Temporary test participation\n  ends when a newer stable is installed. Installed Windows x64 supports\n  verified interactive installer downloads; Android and portable packages use\n  the release page. 0.5.6 users must manually opt in to a test build.\n- See [feature review and testing](https://github.com/Huyuka-Online/MoonlightHK/blob/4d655bf5adc83da781842be9fc2e96485a446019/docs/FEATURE_PORTS.md).\n- GPLv3; third-party license terms and copyright notices are preserved.\n  Windows remains unsigned; Android uses the project distribution certificate.\n",
+    "assets": [
+      {
+        "id": 957084834,
+        "name": "MoonlightHK-0.5.8-Android-Engineering.zip",
+        "size": 355653141,
+        "digest": "sha256:cf04a00fb9d074b513f3a1914e5d1188a873a49c13a692a09be008c955f08e9f",
+        "state": "uploaded"
+      },
+      {
+        "id": 957084836,
+        "name": "MoonlightHK-0.5.8-Android.apk",
+        "size": 20837124,
+        "digest": "sha256:c6b19217fd2cdeff8a9287599f0bd59bf3eafb5d080a3266ba5e2f31325eb749",
+        "state": "uploaded"
+      },
+      {
+        "id": 957084837,
+        "name": "MoonlightHK-0.5.8-Source.tar.gz",
+        "size": 2913016,
+        "digest": "sha256:d18047577dbae0d896bf7a3722f8f107522a79feca9a53a42ef105c991f8c35f",
+        "state": "uploaded"
+      },
+      {
+        "id": 957084832,
+        "name": "MoonlightHK-0.5.8-Windows-x64-Portable.zip",
+        "size": 37666084,
+        "digest": "sha256:942d5fd3531782db3e4495464cf8be7177c3811e4581a7b4131212c22ad90654",
+        "state": "uploaded"
+      },
+      {
+        "id": 957084835,
+        "name": "MoonlightHK-0.5.8-Windows-x64-Setup.exe",
+        "size": 27407101,
+        "digest": "sha256:4084437871188c84236b9f11d77a946f8681b5e9013d6cb296f24fecb099a5ff",
+        "state": "uploaded"
+      },
+      {
+        "id": 957084945,
+        "name": "SHA256SUMS.txt",
+        "size": 527,
+        "digest": "sha256:5d3b7148bece71a3fd5e9af99f2de1e4541028a5555d4ae09aa6a57340e3c041",
+        "state": "uploaded"
+      }
+    ]
+  },
+  {
+    "tag": "test-6",
+    "version": "0.5.9",
+    "sha": "5d3131c43df9bda7865aac50f4ec38b45d338a2c",
+    "id": 500740888,
+    "name": "MoonlightHK Test 6",
+    "prerelease": true,
+    "draft": false,
+    "body": "## MoonlightHK Test 6 (0.5.9)\n\nBased on the accepted 0.5.6 original Artemis Android (Noir) integration.\nTest 5 corrects the Android application and launcher label, preserving the package ID and signing certificate.\nTest 4 added a unified mint HK launcher/installer icon, selectable stable /\ntemporary test / continuous test update channels, Android browse gamepad\nA/B mapping and client exit, and Qt trackpad sensitivity and shortcut guide.\nThe maintainer reported working Qualcomm options on AYN Thor; other device,\ncodec, feature and host regressions still require testing. AI 3D/model and\nOTP pairing remain excluded. See the changelog for current changes.\n\nWindows x64 installer is unsigned. Android uses a fixed MoonlightHK\ndistribution certificate and package ID. Earlier CI debug APKs are separate\ninstallations; export/back up settings and pair again if required.\nStable and future test APKs share the distribution identity and certificate.\n\n- Windows x64 Setup and Portable, matching source.\n- Signed Android APK (four ABIs), full engineering ZIP with matching app and\n  dependency sources, notices, signature metadata and hashes.\n- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included\n  in this release unless separately verified and packaged in a later test.\n- Update channels only offer strictly newer versions. Temporary test participation\n  ends when a newer stable is installed. Installed Windows x64 supports\n  verified interactive installer downloads; Android and portable packages use\n  the release page. 0.5.6 users must manually opt in to a test build.\n- See [feature review and testing](https://github.com/Huyuka-Online/MoonlightHK/blob/5d3131c43df9bda7865aac50f4ec38b45d338a2c/docs/FEATURE_PORTS.md).\n- GPLv3; third-party license terms and copyright notices are preserved.\n  Windows remains unsigned; Android uses the project distribution certificate.\n",
+    "assets": [
+      {
+        "id": 957971571,
+        "name": "MoonlightHK-0.5.9-Android-Engineering.zip",
+        "size": 355694668,
+        "digest": "sha256:00b765bb11f02b28b4d9de868e2d666c0133628772bae19223d871205d3a615b",
+        "state": "uploaded"
+      },
+      {
+        "id": 957971573,
+        "name": "MoonlightHK-0.5.9-Android.apk",
+        "size": 20849581,
+        "digest": "sha256:ce1c9bd76040a69aa8b04e881fe153dd8ce350933ad2bb625c4b1daa81aa95db",
+        "state": "uploaded"
+      },
+      {
+        "id": 957971580,
+        "name": "MoonlightHK-0.5.9-Source.tar.gz",
+        "size": 2938144,
+        "digest": "sha256:5b091b67c436479d0da09cd74abed1d610d1e6eea357f502d5973fe773e26ef0",
+        "state": "uploaded"
+      },
+      {
+        "id": 957971578,
+        "name": "MoonlightHK-0.5.9-Windows-x64-Portable.zip",
+        "size": 37689389,
+        "digest": "sha256:9e177905771644fd63101d559cf286d16f4657bdf776dd11c5026518b0113360",
+        "state": "uploaded"
+      },
+      {
+        "id": 957971581,
+        "name": "MoonlightHK-0.5.9-Windows-x64-Setup.exe",
+        "size": 27436676,
+        "digest": "sha256:685bb9bf90f74a8a5264772cbd92366af81b36e6d00e1d50bc697c1669b719f9",
+        "state": "uploaded"
+      },
+      {
+        "id": 957971691,
+        "name": "SHA256SUMS.txt",
+        "size": 527,
+        "digest": "sha256:7527aaf73540001ee164d036545c9e72de199916b1345afd550e98d2ea2de1fb",
+        "state": "uploaded"
+      }
+    ]
+  },
+  {
+    "tag": "v0.6.0",
+    "version": "0.6.0",
+    "sha": "8f28aaa34bd38976e257622cf0787d894ffc3e1b",
+    "id": 500836755,
+    "name": "MoonlightHK 0.6.0",
+    "prerelease": false,
+    "draft": false,
+    "body": "## MoonlightHK 0.6.0 (0.6.0)\n\nBased on the accepted 0.5.6 original Artemis Android (Noir) integration.\nSee the [changelog](https://github.com/Huyuka-Online/MoonlightHK/blob/8f28aaa34bd38976e257622cf0787d894ffc3e1b/CHANGELOG.md) for the current release changes and [version policy](https://github.com/Huyuka-Online/MoonlightHK/blob/8f28aaa34bd38976e257622cf0787d894ffc3e1b/docs/RELEASE_VERSION_POLICY.md) for ordered hotfix versions.\nThe maintainer reported working Qualcomm options on AYN Thor; other device,\ncodec, feature and host regressions still require testing. AI 3D/model and\nOTP pairing remain excluded. See the changelog for current changes.\n\nWindows x64 installer is unsigned. Android uses a fixed MoonlightHK\ndistribution certificate and package ID. Earlier CI debug APKs are separate\ninstallations; export/back up settings and pair again if required.\nStable and future test APKs share the distribution identity and certificate.\n\n- Windows x64 Setup and Portable, matching source.\n- Signed Android APK (four ABIs), full engineering ZIP with matching app and\n  dependency sources, notices, signature metadata and hashes.\n- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included\n  in this release unless separately verified and packaged in a later test.\n- Update channels only offer strictly newer versions. Temporary test participation\n  ends when a newer stable is installed. Installed Windows x64 supports\n  verified interactive installer downloads; Android and portable packages use\n  the release page. 0.5.6 users must manually opt in to a test build.\n- See [feature review and testing](https://github.com/Huyuka-Online/MoonlightHK/blob/8f28aaa34bd38976e257622cf0787d894ffc3e1b/docs/FEATURE_PORTS.md).\n- GPLv3; third-party license terms and copyright notices are preserved.\n  Windows remains unsigned; Android uses the project distribution certificate.\n",
+    "assets": [
+      {
+        "id": 958323644,
+        "name": "MoonlightHK-0.6.0-Android-Engineering.zip",
+        "size": 355693645,
+        "digest": "sha256:285d30648a88aaf6cc2e79912e6528cdb10e6d74b641bb468cca6a1da61b591f",
+        "state": "uploaded"
+      },
+      {
+        "id": 958323641,
+        "name": "MoonlightHK-0.6.0-Android.apk",
+        "size": 20849581,
+        "digest": "sha256:90c7ea09ee4ce65092ee204c40476cf1ee9056f36484c65c8184e0bb9df24fba",
+        "state": "uploaded"
+      },
+      {
+        "id": 958323631,
+        "name": "MoonlightHK-0.6.0-Source.tar.gz",
+        "size": 2948263,
+        "digest": "sha256:1b72091b555aad68b1e77e891f4f293ab67f847b65a6259415e2d4aa3cbd1c51",
+        "state": "uploaded"
+      },
+      {
+        "id": 958323638,
+        "name": "MoonlightHK-0.6.0-Windows-x64-Portable.zip",
+        "size": 37694670,
+        "digest": "sha256:c11a203c555e90d0efcfa7fb45a1581af2070cd070785581049c190d09af8f2a",
+        "state": "uploaded"
+      },
+      {
+        "id": 958323630,
+        "name": "MoonlightHK-0.6.0-Windows-x64-Setup.exe",
+        "size": 27429595,
+        "digest": "sha256:f785b91a1d5195094a10b925e45a3e6aa5eaba482d07c29b4cc28731d4ff15da",
+        "state": "uploaded"
+      },
+      {
+        "id": 958323755,
+        "name": "SHA256SUMS.txt",
+        "size": 527,
+        "digest": "sha256:5f17747baec4cf2a0ad3dddec4093249463a5fa7209238253180e1829526e460",
+        "state": "uploaded"
+      }
+    ]
+  },
+  {
+    "tag": "test-7",
+    "version": "0.6.1",
+    "sha": "90960e678b6cd9c447bdc59405a59bd401e62657",
+    "id": 500950262,
+    "name": "MoonlightHK Test 7",
+    "prerelease": true,
+    "draft": false,
+    "body": "## MoonlightHK Test 7 (0.6.1)\n\nBased on the accepted 0.5.6 original Artemis Android (Noir) integration.\nSee the [changelog](https://github.com/Huyuka-Online/MoonlightHK/blob/90960e678b6cd9c447bdc59405a59bd401e62657/CHANGELOG.md) for the current release changes and [version policy](https://github.com/Huyuka-Online/MoonlightHK/blob/90960e678b6cd9c447bdc59405a59bd401e62657/docs/RELEASE_VERSION_POLICY.md) for ordered hotfix versions.\nThe maintainer reported working Qualcomm options on AYN Thor; other device,\ncodec, feature and host regressions still require testing. AI 3D/model and\nOTP pairing remain excluded. See the changelog for current changes.\n\nWindows x64 installer is unsigned. Android uses a fixed MoonlightHK\ndistribution certificate and package ID. Earlier CI debug APKs are separate\ninstallations; export/back up settings and pair again if required.\nStable and future test APKs share the distribution identity and certificate.\n\n- Windows x64 Setup and Portable, matching source.\n- Signed Android APK (four ABIs), full engineering ZIP with matching app and\n  dependency sources, notices, signature metadata and hashes.\n- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included\n  in this release unless separately verified and packaged in a later test.\n- Update channels only offer strictly newer versions. Temporary test participation\n  ends when a newer stable is installed. Installed Windows x64 supports\n  verified interactive installer downloads; Android and portable packages use\n  the release page. 0.5.6 users must manually opt in to a test build.\n- See [feature review and testing](https://github.com/Huyuka-Online/MoonlightHK/blob/90960e678b6cd9c447bdc59405a59bd401e62657/docs/FEATURE_PORTS.md).\n- GPLv3; third-party license terms and copyright notices are preserved.\n  Windows remains unsigned; Android uses the project distribution certificate.\n",
+    "assets": [
+      {
+        "id": 958789538,
+        "name": "MoonlightHK-0.6.1-Android-Engineering.zip",
+        "size": 355766738,
+        "digest": "sha256:ca7755b6fcc635af831c81a386f0b92354d778588dd812821e73bdbafb8c9c9e",
+        "state": "uploaded"
+      },
+      {
+        "id": 958789537,
+        "name": "MoonlightHK-0.6.1-Android.apk",
+        "size": 20882879,
+        "digest": "sha256:4b306b671cb772055cc9a621302c602f3741bde4e3f3360ca7fcfcfe7e9c13e5",
+        "state": "uploaded"
+      },
+      {
+        "id": 958789541,
+        "name": "MoonlightHK-0.6.1-Source.tar.gz",
+        "size": 2976676,
+        "digest": "sha256:435021f2c23099ac3a2ed441276752d723e60e41d896e710958a96b963558b19",
+        "state": "uploaded"
+      },
+      {
+        "id": 958789539,
+        "name": "MoonlightHK-0.6.1-Windows-x64-Portable.zip",
+        "size": 37708756,
+        "digest": "sha256:7a3397bf6899e077b605f267b2214548c07486465ad2d0e9175a9fd05291965a",
+        "state": "uploaded"
+      },
+      {
+        "id": 958789546,
+        "name": "MoonlightHK-0.6.1-Windows-x64-Setup.exe",
+        "size": 27435257,
+        "digest": "sha256:5fa86bad1f81d0292ecf3a5d7525bc37605fc6affac6265942aa83d219568279",
+        "state": "uploaded"
+      },
+      {
+        "id": 958789723,
+        "name": "SHA256SUMS.txt",
+        "size": 527,
+        "digest": "sha256:010b7f40230d045ef9ff7d56a900dfce0e3328f5f33c0ad40e3d9941cb7ba06f",
+        "state": "uploaded"
+      }
+    ]
+  },
+  {
+    "tag": "test-8",
+    "version": "0.6.2",
+    "sha": "ed0c1c6e17f7b9864fc33bc0e1b4168677436643",
+    "id": 501751689,
+    "name": "MoonlightHK Test 8",
+    "prerelease": true,
+    "draft": false,
+    "body": "## MoonlightHK Test 8 (0.6.2)\n\nBased on the accepted 0.5.6 original Artemis Android (Noir) integration.\nSee the [changelog](https://github.com/Huyuka-Online/MoonlightHK/blob/ed0c1c6e17f7b9864fc33bc0e1b4168677436643/CHANGELOG.md) for the current release changes and [version policy](https://github.com/Huyuka-Online/MoonlightHK/blob/ed0c1c6e17f7b9864fc33bc0e1b4168677436643/docs/RELEASE_VERSION_POLICY.md) for ordered hotfix versions.\nThe maintainer reported working Qualcomm options on AYN Thor; other device,\ncodec, feature and host regressions still require testing. AI 3D/model and\nOTP pairing remain excluded. See the changelog for current changes.\n\nWindows x64 installer is unsigned. Android uses a fixed MoonlightHK\ndistribution certificate and package ID. Earlier CI debug APKs are separate\ninstallations; export/back up settings and pair again if required.\nStable and future test APKs share the distribution identity and certificate.\n\n- Windows x64 Setup and Portable, matching source.\n- Signed Android APK (four ABIs), full engineering ZIP with matching app and\n  dependency sources, notices, signature metadata and hashes.\n- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included\n  in this release unless separately verified and packaged in a later test.\n- Update channels only offer strictly newer versions. Temporary test participation\n  ends when a newer stable is installed. Installed Windows x64 supports\n  verified interactive installer downloads; Android and portable packages use\n  the release page. 0.5.6 users must manually opt in to a test build.\n- See [feature review and testing](https://github.com/Huyuka-Online/MoonlightHK/blob/ed0c1c6e17f7b9864fc33bc0e1b4168677436643/docs/FEATURE_PORTS.md).\n- GPLv3; third-party license terms and copyright notices are preserved.\n  Windows remains unsigned; Android uses the project distribution certificate.\n",
+    "assets": [
+      {
+        "id": 962201271,
+        "name": "MoonlightHK-0.6.2-Android-Engineering.zip",
+        "size": 355771460,
+        "digest": "sha256:65e5671b41580f0cdaf3365f9927d09ceebf2d038e06684549d66128eb5d6f16",
+        "state": "uploaded"
+      },
+      {
+        "id": 962201270,
+        "name": "MoonlightHK-0.6.2-Android.apk",
+        "size": 20886975,
+        "digest": "sha256:46e0598086715de9b2bc5db5e8d4389b56abc66cecc4398f1f1d0869fd33d5c8",
+        "state": "uploaded"
+      },
+      {
+        "id": 962201274,
+        "name": "MoonlightHK-0.6.2-Source.tar.gz",
+        "size": 2986133,
+        "digest": "sha256:79c7712fc29e88a70e505cf8554a7f099aaf946fbd9c9331d094f538a8b078a4",
+        "state": "uploaded"
+      },
+      {
+        "id": 962201279,
+        "name": "MoonlightHK-0.6.2-Windows-x64-Portable.zip",
+        "size": 37710527,
+        "digest": "sha256:aa2f147b063b2080d1483d8fdbbb758a238b5078f755b8db8109593128f92c5b",
+        "state": "uploaded"
+      },
+      {
+        "id": 962201276,
+        "name": "MoonlightHK-0.6.2-Windows-x64-Setup.exe",
+        "size": 27434670,
+        "digest": "sha256:3f63b9f17bdc1f2a6cf8699be37928f7ace641793fdabb97edff15b70b3a39f7",
+        "state": "uploaded"
+      },
+      {
+        "id": 962201338,
+        "name": "SHA256SUMS.txt",
+        "size": 527,
+        "digest": "sha256:815f2322ffe462808322bd1047bf8780265242b1af6b0ee5fb643d5d7844080a",
+        "state": "uploaded"
+      }
+    ]
+  }
+]
