@@ -34,6 +34,8 @@ jobs:
           python3 upstream/hk-core/build.py linux x86_64
           g++ -std=c++11 -Wall -Wextra -Werror -I upstream/app/backend -I upstream/hk-core/include release/HkUpdatePolicyTest.cpp upstream/hk-core/target/desktop/libhk_update_core.a -o "$RUNNER_TEMP/hk-update-test"
           "$RUNNER_TEMP/hk-update-test"
+          g++ -std=c++11 -Wall -Wextra -Werror -I upstream/hk-core/include release/HkConfigPolicyTest.cpp upstream/hk-core/target/desktop/libhk_update_core.a -lm -o "$RUNNER_TEMP/hk-config-test"
+          "$RUNNER_TEMP/hk-config-test"
 
       - name: Setup environment
         run: |

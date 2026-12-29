@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parent
 FILES = (
     ".gitignore", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
-    "src/lib.rs", "include/hk_update_core.h", "build.py", "copy_source.py",
+    "src/lib.rs", "src/config.rs", "include/hk_update_core.h", "build.py", "copy_source.py",
     "README.md", "licenses/LICENSE-APACHE", "licenses/LICENSE-MIT", "licenses/COPYRIGHT",
 )
 def copy(destination: Path):

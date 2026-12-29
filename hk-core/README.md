@@ -1,4 +1,4 @@
-# MoonlightHK shared Rust core — migration phase 1
+# MoonlightHK shared Rust core — migration phases 1–2
 
 The application update policy (version parser, ordering, channel eligibility,
 candidate preference and participation normalization) is now implemented here.
@@ -26,3 +26,14 @@ precompiled project core is shipped in the source archive.
 ABI values are signed 32-bit integers. A negative parsed code is invalid;
 valid versions use the project-specific sortable code. The input pointer is
 borrowed only during parsing. The API is internal, not a stable external SDK.
+
+## Phase 2: streaming configuration policy
+
+`src/config.rs` ports the bitrate recommendation, numeric setting validation,
+resolution parsing, sensitivity, resolution scaling and supported fractional
+host display requests. Desktop and Android use explicit profiles to preserve
+existing platform-specific rounding and ranges (including negative Android
+trackpad sensitivity). QSettings/SharedPreferences, device detection, pairing,
+manual bitrate values and stream/decoder/input implementation stay native.
+Invalid imported numerical settings are normalized for use without rewriting
+existing stored keys. CI exercises native C++ and actual Java/JNI parity tests.

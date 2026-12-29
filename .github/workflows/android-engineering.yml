@@ -53,10 +53,13 @@ jobs:
           cc -std=c11 -Wall -Wextra -Werror -fPIC -shared -Wl,--no-undefined \
             -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" -I hk-core/include \
             "$RUNNER_TEMP/hk-android/app/src/main/jni/hk-update/hk_update_jni.c" \
-            hk-core/target/desktop/libhk_update_core.a -o "$RUNNER_TEMP/hk-jni-test/libhkupdate.so"
+            hk-core/target/desktop/libhk_update_core.a -lm -o "$RUNNER_TEMP/hk-jni-test/libhkupdate.so"
           javac -d "$RUNNER_TEMP/hk-launch-test" \
             "$app/HkUpdatePolicy.java" platforms/android/HkUpdatePolicyTest.java
           java -Djava.library.path="$RUNNER_TEMP/hk-jni-test" -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.HkUpdatePolicyTest
+          javac -d "$RUNNER_TEMP/hk-launch-test" \
+            "$app/preferences/HkConfigPolicy.java" platforms/android/HkConfigPolicyTest.java
+          java -Djava.library.path="$RUNNER_TEMP/hk-jni-test" -cp "$RUNNER_TEMP/hk-launch-test" com.limelight.preferences.HkConfigPolicyTest
           python3 release/version_policy.py --self-test
           python3 platforms/android/check-noir-test3.py "$RUNNER_TEMP/hk-android"
           python3 platforms/android/verify-certificate.py --self-test

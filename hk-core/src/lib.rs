@@ -3,6 +3,8 @@
 #![cfg_attr(all(feature = "ffi", not(test)), no_std)]
 #![deny(unsafe_op_in_unsafe_fn)]
 
+pub mod config;
+
 const INVALID: i32 = -1;
 const MAX_VERSION_CODE: i32 = 2_100_000_000;
 const STABLE: i32 = 0;

@@ -12,10 +12,10 @@ index 24980b7..ccf9888 100644
  	<string>com.moonlight-stream.Moonlight</string>
  	<key>NSHighResolutionCapable</key>
 diff --git a/app/app.pro b/app/app.pro
-index 1c0661b..f8016c3 100644
+index 1c0661b..7404e50 100644
 --- a/app/app.pro
 +++ b/app/app.pro
-@@ -24,6 +24,36 @@ include(../globaldefs.pri)
+@@ -24,6 +24,37 @@ include(../globaldefs.pri)
  
  TEMPLATE = app
  
@@ -48,11 +48,12 @@ index 1c0661b..f8016c3 100644
 +!exists($$HK_RUST_LIB): error("Missing MoonlightHK Rust archive")
 +LIBS += $$quote($$HK_RUST_LIB)
 +PRE_TARGETDEPS += $$quote($$HK_RUST_LIB)
++unix:!macx: LIBS += -lm
 +
  # The following define makes your compiler emit warnings if you use
  # any feature of Qt which has been marked as deprecated (the exact warnings
  # depend on your compiler). Please consult the documentation of the
-@@ -192,6 +222,7 @@ SOURCES += \
+@@ -192,6 +223,7 @@ SOURCES += \
      streaming/input/mouse.cpp \
      streaming/input/reltouch.cpp \
      streaming/session.cpp \
@@ -60,7 +61,7 @@ index 1c0661b..f8016c3 100644
      streaming/audio/audio.cpp \
      streaming/audio/renderers/sdlaud.cpp \
      gui/computermodel.cpp \
-@@ -229,6 +260,7 @@ HEADERS += \
+@@ -229,6 +261,7 @@ HEADERS += \
      settings/streamingpreferences.h \
      streaming/input/input.h \
      streaming/session.h \
@@ -68,7 +69,7 @@ index 1c0661b..f8016c3 100644
      streaming/audio/renderers/renderer.h \
      streaming/audio/renderers/sdl.h \
      gui/computermodel.h \
-@@ -545,10 +577,10 @@ unix:!macx: {
+@@ -545,10 +578,10 @@ unix:!macx: {
      INSTALLS += target desktop icons appstream
  }
  win32 {
@@ -83,7 +84,7 @@ index 1c0661b..f8016c3 100644
  
      CONFIG -= embed_manifest_exe
      QMAKE_LFLAGS += /MANIFEST:embed /MANIFESTINPUT:$${PWD}/Moonlight.exe.manifest
-@@ -560,7 +592,7 @@ macx {
+@@ -560,7 +593,7 @@ macx {
  
      QMAKE_INFO_PLIST = $$OUT_PWD/Info.plist
  
@@ -93,7 +94,7 @@ index 1c0661b..f8016c3 100644
  
      APP_BUNDLE_PLIST.files = $$OUT_PWD/Info.plist
 diff --git a/app/backend/autoupdatechecker.cpp b/app/backend/autoupdatechecker.cpp
-index 83e6871..ca180e5 100644
+index 83e6871..af452f3 100644
 --- a/app/backend/autoupdatechecker.cpp
 +++ b/app/backend/autoupdatechecker.cpp
 @@ -1,218 +1,391 @@
@@ -121,7 +122,7 @@ index 83e6871..ca180e5 100644
 +
 +namespace {
 +// Test channel is explicit; set to zero for a stable build.
-+constexpr int TestBuild = 7;
++constexpr int TestBuild = 8;
 +const QUrl ReleaseFeed(QStringLiteral("https://api.github.com/repos/Huyuka-Online/MoonlightHK/releases?per_page=100"));
 +const QUrl ReleasesPage(QStringLiteral("https://github.com/Huyuka-Online/MoonlightHK/releases"));
 +const qint64 MaxMetadata = 4 * 1024 * 1024;
@@ -11323,10 +11324,16 @@ index 04b71ed..afe81ff 100644
          <file>res/question_mark.svg</file>
          <file>res/moonlight.svg</file>
 diff --git a/app/settings/streamingpreferences.cpp b/app/settings/streamingpreferences.cpp
-index 6d143af..d61a53c 100644
+index 6d143af..88dd0f7 100644
 --- a/app/settings/streamingpreferences.cpp
 +++ b/app/settings/streamingpreferences.cpp
-@@ -26,6 +26,10 @@
+@@ -1,4 +1,5 @@
+ #include "streamingpreferences.h"
++#include "hk_update_core.h"
+ #include "utils.h"
+ 
+ #include <QSettings>
+@@ -26,6 +27,10 @@
  #define SER_VIDEOCFG "videocfg"
  #define SER_HDR "hdr"
  #define SER_YUV444 "yuv444"
@@ -11337,9 +11344,16 @@ index 6d143af..d61a53c 100644
  #define SER_VIDEODEC "videodec"
  #define SER_WINDOWMODE "windowmode"
  #define SER_MDNS "mdns"
-@@ -126,6 +130,10 @@ void StreamingPreferences::reload()
-     height = settings.value(SER_HEIGHT, 1080).toInt();
-     fps = settings.value(SER_FPS, 60).toInt();
+@@ -122,10 +127,14 @@ void StreamingPreferences::reload()
+     }
+ #endif
+ 
+-    width = settings.value(SER_WIDTH, 1920).toInt();
+-    height = settings.value(SER_HEIGHT, 1080).toInt();
+-    fps = settings.value(SER_FPS, 60).toInt();
++    width = hk_config_positive_or(settings.value(SER_WIDTH, 1920).toInt(), 1920);
++    height = hk_config_positive_or(settings.value(SER_HEIGHT, 1080).toInt(), 1080);
++    fps = hk_config_positive_or(settings.value(SER_FPS, 60).toInt(), 60);
      enableYUV444 = settings.value(SER_YUV444, false).toBool();
 +    apolloVirtualDisplay = settings.value(SER_APOLLO_VIRTUAL_DISPLAY, false).toBool();
 +    apolloAppUuid = settings.value(SER_APOLLO_APP_UUID, false).toBool();
@@ -11348,22 +11362,20 @@ index 6d143af..d61a53c 100644
      bitrateKbps = settings.value(SER_BITRATE, getDefaultBitrate(width, height, fps, enableYUV444)).toInt();
      unlockBitrate = settings.value(SER_UNLOCK_BITRATE, false).toBool();
      autoAdjustBitrate = settings.value(SER_AUTOADJUSTBITRATE, true).toBool();
-@@ -137,6 +145,14 @@ void StreamingPreferences::reload()
+@@ -137,6 +146,12 @@ void StreamingPreferences::reload()
      quitAppAfter = settings.value(SER_QUITAPPAFTER, false).toBool();
      absoluteMouseMode = settings.value(SER_ABSMOUSEMODE, false).toBool();
      absoluteTouchMode = settings.value(SER_ABSTOUCHMODE, true).toBool();
-+    trackpadSensitivityX = qBound(50, settings.value("hkTrackpadSensitivityX", 100).toInt(), 200);
-+    trackpadSensitivityY = qBound(50, settings.value("hkTrackpadSensitivityY", 100).toInt(), 200);
++    trackpadSensitivityX = hk_config_sensitivity(HK_CONFIG_DESKTOP, settings.value("hkTrackpadSensitivityX", 100).toInt());
++    trackpadSensitivityY = hk_config_sensitivity(HK_CONFIG_DESKTOP, settings.value("hkTrackpadSensitivityY", 100).toInt());
 +    showShortcutHud = settings.value("hkShowShortcutHud", false).toBool();
 +    nativeTouch = settings.value(QStringLiteral("nativeTouch"), true).toBool();
-+    streamScalePercent = settings.value(QStringLiteral("streamScalePercent"), 100).toInt();
-+    apolloHostRateMilli = settings.value(QStringLiteral("apolloHostRateMilli"), 0).toInt();
-+    if (apolloHostRateMilli != 59940 && apolloHostRateMilli != 119880 && apolloHostRateMilli != 239760) apolloHostRateMilli = 0;
-+    if (streamScalePercent < 50 || streamScalePercent > 100 || streamScalePercent % 5 != 0) streamScalePercent = 100;
++    streamScalePercent = hk_config_scale(HK_CONFIG_DESKTOP, settings.value(QStringLiteral("streamScalePercent"), 100).toInt());
++    apolloHostRateMilli = hk_config_fractional_rate_milli(settings.value(QStringLiteral("apolloHostRateMilli"), 0).toInt());
      framePacing = settings.value(SER_FRAMEPACING, false).toBool();
      connectionWarnings = settings.value(SER_CONNWARNINGS, true).toBool();
      configurationWarnings = settings.value(SER_CONFWARNINGS, true).toBool();
-@@ -337,6 +353,12 @@ void StreamingPreferences::save()
+@@ -337,6 +352,12 @@ void StreamingPreferences::save()
      settings.setValue(SER_QUITAPPAFTER, quitAppAfter);
      settings.setValue(SER_ABSMOUSEMODE, absoluteMouseMode);
      settings.setValue(SER_ABSTOUCHMODE, absoluteTouchMode);
@@ -11376,7 +11388,7 @@ index 6d143af..d61a53c 100644
      settings.setValue(SER_FRAMEPACING, framePacing);
      settings.setValue(SER_CONNWARNINGS, connectionWarnings);
      settings.setValue(SER_CONFWARNINGS, configurationWarnings);
-@@ -348,6 +370,10 @@ void StreamingPreferences::save()
+@@ -348,6 +369,10 @@ void StreamingPreferences::save()
      settings.setValue(SER_AUDIOCFG, static_cast<int>(audioConfig));
      settings.setValue(SER_HDR, enableHdr);
      settings.setValue(SER_YUV444, enableYUV444);
@@ -11387,6 +11399,64 @@ index 6d143af..d61a53c 100644
      settings.setValue(SER_VIDEOCFG, static_cast<int>(videoCodecConfig));
      settings.setValue(SER_VIDEODEC, static_cast<int>(videoDecoderSelection));
      settings.setValue(SER_RENDERER, static_cast<int>(rendererSelection));
+@@ -366,56 +391,5 @@ void StreamingPreferences::save()
+ 
+ int StreamingPreferences::getDefaultBitrate(int width, int height, int fps, bool yuv444)
+ {
+-    // Don't scale bitrate linearly beyond 60 FPS. It's definitely not a linear
+-    // bitrate increase for frame rate once we get to values that high.
+-    float frameRateFactor = (fps <= 60 ? fps : (qSqrt(fps / 60.f) * 60.f)) / 30.f;
+-
+-    // TODO: Collect some empirical data to see if these defaults make sense.
+-    // We're just using the values that the Shield used, as we have for years.
+-    static const struct resTable {
+-        int pixels;
+-        int factor;
+-    } resTable[] {
+-        { 640 * 360, 1 },
+-        { 854 * 480, 2 },
+-        { 1280 * 720, 5 },
+-        { 1920 * 1080, 10 },
+-        { 2560 * 1440, 20 },
+-        { 3840 * 2160, 40 },
+-        { -1, -1 },
+-    };
+-
+-    // Calculate the resolution factor by linear interpolation of the resolution table
+-    float resolutionFactor;
+-    int pixels = width * height;
+-    for (int i = 0;; i++) {
+-        if (pixels == resTable[i].pixels) {
+-            // We can bail immediately for exact matches
+-            resolutionFactor = resTable[i].factor;
+-            break;
+-        }
+-        else if (pixels < resTable[i].pixels) {
+-            if (i == 0) {
+-                // Never go below the lowest resolution entry
+-                resolutionFactor = resTable[i].factor;
+-            }
+-            else {
+-                // Interpolate between the entry greater than the chosen resolution (i) and the entry less than the chosen resolution (i-1)
+-                resolutionFactor = ((float)(pixels - resTable[i-1].pixels) / (resTable[i].pixels - resTable[i-1].pixels)) * (resTable[i].factor - resTable[i-1].factor) + resTable[i-1].factor;
+-            }
+-            break;
+-        }
+-        else if (resTable[i].pixels == -1) {
+-            // Never go above the highest resolution entry
+-            resolutionFactor = resTable[i-1].factor;
+-            break;
+-        }
+-    }
+-
+-    if (yuv444) {
+-        // This is rough estimation based on the fact that 4:4:4 doubles the amount of raw YUV data compared to 4:2:0
+-        resolutionFactor *= 2;
+-    }
+-
+-    return qRound(resolutionFactor * frameRateFactor) * 1000;
++    return hk_config_default_bitrate(HK_CONFIG_DESKTOP, width, height, fps, yuv444 ? 1 : 0);
+ }
 diff --git a/app/settings/streamingpreferences.h b/app/settings/streamingpreferences.h
 index ad611f6..a297cd5 100644
 --- a/app/settings/streamingpreferences.h
@@ -12070,16 +12140,17 @@ index 0ddc778..6c28cd2 100644
              LiSendMouseMoveEvent(deltaX, deltaY);
          }
 diff --git a/app/streaming/session.cpp b/app/streaming/session.cpp
-index 40c1e59..644ceed 100644
+index 40c1e59..1206f83 100644
 --- a/app/streaming/session.cpp
 +++ b/app/streaming/session.cpp
-@@ -1,4 +1,5 @@
+@@ -1,4 +1,6 @@
  #include "session.h"
++#include "hk_update_core.h"
 +#include "clipboardsync.h"
  #include "settings/streamingpreferences.h"
  #include "streaming/streamutils.h"
  #include "backend/richpresencemanager.h"
-@@ -66,6 +67,52 @@ CONNECTION_LISTENER_CALLBACKS Session::k_ConnCallbacks = {
+@@ -66,6 +68,52 @@ CONNECTION_LISTENER_CALLBACKS Session::k_ConnCallbacks = {
  Session* Session::s_ActiveSession;
  QSemaphore Session::s_ActiveSessionSemaphore(1);
  
@@ -12132,22 +12203,19 @@ index 40c1e59..644ceed 100644
  void Session::clStageStarting(int stage)
  {
      // We know this is called on the same thread as LiStartConnection()
-@@ -658,6 +705,14 @@ bool Session::initialize(QQuickWindow* qtWindow)
+@@ -658,6 +706,11 @@ bool Session::initialize(QQuickWindow* qtWindow)
      LiInitializeStreamConfiguration(&m_StreamConfig);
      m_StreamConfig.width = m_Preferences->width;
      m_StreamConfig.height = m_Preferences->height;
 +    // Artemis-inspired client resolution scaling. Negotiate actual dimensions
 +    // rather than sending an unverified host-specific scaleFactor parameter.
 +    const int scale = m_Preferences->streamScalePercent;
-+    if (scale >= 50 && scale < 100 && scale % 5 == 0) {
-+        // Preserve even codec dimensions; never increase the requested size.
-+        m_StreamConfig.width = qMax(128, int(qint64(m_StreamConfig.width) * scale / 100) & ~1);
-+        m_StreamConfig.height = qMax(128, int(qint64(m_StreamConfig.height) * scale / 100) & ~1);
-+    }
++    m_StreamConfig.width = hk_config_scaled_dimension(m_StreamConfig.width, scale);
++    m_StreamConfig.height = hk_config_scaled_dimension(m_StreamConfig.height, scale);
  
      int x, y, width, height;
      getWindowDimensions(x, y, width, height);
-@@ -1543,6 +1598,25 @@ void Session::toggleFullscreen()
+@@ -1543,6 +1596,25 @@ void Session::toggleFullscreen()
      m_InputHandler->updatePointerRegionLock();
  }
  
@@ -12173,7 +12241,7 @@ index 40c1e59..644ceed 100644
  void Session::notifyMouseEmulationMode(bool enabled)
  {
      m_MouseEmulationRefCount += enabled ? 1 : -1;
-@@ -1613,7 +1687,11 @@ bool Session::startConnectionAsync()
+@@ -1613,7 +1685,11 @@ bool Session::startConnectionAsync()
          NvHTTP http(m_Computer);
          http.startApp(m_Computer->currentGameId != 0 ? "resume" : "launch",
                        m_Computer->isNvidiaServerSoftware,
@@ -12186,7 +12254,7 @@ index 40c1e59..644ceed 100644
                        enableGameOptimizations,
                        m_Preferences->playAudioOnHost,
                        m_InputHandler->getAttachedGamepadMask(),
-@@ -1956,14 +2034,20 @@ void Session::exec()
+@@ -1956,14 +2032,20 @@ void Session::exec()
  
      // Toggle the stats overlay if requested by the user
      m_OverlayManager.setOverlayState(Overlay::OverlayDebug, m_Preferences->showPerformanceOverlay);
@@ -12207,7 +12275,7 @@ index 40c1e59..644ceed 100644
  #if SDL_VERSION_ATLEAST(2, 0, 18) && !defined(STEAM_LINK)
          // SDL 2.0.18 has a proper wait event implementation that uses platform
          // support to block on events rather than polling on Windows, macOS, X11,
-@@ -2049,12 +2133,18 @@ void Session::exec()
+@@ -2049,12 +2131,18 @@ void Session::exec()
                      m_AudioMuted = true;
                  }
                  m_InputHandler->notifyFocusLost();
@@ -12226,7 +12294,7 @@ index 40c1e59..644ceed 100644
                  break;
              case SDL_WINDOWEVENT_LEAVE:
                  m_InputHandler->notifyMouseLeave();
-@@ -2308,6 +2398,7 @@ void Session::exec()
+@@ -2308,6 +2396,7 @@ void Session::exec()
      }
  
  DispatchDeferredCleanup:
@@ -12293,13 +12361,13 @@ index ab1da16..a24e080 100644
      setOverlayTextUpdated(type);
  }
 diff --git a/app/version.txt b/app/version.txt
-index 4ac4fde..ee6cdce 100644
+index 4ac4fde..b616048 100644
 --- a/app/version.txt
 +++ b/app/version.txt
 @@ -1 +1 @@
 -6.2.0
 \ No newline at end of file
-+0.6.1
++0.6.2
 diff --git a/scripts/build-arch.bat b/scripts/build-arch.bat
 index f0c7dd3..eadd947 100644
 --- a/scripts/build-arch.bat
