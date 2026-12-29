@@ -90,6 +90,10 @@ Test 1 release published as test-1, separately from stable v0.5.x, after Windows
 
 The numbered Windows x64 and signed Android releases have passed the release CI; Linux x64 native compiler check passed. Real-device regression checks remain. The independent macOS ARM64 and Intel jobs were [cancelled before runner execution](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52268256804); hold native Mac builds and distribution until a viable Mac environment is available. For each future build, synchronize the shared source, version and macOS platform overlay, retain both native packaging scripts, and run source preparation without requiring a macOS runner. Windows x86 toolchain feasibility and Linux/SteamOS packaging remain separate tasks. Meaningful Artemis parity and regression validation precede the committed Rust conversion; gamepad-first UI and themes, followed by local dual-screen/host multi-display integration, remain roadmap milestones.
 
+## [Test 7 / 0.6.1 — Rust migration phase 1](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7)
+
+Published after [verified release CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52308560897). The maintainer reported that device testing passed on 2026-12-29. The shared Rust update policy is in the test branch. Test 8 / 0.6.2 migrates common configuration computations, preserving native persistence and pairing, and is undergoing CI. Stable source and packages remain at 0.6.0; see the [test branch](https://github.com/Huyuka-Online/MoonlightHK/tree/artemis-android-integration) for ongoing migration. Exhaustive device and feature parity remains to be tested.
+
 ## [Test 6 (0.5.9) — adaptive shared navigation](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-6)
 
 - [x] Android: compact hamburger browse menu with dedicated Add PC and profile icons; profile control no longer floats above the navigation bar. Remove local client-exit button; retain confirmed host-session termination. Portrait category menu, wide-window category rail and system-bar/cutout handling.

@@ -135,6 +135,10 @@ Release evidence: [Test 4 prerelease](https://github.com/Huyuka-Online/Moonlight
 - Begin the committed Rust migration after the meaningful feature baseline and regression gates, preserving the current working releases. Plan unified Material 3 / Fluent / Glass / Classic and full gamepad navigation across compatible frontends.
 - Future separate host project SunshineHK: Thor local dual-screen companion panel, then true multi-monitor/multi-stream with host support. Group host-only features and mark ordinary Sunshine compatibility limitations.
 
+## [Test 7 / 0.6.1 — Rust migration phase 1](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7)
+
+Published after [verified release CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52308560897). The maintainer reported that device testing passed on 2026-12-29. The shared Rust update policy is in the test branch. Test 8 / 0.6.2 migrates common configuration computations, preserving native persistence and pairing, and is undergoing CI. Stable source and packages remain at 0.6.0; see the [test branch](https://github.com/Huyuka-Online/MoonlightHK/tree/artemis-android-integration) for ongoing migration. Exhaustive device and feature parity remains to be tested.
+
 ## Test 6 shared UI
 
 Android and Qt use the same information architecture, not the same native widgets. Video & display, Audio, Input & touch, Controller, Interface, Host & network, Performance & advanced, Updates & about. Preserve existing preference defaults and capability checks; no decoder changes. Windows x64 and signed Android prerelease verified; Linux x64 native compilation passed (not a distribution package); physical-device UI/controller regression validation and complete theme system remain pending.

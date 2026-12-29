@@ -1,5 +1,9 @@
 # MoonlightHK — [0.6.0 정식 릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0)
 
+## 테스트 7 / 0.6.1 — 배포 및 실기 통과
+
+[테스트 7](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7)의 공통 Rust 업데이트 정책은 배포 CI를 통과하였고, 2026-12-29 유지보수자가 실기 테스트 통과를 보고했습니다. 전 기기·기능 검증을 의미하지는 않습니다. 공통 설정 계산을 Rust로 이식한 테스트 8 / 0.6.2는 [테스트 브랜치](https://github.com/Huyuka-Online/MoonlightHK/tree/artemis-android-integration)에서 진행 중입니다. 정식 소스 및 배포는 0.6.0을 유지합니다.
+
 ## 0.6.0 — 정식 공개 완료
 
 - [x] Android: 소프트웨어 업데이트 한국어·MoonlightHK 안내, 출처 유지, 세로/좁은 화면에서 왼쪽 슬라이드 서랍, 넓은 화면에서 중복 햄버거 숨김.
