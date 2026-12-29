@@ -105,6 +105,207 @@ index 7002cde..2c07be9 100644
      }
  
      private HkUpdatePolicy() {}
+diff --git a/app/src/main/java/com/limelight/preferences/HkConfigPolicy.java b/app/src/main/java/com/limelight/preferences/HkConfigPolicy.java
+new file mode 100644
+index 0000000..bf925b2
+--- /dev/null
++++ b/app/src/main/java/com/limelight/preferences/HkConfigPolicy.java
+@@ -0,0 +1,39 @@
++// SPDX-License-Identifier: GPL-3.0-only
++package com.limelight.preferences;
++
++/** Native settings adapter. Only existing platform storage and string conversion remain in Java. */
++final class HkConfigPolicy {
++    static { System.loadLibrary("hkupdate"); }
++    private static native long nativeResolution(String value);
++    private static native float nativeFps(float value);
++    private static native int nativeDefaultBitrate(int width, int height, int fps);
++    private static native int nativeSensitivity(int value);
++    private static native int nativeScale(int value);
++    private static native boolean nativeIsNativeResolution(int width, int height);
++
++    static int[] resolution(String value) {
++        long packed = nativeResolution(value);
++        if (packed == 0) return new int[]{1280, 720};
++        return new int[]{(int)(packed >>> 32), (int)packed};
++    }
++
++    static float fps(String value) {
++        float parsed;
++        try {
++            parsed = value == null ? Float.NaN : Float.parseFloat(value);
++        } catch (NumberFormatException e) {
++            parsed = Float.NaN;
++        }
++        return nativeFps(parsed);
++    }
++
++    static int defaultBitrate(String resolution, String fps) {
++        int[] size = resolution(resolution);
++        return nativeDefaultBitrate(size[0], size[1], Math.round(fps(fps)));
++    }
++
++    static int sensitivity(int value) { return nativeSensitivity(value); }
++    static int scale(int value) { return nativeScale(value); }
++    static boolean isNativeResolution(int width, int height) { return nativeIsNativeResolution(width, height); }
++    private HkConfigPolicy() {}
++}
+diff --git a/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java b/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
+index ebb4619..c37c42b 100755
+--- a/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
++++ b/app/src/main/java/com/limelight/preferences/PreferenceConfiguration.java
+@@ -396,27 +396,7 @@ public class PreferenceConfiguration {
+     private static final String NUMBER_PAN_OFFSET_Y = "number_pan_offset_y";
+ 
+     public static boolean isNativeResolution(int width, int height) {
+-        // It's not a native resolution if it matches an existing resolution option
+-        if (width == 640 && height == 360) {
+-            return false;
+-        }
+-        else if (width == 854 && height == 480) {
+-            return false;
+-        }
+-        else if (width == 1280 && height == 720) {
+-            return false;
+-        }
+-        else if (width == 1920 && height == 1080) {
+-            return false;
+-        }
+-        else if (width == 2560 && height == 1440) {
+-            return false;
+-        }
+-        else if (width == 3840 && height == 2160) {
+-            return false;
+-        }
+-
+-        return true;
++        return HkConfigPolicy.isNativeResolution(width, height);
+     }
+ 
+     // If we have a screen that has semi-square dimensions, we may want to change our behavior
+@@ -469,14 +449,6 @@ public class PreferenceConfiguration {
+         }
+     }
+ 
+-    private static int getWidthFromResolutionString(String resString) {
+-        return Integer.parseInt(resString.split("x")[0]);
+-    }
+-
+-    private static int getHeightFromResolutionString(String resString) {
+-        return Integer.parseInt(resString.split("x")[1]);
+-    }
+-
+     private static String getResolutionString(int width, int height) {
+         switch (height) {
+             case 360:
+@@ -496,66 +468,7 @@ public class PreferenceConfiguration {
+     }
+ 
+     public static int getDefaultBitrate(String resString, String fpsString) {
+-        int width = getWidthFromResolutionString(resString);
+-        int height = getHeightFromResolutionString(resString);
+-        int fps = Math.round(Float.parseFloat(fpsString));
+-
+-        // This logic is shamelessly stolen from Moonlight Qt:
+-        // https://github.com/moonlight-stream/moonlight-qt/blob/master/app/settings/streamingpreferences.cpp
+-
+-        // Don't scale bitrate linearly beyond 60 FPS. It's definitely not a linear
+-        // bitrate increase for frame rate once we get to values that high.
+-        double frameRateFactor = (fps <= 60 ? fps : (Math.sqrt(fps / 60.f) * 60.f)) / 30.f;
+-
+-        // TODO: Collect some empirical data to see if these defaults make sense.
+-        // We're just using the values that the Shield used, as we have for years.
+-        int[] pixelVals = {
+-            640 * 360,
+-            854 * 480,
+-            1280 * 720,
+-            1920 * 1080,
+-            2560 * 1440,
+-            3840 * 2160,
+-            -1,
+-        };
+-        int[] factorVals = {
+-            1,
+-            2,
+-            5,
+-            10,
+-            20,
+-            40,
+-            -1
+-        };
+-
+-        // Calculate the resolution factor by linear interpolation of the resolution table
+-        float resolutionFactor;
+-        int pixels = width * height;
+-        for (int i = 0; ; i++) {
+-            if (pixels == pixelVals[i]) {
+-                // We can bail immediately for exact matches
+-                resolutionFactor = factorVals[i];
+-                break;
+-            }
+-            else if (pixels < pixelVals[i]) {
+-                if (i == 0) {
+-                    // Never go below the lowest resolution entry
+-                    resolutionFactor = factorVals[i];
+-                }
+-                else {
+-                    // Interpolate between the entry greater than the chosen resolution (i) and the entry less than the chosen resolution (i-1)
+-                    resolutionFactor = ((float)(pixels - pixelVals[i-1]) / (pixelVals[i] - pixelVals[i-1])) * (factorVals[i] - factorVals[i-1]) + factorVals[i-1];
+-                }
+-                break;
+-            }
+-            else if (pixelVals[i] == -1) {
+-                // Never go above the highest resolution entry
+-                resolutionFactor = factorVals[i-1];
+-                break;
+-            }
+-        }
+-
+-        return (int)Math.round(resolutionFactor * frameRateFactor) * 1000;
++        return HkConfigPolicy.defaultBitrate(resString, fpsString);
+     }
+ 
+     public static boolean getDefaultSmallMode(Context context) {
+@@ -792,14 +705,15 @@ private static int getFramePacingValue(Context context) {
+             String resStr = prefs.getString(RESOLUTION_PREF_STRING, PreferenceConfiguration.DEFAULT_RESOLUTION);
+ 
+             // Convert legacy resolution strings to the new style
+-            if (!resStr.contains("x")) {
++            if (resStr != null && !resStr.contains("x")) {
+                 resStr = PreferenceConfiguration.convertFromLegacyResolutionString(resStr);
+                 prefs.edit().putString(RESOLUTION_PREF_STRING, resStr).apply();
+             }
+ 
+-            config.width = PreferenceConfiguration.getWidthFromResolutionString(resStr);
+-            config.height = PreferenceConfiguration.getHeightFromResolutionString(resStr);
+-            config.fps = Float.parseFloat(prefs.getString(FPS_PREF_STRING, PreferenceConfiguration.DEFAULT_FPS));
++            int[] resolution = HkConfigPolicy.resolution(resStr);
++            config.width = resolution[0];
++            config.height = resolution[1];
++            config.fps = HkConfigPolicy.fps(prefs.getString(FPS_PREF_STRING, PreferenceConfiguration.DEFAULT_FPS));
+         }
+ 
+         if (prefs.contains(LEGACY_STRETCH_PREF_STRING)) {
+@@ -941,7 +855,7 @@ private static int getFramePacingValue(Context context) {
+         config.showOverlayZoomToggleButton = prefs.getBoolean(CHECKBOX_SHOW_OVERLAY_ZOOM_TOGGLE_BUTTON, DEFAULT_SHOW_OVERLAY_TOGGLE_BUTTON);
+         config.autoOrientation = prefs.getBoolean(CHECKBOX_AUTO_ORIENTATION,false);
+         config.autoInvertVideoResolution = prefs.getBoolean(AUTO_INVERT_VIDEO_RESOLUTION_PREF_STRING, DEFAULT_AUTO_INVERT_VIDEO_RESOLUTION);
+-        config.resolutionScaleFactor = prefs.getInt(RESOLUTION_SCALE_FACTOR_PREF_STRING, DEFAULT_RESOLUTION_SCALE_FACTOR);
++        config.resolutionScaleFactor = HkConfigPolicy.scale(prefs.getInt(RESOLUTION_SCALE_FACTOR_PREF_STRING, DEFAULT_RESOLUTION_SCALE_FACTOR));
+ 
+         config.resumeWithoutConfirm = prefs.getBoolean(RESUME_WITHOUT_CONFIRM_PREF_STRING, DEFAULT_RESUME_WITHOUT_CONFIRM);
+ 
+@@ -997,8 +911,8 @@ private static int getFramePacingValue(Context context) {
+ 
+         config.touchPadYSensitity=prefs.getInt("seekbar_touchpad_sensitivity_y_opacity",100);
+ 
+-        config.trackpadSensitivityX = prefs.getInt(SEEKBAR_TRACKPAD_SENSITIVITY_X, DEFAULT_TRACKPAD_SENSITIVITY_X);
+-        config.trackpadSensitivityY = prefs.getInt(SEEKBAR_TRACKPAD_SENSITIVITY_Y, DEFAULT_TRACKPAD_SENSITIVITY_Y);
++        config.trackpadSensitivityX = HkConfigPolicy.sensitivity(prefs.getInt(SEEKBAR_TRACKPAD_SENSITIVITY_X, DEFAULT_TRACKPAD_SENSITIVITY_X));
++        config.trackpadSensitivityY = HkConfigPolicy.sensitivity(prefs.getInt(SEEKBAR_TRACKPAD_SENSITIVITY_Y, DEFAULT_TRACKPAD_SENSITIVITY_Y));
+         config.trackpadDragDropVibration = prefs.getBoolean(CHECKBOX_TRACKPAD_DRAG_DROP_VIBRATION, DEFAULT_TRACKPAD_DRAG_DROP_VIBRATION);
+         config.trackpadDragDropThreshold = prefs.getInt(SEEKBAR_TRACKPAD_DRAG_DROP_THRESHOLD, DEFAULT_TRACKPAD_DRAG_DROP_THRESHOLD);
+         config.trackpadSwapAxis = prefs.getBoolean(CHECKBOX_TRACKPAD_SWAP_AXIS, DEFAULT_TRACKPAD_SWAP_AXIS);
 diff --git a/app/src/main/java/com/limelight/preferences/StreamSettings.java b/app/src/main/java/com/limelight/preferences/StreamSettings.java
 index bc15566..81b3c59 100755
 --- a/app/src/main/java/com/limelight/preferences/StreamSettings.java
@@ -225,10 +426,10 @@ index bc15566..81b3c59 100755
          // Language changes are handled via configuration changes in Android 13+,
 diff --git a/app/src/main/jni/hk-update/Android.mk b/app/src/main/jni/hk-update/Android.mk
 new file mode 100644
-index 0000000..6f25be3
+index 0000000..8f76ba1
 --- /dev/null
 +++ b/app/src/main/jni/hk-update/Android.mk
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,19 @@
 +# SPDX-License-Identifier: GPL-3.0-only
 +HK_JNI_PATH := $(call my-dir)
 +HK_RUST_PATH := $(HK_JNI_PATH)/../../../../../hk-core
@@ -245,14 +446,15 @@ index 0000000..6f25be3
 +LOCAL_SRC_FILES := hk_update_jni.c
 +LOCAL_C_INCLUDES := $(HK_RUST_PATH)/include
 +LOCAL_STATIC_LIBRARIES := hk-update-core
++LOCAL_LDLIBS := -lm
 +LOCAL_LDFLAGS := -Wl,--exclude-libs,ALL
 +include $(BUILD_SHARED_LIBRARY)
 diff --git a/app/src/main/jni/hk-update/hk_update_jni.c b/app/src/main/jni/hk-update/hk_update_jni.c
 new file mode 100644
-index 0000000..a9f01bb
+index 0000000..1f47e3b
 --- /dev/null
 +++ b/app/src/main/jni/hk-update/hk_update_jni.c
-@@ -0,0 +1,33 @@
+@@ -0,0 +1,64 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +#include <jni.h>
 +#include "hk_update_core.h"
@@ -285,6 +487,37 @@ index 0000000..a9f01bb
 +JNIEXPORT jint JNICALL Java_com_limelight_HkUpdatePolicy_nativeNormalize(JNIEnv *env, jclass cls, jint mode, jint installedTest, jboolean participated) {
 +    (void)env; (void)cls;
 +    return hk_update_normalize(mode, installedTest, participated == JNI_TRUE);
++}
++
++JNIEXPORT jlong JNICALL Java_com_limelight_preferences_HkConfigPolicy_nativeResolution(JNIEnv *env, jclass cls, jstring value) {
++    (void)cls;
++    if (!value || (*env)->GetStringLength(env, value) < 1 || (*env)->GetStringLength(env, value) > 64) return 0;
++    const char *utf = (*env)->GetStringUTFChars(env, value, NULL);
++    if (!utf) return 0;
++    jsize bytes = (*env)->GetStringUTFLength(env, value);
++    jlong result = (jlong)hk_config_parse_resolution((const uint8_t *)utf, (size_t)bytes);
++    (*env)->ReleaseStringUTFChars(env, value, utf);
++    return result;
++}
++JNIEXPORT jfloat JNICALL Java_com_limelight_preferences_HkConfigPolicy_nativeFps(JNIEnv *env, jclass cls, jfloat value) {
++    (void)env; (void)cls;
++    return hk_config_android_fps(value);
++}
++JNIEXPORT jint JNICALL Java_com_limelight_preferences_HkConfigPolicy_nativeDefaultBitrate(JNIEnv *env, jclass cls, jint width, jint height, jint fps) {
++    (void)env; (void)cls;
++    return hk_config_default_bitrate(HK_CONFIG_ANDROID, width, height, fps, 0);
++}
++JNIEXPORT jint JNICALL Java_com_limelight_preferences_HkConfigPolicy_nativeSensitivity(JNIEnv *env, jclass cls, jint value) {
++    (void)env; (void)cls;
++    return hk_config_sensitivity(HK_CONFIG_ANDROID, value);
++}
++JNIEXPORT jint JNICALL Java_com_limelight_preferences_HkConfigPolicy_nativeScale(JNIEnv *env, jclass cls, jint value) {
++    (void)env; (void)cls;
++    return hk_config_scale(HK_CONFIG_ANDROID, value);
++}
++JNIEXPORT jboolean JNICALL Java_com_limelight_preferences_HkConfigPolicy_nativeIsNativeResolution(JNIEnv *env, jclass cls, jint width, jint height) {
++    (void)env; (void)cls;
++    return hk_config_is_native_resolution(width, height) ? JNI_TRUE : JNI_FALSE;
 +}
 diff --git a/app/src/main/res/layout/activity_stream_settings.xml b/app/src/main/res/layout/activity_stream_settings.xml
 index b1f9073..5b95554 100755

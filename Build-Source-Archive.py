@@ -102,7 +102,7 @@ with tarfile.open(ARCHIVE, "w:gz", compresslevel=6) as out:
         ".github/workflows/platform-readiness.yml", "release/approved-version.txt",
         "release/test-build.txt", ".github/workflows/test-release.yml",
         "release/publish-test.sh", ".github/workflows/linux-engineering.yml",
-        "release/HkUpdatePolicyTest.cpp", "release/version_policy.py", "docs/RELEASE_VERSION_POLICY.md",
+        "release/HkUpdatePolicyTest.cpp", "release/HkConfigPolicyTest.cpp", "release/version_policy.py", "docs/RELEASE_VERSION_POLICY.md",
         "docs/FEATURE_PORTS.md", "docs/ANDROID_SIGNING.md", "release/Initialize-AndroidSigning.ps1",
     ):
         out.add(ROOT / name, arcname=PREFIX + name, recursive=False)
@@ -115,7 +115,7 @@ with tarfile.open(ARCHIVE, "r:gz") as check:
     names = set(check.getnames())
     for expected in (
         "LICENSE", "upstream/LICENSE", "upstream/app/version.txt",
-        "upstream/app/backend/autoupdatechecker.cpp", "upstream/hk-core/src/lib.rs", "hk-core/src/lib.rs",
+        "upstream/app/backend/autoupdatechecker.cpp", "upstream/hk-core/src/lib.rs", "hk-core/src/lib.rs", "upstream/hk-core/src/config.rs", "hk-core/src/config.rs",
         "upstream/moonlight-common-c/moonlight-common-c/src/Limelight.h",
         "Build-Windows-x64.ps1", "THIRD_PARTY_SOURCES.md", "NOTICE.md", "docs/HELP.md", "release/version_policy.py",
         "licenses/application/ModeSeven/NOTICE.txt",

@@ -4,10 +4,17 @@ An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for
 
 **Latest stable:** [0.6.0 (Windows x64 and signed Android)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0) — published 2026-12-28 after combined CI and remote integrity checks. **Latest prerelease:** [Test 6 (0.5.9)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-6) — verified Windows x64 and signed Android; shared adaptive navigation. The stable branch is at 0.6.0.  
 
-## Test 7 / 0.6.1 — Rust migration phase 1 (candidate)
+## Test 8 / 0.6.2 — Rust migration phase 2 (candidate)
+
+- Port shared streaming configuration policy into `hk-core/src/config.rs`: bitrate recommendation, resolution/FPS validation, trackpad sensitivity, scale and fractional host-display rate handling. Preserve desktop and Android precision, ranges, preference keys and existing custom bitrate values. Native settings persistence, pairing, capability detection, UI, codecs and streaming transport remain unchanged.
+- Add pure Rust tests and native C++/Java JNI parity checks against the old estimators (102,000 comparison cases), plus invalid input tests. CI requires matching Rust modules in desktop and Android source archives and all four Android bridge ABIs.
+- Test 7 (0.6.1) [published](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7); maintainer reported device test passed on 2026-12-29. This is not exhaustive device/feature coverage. Test 8 remains a candidate until build and release gates pass; verify saved preferences, automatic/manual bitrate, fractional FPS, per-axis sensitivity and scaling on devices.
+- Stable remains 0.6.0. macOS source synchronization only; native macOS, Windows x86 and Linux/SteamOS distribution remain separate tasks.
+
+## Test 7 / 0.6.1 — Rust migration phase 1 (published and maintainer-accepted)
 
 - Shared [Rust update core](hk-core/README.md) replaces duplicated Qt/C++ and Android/Java version parsing, channel eligibility, candidate preference and participation normalization through a narrow C ABI and Android JNI bridge. The original UI, HTTP/installer/signing workflow, settings/pairing, decoder, input and streaming transport remain unchanged.
-- Dependency-free no-std Rust core, pinned toolchain 1.85.1, Rust source/notice packaging and fail-closed native build. CI runs pure Rust tests and existing C++/Java tests against the Rust library; signed APK must contain the bridge for all four supported ABIs. Device tests and native macOS compilation remain pending.
+- Dependency-free no-std Rust core, pinned toolchain 1.85.1, Rust source/notice packaging and fail-closed native build. CI runs pure Rust tests and existing C++/Java tests against the Rust library; signed APK must contain the bridge for all four supported ABIs. Test 7 release CI passed, and the maintainer reported passing device tests on 2026-12-29; exhaustive device validation and native macOS compilation remain pending.
 - Next milestones: settings and configuration types/validation, input and capability policy, protocol/transport migration after parity and performance checks. Material 3/Fluent/Glass/Classic, controller-first navigation and dual-screen/multi-display remain planned. The current stable 0.6.0 is unchanged.
 
 **0.6.0 regular stable:** [Release CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52292937673) passed Windows x64 and signed Android packaging, APK identity/signature, corresponding source and local/remote asset integrity checks; Linux native compilation also passed. Six Test 6 UI feedback items and slot/hotfix ordering are included. The maintainer reported passing the 0.6.0 UI test; upgrade and broader runtime regression checks remain pending. Earlier published versions remain unchanged.
@@ -107,7 +114,7 @@ See [the Korean build and test guide](README_KO.md) for detailed instructions. T
 - [ ] Complete valuable three-source feature integration: port relevant desktop quick menu/input/HUD features, selective upstream Android fixes, full fractional stream precision; OTP/model handling remains deferred pending review.
 - [ ] Windows x86: dedicated 32-bit compiler, Qt/dependency and renderer build; no 32-bit binary yet.
 - [ ] SteamOS/Linux AppImage packaging and both Gaming Mode and desktop validation; macOS signing/package checks.
-- [x] Started the committed Rust migration: Test 7 shares the update-policy module between the existing Qt and Android frontends. Native build/parity tests pending.
+- [x] Started the committed Rust migration: Test 7 shares the update-policy module between the existing Qt and Android frontends. Native build/parity tests passed and Test 7 was accepted by the maintainer.
 - [ ] Continue the Rust migration module by module, preserving protocol and platform parity. Do not remove the working build until replacements pass parity tests.
 
 [Detailed platform roadmap](docs/PLATFORM_PLAN.md) · [Feature-port matrix and test criteria](docs/FEATURE_PORTS.md)
