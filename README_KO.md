@@ -1,10 +1,10 @@
 # MoonlightHK — [0.6.0 정식 릴리즈](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0)
 
-## 테스트 8 / 0.6.2 — Rust 전환 2단계 (후보)
+## [테스트 8 / 0.6.2 — Rust 전환 2단계 (배포 완료)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-8)
 
 - 공통 스트리밍 설정 정책을 Rust로 이식: 자동 비트레이트 추천, 해상도/FPS 검증, 트랙패드 감도, 배율 및 소수 주사율 호스트 요청. PC·Android별 계산 정밀도와 허용 범위, 설정 키와 수동 비트레이트는 유지합니다. 설정 저장소·페어링·장치 지원 여부 검사·UI·코덱·스트리밍 경로는 그대로입니다.
 - 기존 계산과 일치하는지 Rust, C++ 및 Java 실제 JNI 경로를 비교합니다(비교 102,000건). 소스 및 Android 4 ABI의 Rust 브리지 검증을 통과한 빌드만 공개합니다.
-- [테스트 7](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7)은 배포되었으며 2026-12-29 유지보수자가 실기 테스트 통과를 보고했습니다. 모든 기능/기기의 개별 검증을 의미하지는 않습니다. 테스트 8은 CI 통과 후 실기 확인이 필요합니다.
+- [테스트 7](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7)은 배포되었으며 2026-12-29 유지보수자가 실기 테스트 통과를 보고했습니다. 모든 기능/기기의 개별 검증을 의미하지는 않습니다. 테스트 8은 [배포 CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52430560529) 및 C++/JNI 기존 계산 비교 102,000건을 통과했습니다. 실기 확인은 아직 필요합니다.
 - 정식 0.6.0 유지. macOS는 소스 동기화만 적용하며 Windows x86, Linux/SteamOS, macOS 배포는 별도 과제입니다.
 
 ## 테스트 7 / 0.6.1 — Rust 전환 1단계 (배포 및 실기 통과)
