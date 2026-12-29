@@ -2,7 +2,7 @@
 
 An unofficial, independent GPL-3.0 patch-based downstream using Moonlight Qt for desktop and Moonlight Android for native Android, with selected improvements from Artemis Qt and original Artemis Android. This is not a GitHub-linked fork or an official Moonlight/Artemis release.
 
-**Latest stable:** [0.6.0 (Windows x64 and signed Android)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0) — published 2026-12-28 after combined CI and remote integrity checks. **Latest prerelease:** [Test 7 (0.6.1)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7) — verified Windows x64 and signed Android; phase 1 shared Rust update policy, maintainer-accepted. The stable branch is at 0.6.0.  
+**Latest stable:** [0.6.0 (Windows x64 and signed Android)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0) — published 2026-12-28 after combined CI and remote integrity checks. **Latest prerelease:** [Test 8 (0.6.2)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-8) — verified Windows x64 and signed Android; phase 2 shared Rust configuration policy. The stable branch is at 0.6.0.  
 
 **0.6.0 regular stable:** [Release CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52292937673) passed Windows x64 and signed Android packaging, APK identity/signature, corresponding source and local/remote asset integrity checks; Linux native compilation also passed. Six Test 6 UI feedback items and slot/hotfix ordering are included. Maintainer 0.6.0 UI acceptance recorded; upgrade and broader device regression checks remain pending. Earlier published versions remain unchanged.
 
@@ -10,7 +10,7 @@ The maintainer granted standing approval on 2026-12-28: after the last numbered 
 
 ## [Test 7 / 0.6.1 — Rust migration phase 1](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7)
 
-Published after [verified release CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52308560897). The maintainer reported that device testing passed on 2026-12-29. The shared Rust update policy is in the test branch. Test 8 / 0.6.2 migrates common configuration computations, preserving native persistence and pairing, and is undergoing CI. Stable source and packages remain at 0.6.0; see the [test branch](https://github.com/Huyuka-Online/MoonlightHK/tree/artemis-android-integration) for ongoing migration. Exhaustive device and feature parity remains to be tested.
+Published after [verified release CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52308560897). The maintainer reported that device testing passed on 2026-12-29. The shared Rust update policy is in the test branch. [Test 8 / 0.6.2](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-8) migrates common configuration computations, preserving native persistence and pairing, and [passed verified Windows x64/Android release CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52430560529); device acceptance remains pending. Stable source and packages remain at 0.6.0; see the [test branch](https://github.com/Huyuka-Online/MoonlightHK/tree/artemis-android-integration) for ongoing migration. Exhaustive device and feature parity remains to be tested.
 
 ## [Test 6 (0.5.9) — adaptive shared navigation](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-6)
 

@@ -2,7 +2,7 @@
 
 ## [Test 7 / 0.6.1 — Rust migration phase 1](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7)
 
-Published after [verified release CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52308560897). The maintainer reported that device testing passed on 2026-12-29. The shared Rust update policy is in the test branch. Test 8 / 0.6.2 migrates common configuration computations, preserving native persistence and pairing, and is undergoing CI. Stable source and packages remain at 0.6.0; see the [test branch](https://github.com/Huyuka-Online/MoonlightHK/tree/artemis-android-integration) for ongoing migration. Exhaustive device and feature parity remains to be tested.
+Published after [verified release CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52308560897). The maintainer reported that device testing passed on 2026-12-29. The shared Rust update policy is in the test branch. [Test 8 / 0.6.2](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-8) migrates common configuration computations, preserving native persistence and pairing, and [passed verified Windows x64/Android release CI](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52430560529); device acceptance remains pending. Stable source and packages remain at 0.6.0; see the [test branch](https://github.com/Huyuka-Online/MoonlightHK/tree/artemis-android-integration) for ongoing migration. Exhaustive device and feature parity remains to be tested.
 
 ## [0.6.0 — regular stable (published 2026-12-28)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0)
 
