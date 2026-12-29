@@ -147,11 +147,11 @@ Android and Qt use the same information architecture, not the same native widget
 
 The maintainer reported completion and acceptance of the 0.6.0 UI test on 2026-12-28. This is UI acceptance only; separate controller, pairing/settings migration, streaming/decoder and host interoperability tests remain open.
 
-## Test 8 / 0.6.2 — Rust migration phase 2 (candidate)
+## [Test 8 / 0.6.2 — Rust migration phase 2 (published)](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-8)
 
 - Port shared streaming configuration policy into `hk-core/src/config.rs`: bitrate recommendation, resolution/FPS validation, trackpad sensitivity, scale and fractional host-display rate handling. Preserve desktop and Android precision, ranges, preference keys and existing custom bitrate values. Native settings persistence, pairing, capability detection, UI, codecs and streaming transport remain unchanged.
 - Add pure Rust tests and native C++/Java JNI parity checks against the old estimators (102,000 comparison cases), plus invalid input tests. CI requires matching Rust modules in desktop and Android source archives and all four Android bridge ABIs.
-- Test 7 (0.6.1) [published](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7); maintainer reported device test passed on 2026-12-29. This is not exhaustive device/feature coverage. Test 8 remains a candidate until build and release gates pass; verify saved preferences, automatic/manual bitrate, fractional FPS, per-axis sensitivity and scaling on devices.
+- Test 7 (0.6.1) [published](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/test-7); maintainer reported device test passed on 2026-12-29. This is not exhaustive device/feature coverage. Test 8 [passed native parity tests, Windows x64/Android compilation, signing, corresponding source and release integrity gates](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52430560529) and was published on 2026-12-29. Device testing remains pending: verify saved preferences, automatic/manual bitrate, fractional FPS, per-axis sensitivity and scaling.
 - Stable remains 0.6.0. macOS source synchronization only; native macOS, Windows x86 and Linux/SteamOS distribution remain separate tasks.
 
 ## Test 7 / 0.6.1 — Rust migration phase 1 (published and maintainer-accepted)
