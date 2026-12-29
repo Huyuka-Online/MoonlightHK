@@ -101,7 +101,7 @@ with tarfile.open(ARCHIVE, "w:gz", compresslevel=6) as out:
         "platforms/windows-x86/Test-Toolchain.ps1",
         ".github/workflows/platform-readiness.yml", "release/approved-version.txt",
         "release/test-build.txt", ".github/workflows/test-release.yml",
-        "release/publish-test.sh", ".github/workflows/linux-engineering.yml",
+        "release/publish-test.sh", "release/render_release_notes.py", f"release/notes/{VERSION}.md", ".github/workflows/linux-engineering.yml",
         "release/HkUpdatePolicyTest.cpp", "release/HkConfigPolicyTest.cpp", "release/version_policy.py", "docs/RELEASE_VERSION_POLICY.md",
         "docs/FEATURE_PORTS.md", "docs/ANDROID_SIGNING.md", "release/Initialize-AndroidSigning.ps1",
     ):
@@ -118,7 +118,7 @@ with tarfile.open(ARCHIVE, "r:gz") as check:
         "upstream/app/backend/autoupdatechecker.cpp", "upstream/hk-core/src/lib.rs", "hk-core/src/lib.rs", "upstream/hk-core/src/config.rs", "hk-core/src/config.rs",
         "upstream/moonlight-common-c/moonlight-common-c/src/Limelight.h",
         "Build-Windows-x64.ps1", "THIRD_PARTY_SOURCES.md", "NOTICE.md", "docs/HELP.md", "release/version_policy.py",
-        "licenses/application/ModeSeven/NOTICE.txt",
+        "licenses/application/ModeSeven/NOTICE.txt", "release/render_release_notes.py", f"release/notes/{VERSION}.md",
     ):
         if PREFIX + expected not in names:
             raise RuntimeError(f"Missing corresponding source: {expected}")
