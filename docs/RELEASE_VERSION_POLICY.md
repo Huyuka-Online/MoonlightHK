@@ -31,3 +31,7 @@ Examples (oldest to newest): 0.6.0, 0.6.1, 0.6.2, 0.6.3, 0.6.31, 0.6.32, 0.6.310
 ## Transition from 0.5.x
 
 Published v0.5.6 and Test 6 (0.5.9, tag test-6) remain immutable. The maintainer granted promotion of 0.6.0 under the final-slot rule on 2026-12-28. The version ordering/encoding is implemented and CI-tested. [Public v0.6.0](https://github.com/Huyuka-Online/MoonlightHK/releases/tag/v0.6.0) was published after the matching [Windows/Android release pipeline](https://github.com/Huyuka-Online/MoonlightHK/actions/runs/52292937673) passed; maintainer UI acceptance recorded; physical-device update and broader runtime checks remain pending. Future regular releases following slot 9 have standing approval under the same rule.
+
+## Release description format
+
+Every stable and test release uses the bilingual 0.5.2 layout: the complete English section first, then the complete Korean section. Each has Downloads, Changes, Notes, and Source and credits. Provide direct asset links and the version-specific implementation summary, with concrete code/module changes for tests. Changelog/help links are supporting detail only. Maintain release/notes/<version>.md before publication; see [release checklist](RELEASE_CHECKLIST.md). Reviewed description-only corrections do not allocate a new version, change Latest, or permit replacing tags, assets, or signatures.

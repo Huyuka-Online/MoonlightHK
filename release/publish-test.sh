@@ -75,33 +75,8 @@ cp candidate/android/MoonlightHK-Android.apk "dist-test/MoonlightHK-$version-And
 (cd candidate/android; zip -q -0 -r "../../dist-test/MoonlightHK-$version-Android-Engineering.zip" .)
 (cd dist-test; sha256sum ./* > SHA256SUMS.txt; sha256sum -c SHA256SUMS.txt)
 notes=$(mktemp)
-cat > "$notes" <<NOTES
-## $title ($version)
-
-Based on the accepted 0.5.6 original Artemis Android (Noir) integration.
-See the [changelog](https://github.com/$GH_REPO/blob/$GITHUB_SHA/CHANGELOG.md) for the current release changes and [version policy](https://github.com/$GH_REPO/blob/$GITHUB_SHA/docs/RELEASE_VERSION_POLICY.md) for ordered hotfix versions.
-The maintainer reported working Qualcomm options on AYN Thor; other device,
-codec, feature and host regressions still require testing. AI 3D/model and
-OTP pairing remain excluded. See the changelog for current changes.
-
-Windows x64 installer is unsigned. Android uses a fixed MoonlightHK
-distribution certificate and package ID. Earlier CI debug APKs are separate
-installations; export/back up settings and pair again if required.
-Stable and future test APKs share the distribution identity and certificate.
-
-- Windows x64 Setup and Portable, matching source.
-- Signed Android APK (four ABIs), full engineering ZIP with matching app and
-  dependency sources, notices, signature metadata and hashes.
-- Verify SHA256SUMS.txt. Windows x86, Linux/SteamOS and macOS are not included
-  in this release unless separately verified and packaged in a later test.
-- Update channels only offer strictly newer versions. Temporary test participation
-  ends when a newer stable is installed. Installed Windows x64 supports
-  verified interactive installer downloads; Android and portable packages use
-  the release page. 0.5.6 users must manually opt in to a test build.
-- See [feature review and testing](https://github.com/$GH_REPO/blob/$GITHUB_SHA/docs/FEATURE_PORTS.md).
-- GPLv3; third-party license terms and copyright notices are preserved.
-  Windows remains unsigned; Android uses the project distribution certificate.
-NOTES
+python3 release/render_release_notes.py --repo "$GH_REPO" --tag "$tag" --version "$version" \
+  --commit "$GITHUB_SHA" --assets-dir dist-test > "$notes"
 cd dist-test
 head_is_current || { echo "Branch advanced; skip stale test release"; exit 0; }
 flags=(--draft)

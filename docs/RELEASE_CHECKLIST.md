@@ -67,3 +67,9 @@ as supported. Outstanding distribution/license reviews remain applicable.
 ## Final test slot promotion
 
 The maintainer granted standing approval on 2026-12-28: after the last numbered test slot (`0.X.9`), promote the integrated source to the next regular stable (`0.(X+1).0`) without requesting a separate approval. Set the normal stable approval marker to that version, keep the test number at zero, and run all mandatory build, signature, source, asset and remote-integrity gates before publication. Do not create another test slot or reuse a test tag. Hotfixes during earlier slots retain the existing policy. Real-device coverage is recorded separately and must not be claimed without evidence.
+
+## Bilingual release descriptions (required)
+
+Restore the 0.5.2 release layout with a complete English section followed by a complete Korean section. Both sections include direct links to every published asset, concrete version-specific changes (including code/module changes for tests), notes and limitations, and source/credits. Link the changelog, feature review and help for further detail; those links do not replace the release summary. Distinguish compilation/CI from real-device acceptance and distinguish experimental source preparation from shipped packages.
+
+Before building a new version, add or update release/notes/<version>.md with exactly four headings: English changes, English notes, Korean changes, Korean notes (each a level-two heading). Both changes sections require concrete bullet points. The publisher renders the bilingual release body from this file and the exact packaged asset names, and refuses missing or malformed notes or mismatched assets. Never republish or change existing assets or tags to correct release wording; a reviewed description-only edit is permitted if tag, title, channel, signing and all file identities/digests remain unchanged.
